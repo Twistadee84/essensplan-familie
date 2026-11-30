@@ -819,10 +819,11 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     };
     function draw() {
       const base = lines.map((l, i) => [l, i]).filter(([l]) => !l.opt), opt = lines.map((l, i) => [l, i]).filter(([l]) => l.opt);
-      linesEl.innerHTML = (lines.length ? '' : `<div class="ie-empty">Noch keine Zutaten – einfach unten lostippen.</div>`)
+      if (cfg.optional === false) linesEl.innerHTML = lines.map((l, i) => lineHtml(l, i)).join('') || (cfg.empty ? `<div class="ie-empty">${cfg.empty}</div>` : '');
+      else linesEl.innerHTML = (lines.length ? '' : `<div class="ie-empty">Noch keine Zutaten – einfach unten lostippen.</div>`)
         + (base.length ? `<div class="ie-group">Immer dabei</div>` + base.map(([l, i]) => lineHtml(l, i)).join('') : '')
         + (opt.length ? `<div class="ie-group">Nach Wahl <small>– bei der Planung per Klick</small></div>` + opt.map(([l, i]) => lineHtml(l, i)).join('') : '');
-      const pop = popularIngredients(s, lines.map(l => l.ing), 8);
+      const pop = cfg.quick === false ? [] : popularIngredients(s, lines.map(l => l.ing), 8);
       quick.innerHTML = pop.length ? `<span class="ie-qlabel">Häufig:</span>` + pop.map(i => `<button type="button" class="ie-chip" data-id="${i.id}">+ ${esc(i.name)}</button>`).join('') : '';
       cfg.onChange && cfg.onChange();
     }
@@ -847,6 +848,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       else if (e.key === 'Escape') { sugg.hidden = true; e.stopPropagation(); }
     });
     input.addEventListener('blur', () => setTimeout(() => { sugg.hidden = true; }, 150));
+    if (cfg.quickOnFocus) { quick.hidden = true; input.addEventListener('focus', () => { quick.hidden = false; }); }
     sugg.addEventListener('mousedown', e => e.preventDefault());
     sugg.addEventListener('click', e => { const b = e.target.closest('.ie-s'); if (b) pick(+b.dataset.k); });
     quick.addEventListener('click', e => { const b = e.target.closest('.ie-chip'); if (b) add(b.dataset.id); });
@@ -894,7 +896,11 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
 
   function mountDishForm(el, s, dish, cfg = {}) {
     const d = dish ? clone(dish) : { id: null, type: cfg.type || 'main', name: cfg.name || '', emoji: cfg.type === 'side' ? '🥗' : '🍽️', tint: TINTS[Math.floor(Math.random() * TINTS.length)], fav: false, base: [], optional: [], sides: [], defaultSide: null, recipe: '' };
-    const lines = [...d.base.map(l => ({ ...l, opt: false })), ...d.optional.map(l => ({ ...l, opt: true }))];
+    // Zutaten und Extras (nach Wahl) getrennt bearbeiten
+    const lines = d.base.map(l => ({ ...l, opt: false })), extras = d.optional.map(l => ({ ...l, opt: false }));
+    const setLines = all => { lines.splice(0, lines.length, ...all.filter(l => !l.opt).map(l => ({ ...l, opt: false }))); extras.splice(0, extras.length, ...all.filter(l => l.opt).map(l => ({ ...l, opt: false }))); };
+    const isNew = !dish || !dish.id;
+    let sidePanel = false;
     let warned = false;
     el.classList.add('df');
     el.innerHTML = `
@@ -909,26 +915,35 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
         <button type="button" class="df-fav ${d.fav ? 'on' : ''}" aria-label="Favorit">♥</button>
       </div>
       <div class="df-emojis" hidden>${EMOJIS.map(x => `<button type="button" data-e="${x}">${x}</button>`).join('')}<label class="df-photo">📷 Foto<input type="file" accept="image/*" hidden></label></div>
-      <div class="df-type" role="tablist">
+      <div class="df-type" role="tablist" ${isNew && !cfg.lockType ? '' : 'hidden'}>
         <button type="button" data-t="main" class="${d.type === 'main' ? 'on' : ''}">Hauptgericht</button>
         <button type="button" data-t="side" class="${d.type === 'side' ? 'on' : ''}">Beilage</button>
       </div>
-      <div class="df-sec"><div class="df-h">Zutaten <small>Mengen sind optional</small></div><div class="df-ings"></div></div>
-      <div class="df-sec df-sides-sec"><div class="df-h">Passende Beilagen <small>Tippen = passt · ★ = Standard</small></div><div class="df-sides"></div></div>
+      <div class="df-sec"><div class="df-h">Zutaten <small>${d.type === 'side' ? 'Mengen sind optional' : 'für ' + household(s) + ' Personen, Mengen optional'}</small></div><div class="df-ings"></div></div>
+      <div class="df-sec"><div class="df-h">Extras <small>beim Planen wählbar</small></div><div class="df-extras"></div></div>
+      <div class="df-sec df-sides-sec"><div class="df-h">Beilagen <small>★ = kommt automatisch dazu</small></div><div class="df-sides"></div><div class="df-side-panel" hidden></div></div>
       <details class="df-sec df-recipe" ${d.recipe ? 'open' : ''}><summary class="df-h">Rezeptnotiz <small>optional</small></summary><textarea rows="3" placeholder="Kurze Notiz, Link oder Ablauf …">${esc(d.recipe)}</textarea></details>
       <div class="df-warn" hidden></div>
-      <div class="df-actions">
-        ${dish && cfg.onDelete ? '<button type="button" class="df-del">Löschen</button>' : '<span></span>'}
+      ${dish && dish.id && cfg.onDelete ? `<button type="button" class="df-del df-del-link">${d.type === 'side' ? 'Beilage' : 'Gericht'} löschen</button>` : ''}
+      <div class="df-actions"><span></span>
         <div><button type="button" class="df-cancel">Abbrechen</button><button type="button" class="df-save">Speichern</button></div>
       </div>`;
     const $ = q => el.querySelector(q);
-    const ie = mountIngEditor($('.df-ings'), s, lines, { onChange: () => { warned = false; $('.df-warn').hidden = true; } });
+    const onCh = () => { warned = false; $('.df-warn').hidden = true; };
+    const ie = mountIngEditor($('.df-ings'), s, lines, { optional: false, quickOnFocus: true, placeholder: '+ Zutat hinzufügen …', empty: 'Noch keine Zutaten.', onChange: onCh });
+    const ieX = mountIngEditor($('.df-extras'), s, extras, { optional: false, quick: false, placeholder: '+ Extra hinzufügen, z. B. Petersilie …', onChange: onCh });
+    const redrawIngs = () => { ie.redraw(); ieX.redraw(); };
     const drawSides = () => {
       $('.df-sides-sec').hidden = d.type !== 'main';
-      $('.df-sides').innerHTML = sides(s).filter(x => x.id !== d.id).map(x => {
-        const on = d.sides.includes(x.id), def = d.defaultSide === x.id;
-        return `<span class="df-side ${on ? 'on' : ''}" data-id="${x.id}"><button type="button" class="df-side-t">${x.emoji} ${esc(x.name)}</button>${on ? `<button type="button" class="df-star ${def ? 'on' : ''}" title="Als Standard">★</button>` : ''}</span>`;
-      }).join('');
+      if (d.defaultSide && !d.sides.includes(d.defaultSide)) d.defaultSide = null;
+      if (!d.defaultSide && d.sides.length) d.defaultSide = d.sides[0];
+      const all = sides(s).filter(x => x.id !== d.id);
+      $('.df-sides').innerHTML = d.sides.map(id => all.find(x => x.id === id)).filter(Boolean)
+        .map(x => `<span class="df-chip ${d.defaultSide === x.id ? 'std' : ''}">${d.defaultSide === x.id ? '★ ' : ''}${x.emoji} ${esc(x.name)}</span>`).join('')
+        + `<button type="button" class="df-chip df-side-toggle">${sidePanel ? 'Fertig' : '+ Beilage'}</button>`;
+      const p = $('.df-side-panel'); p.hidden = !sidePanel;
+      p.innerHTML = all.map(x => { const on = d.sides.includes(x.id);
+        return `<div class="df-prow" data-id="${x.id}"><label><input type="checkbox" ${on ? 'checked' : ''}> ${x.emoji} ${esc(x.name)}</label>${on ? `<button type="button" class="df-std ${d.defaultSide === x.id ? 'on' : ''}">${d.defaultSide === x.id ? '★ Standard' : 'als Standard'}</button>` : ''}</div>`; }).join('');
     };
     drawSides();
     el.addEventListener('click', e => {
@@ -939,14 +954,9 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       if (t.closest('.df-fav')) { d.fav = !d.fav; t.closest('.df-fav').classList.toggle('on', d.fav); return; }
       const ty = t.closest('.df-type [data-t]');
       if (ty) { d.type = ty.dataset.t; el.querySelectorAll('.df-type button').forEach(b => b.classList.toggle('on', b.dataset.t === d.type)); drawSides(); return; }
-      const sd = t.closest('.df-side');
-      if (sd) {
-        const id = sd.dataset.id;
-        if (t.closest('.df-star')) d.defaultSide = d.defaultSide === id ? null : id;
-        else if (d.sides.includes(id)) { d.sides = d.sides.filter(x => x !== id); if (d.defaultSide === id) d.defaultSide = null; }
-        else d.sides.push(id);
-        drawSides(); return;
-      }
+      if (t.closest('.df-side-toggle')) { sidePanel = !sidePanel; drawSides(); return; }
+      const pr = t.closest('.df-prow');
+      if (pr && t.closest('.df-std')) { d.defaultSide = pr.dataset.id; drawSides(); return; }
       if (t.closest('.df-ai-go')) runAi();
       if (t.closest('.df-cancel')) cfg.onCancel && cfg.onCancel();
       if (t.closest('.df-del')) cfg.onDelete && cfg.onDelete(d.id);
@@ -969,6 +979,12 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       r.readAsDataURL(f);
     });
     if (d.photo) { const b = $('.df-emoji'); b.textContent = ''; b.style.backgroundImage = `url(${d.photo})`; }
+    el.addEventListener('change', e => {
+      const pr = e.target.closest('.df-prow'); if (!pr || e.target.type !== 'checkbox') return;
+      const id = pr.dataset.id;
+      d.sides = e.target.checked ? [...d.sides, id] : d.sides.filter(x => x !== id);
+      drawSides();
+    });
     const autoEmoji = !dish || !dish.id || d.emoji === '🍽️';
     $('.df-name').addEventListener('input', e => {
       if (!autoEmoji || d.emojiSet || d.photo) return;
@@ -983,7 +999,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       try {
         const r = await recipeFromImage(s, f), dd = draftFromRecipe(s, r);
         d.name = dd.name; $('.df-name').value = dd.name; d.type = dd.type; d.emoji = dd.emoji; $('.df-emoji').textContent = dd.emoji;
-        lines.splice(0, lines.length, ...dd.base.map(l => ({ ...l, opt: false })), ...dd.optional.map(l => ({ ...l, opt: true }))); ie.redraw();
+        setLines([...dd.base.map(l => ({ ...l, opt: false })), ...dd.optional.map(l => ({ ...l, opt: true }))]); redrawIngs();
         d.sides = dd.sides; d.defaultSide = dd.defaultSide;
         el.querySelectorAll('.df-type button').forEach(b => b.classList.toggle('on', b.dataset.t === d.type)); drawSides();
         msg.className = 'df-ai-msg ok';
@@ -1001,7 +1017,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       if (r.name) { d.name = r.name; $('.df-name').value = r.name; }
       if (r.matched) {
         d.type = r.type; d.emoji = r.emoji; $('.df-emoji').textContent = r.emoji;
-        lines.splice(0, lines.length, ...r.lines); ie.redraw();
+        setLines(r.lines); redrawIngs();
         d.sides = r.sides; d.defaultSide = r.sides[0] || null;
         el.querySelectorAll('.df-type button').forEach(b => b.classList.toggle('on', b.dataset.t === d.type)); drawSides();
       }
@@ -1013,19 +1029,19 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       d.recipe = el.querySelector('.df-recipe textarea').value.trim();
       const warn = $('.df-warn');
       if (!d.name) { warn.hidden = false; warn.textContent = 'Bitte gib dem Gericht einen Namen.'; $('.df-name').focus(); return; }
-      if (!lines.length && !warned) {
+      if (!lines.length && !extras.length && !warned) {
         warned = true; warn.hidden = false;
         warn.innerHTML = `<b>${d.type === 'side' ? 'Diese Beilage' : 'Dieses Gericht'} hat noch keine Zutaten.</b> Dann landet nichts auf der Einkaufsliste. Nochmal „Speichern“ tippen, um trotzdem zu speichern.`;
         return;
       }
-      d.base = lines.filter(l => !l.opt).map(({ ing, qty, unit }) => ({ ing, qty, unit }));
-      d.optional = lines.filter(l => l.opt).map(({ ing, qty, unit }) => ({ ing, qty, unit }));
+      d.base = lines.map(({ ing, qty, unit }) => ({ ing, qty, unit }));
+      d.optional = extras.map(({ ing, qty, unit }) => ({ ing, qty, unit }));
       if (d.type === 'side') { d.sides = []; d.defaultSide = null; }
       if (d.defaultSide && !d.sides.includes(d.defaultSide)) d.defaultSide = null;
       saveDish(s, d);
       cfg.onSave && cfg.onSave(d);
     }
-    setTimeout(() => (cfg.focus === 'ai' ? $('.df-ai-in') : $('.df-name')).focus({ preventScroll: true }), 60);
+    if (isNew || cfg.focus === 'ai') setTimeout(() => (cfg.focus === 'ai' ? $('.df-ai-in') : $('.df-name')).focus({ preventScroll: true }), 60);
   }
 
   /* ---------- Kleinkram für die Oberflächen ---------- */
