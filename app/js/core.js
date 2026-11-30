@@ -479,11 +479,99 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
     if (ios && standalone) {
-      const url = 'print.html#' + encodeURIComponent(JSON.stringify({ h: el.innerHTML, s: Math.max(scale, .55).toFixed(2) }));
-      if (!window.open(url, '_blank')) location.href = url;
+      // Zuverlässigster Weg auf dem iPhone: fertiges PDF über das Teilen-Menü (dort „Drucken“)
+      const file = new File([listPdf(s)], 'Einkaufszettel.pdf', { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'Einkaufszettel' }).catch(() => {});
+      else { const url = 'print.html#' + encodeURIComponent(JSON.stringify({ h: el.innerHTML, s: Math.max(scale, .55).toFixed(2) })); if (!window.open(url, '_blank')) location.href = url; }
     } else window.print();
     return { scale, fits: P.psize !== 'auto' || scale > .55 };
   }
+  /* ---------- Einkaufszettel als PDF (A4, für iPhone-Druck und zum Verschicken) ----------
+     Zeichnet den Zettel auf eine Leinwand (200 dpi) und verpackt das Bild als einseitiges PDF. */
+  function drawList(s) {
+    const P = listPrefs(s), W = 1654, H = 2339, M = 95;
+    const items = shopping(s).filter(i => !i.have && !i.checked);
+    let days = rangeDays(s).filter(d => d >= today()); if (P.days) days = days.slice(0, P.days);
+    const groups = listGroups(s, items, P).map(g => ({ title: g.title, rows: g.items.map(i => ({ n: i.name, q: P.qty ? i.qty : '' })) }));
+    groups.push({ title: 'Noch dazu', rows: Array.from({ length: P.pblank }, () => ({ blank: true })) });
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), F = '-apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+    const cols = P.pcols, gap = 60, colW = (W - 2 * M - (cols - 1) * gap) / cols;
+    const meals = P.pplan ? days.map(d => { const e = entryOn(s, d); return wd(d) + ' ' + (e ? entryParts(s, e).title : '—'); }).join('   ·   ') : '';
+    // Layout mit Skalierung k berechnen; liefert Positionen oder null, wenn es nicht passt
+    function layout(k) {
+      const headH = 110 * k + (meals ? 60 * k : 0) + 20 * k, rowH = 50 * k, gH = 52 * k, gGap = 26 * k;
+      const top = M + headH, bottom = H - M - 40 * k, place = [];
+      let col = 0, y = top;
+      for (const g of groups) {
+        const need = gH + g.rows.length * rowH;
+        if (y + Math.min(need, gH + 2 * rowH) > bottom && y > top) { col++; y = top; }
+        if (col >= cols) return null;
+        place.push({ t: 'h', col, y, g });
+        y += gH;
+        for (const r of g.rows) {
+          if (y + rowH > bottom) { col++; y = top; if (col >= cols) return null; }
+          place.push({ t: 'r', col, y, r });
+          y += rowH;
+        }
+        y += gGap;
+      }
+      return { place, rowH, gH };
+    }
+    let k = P.psize === 'compact' ? .82 : 1, L = layout(k);
+    if (P.psize === 'auto') while (!L && k > .5) { k -= .04; L = layout(k); }
+    if (!L) { k = Math.max(k, .5); L = layout(k) || { place: [], rowH: 50 * k, gH: 52 * k }; }
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
+    x.font = `700 ${Math.round(64 * k)}px ${F}`; x.fillText('Einkaufszettel', M, M + 62 * k);
+    x.font = `400 ${Math.round(28 * k)}px ${F}`; x.textAlign = 'right';
+    x.fillText(`${days.length ? dm(days[0]) + ' – ' + dm(days[days.length - 1]) : ''} · ${items.length} Artikel`, W - M, M + 60 * k);
+    x.textAlign = 'left'; x.fillRect(M, M + 82 * k, W - 2 * M, 4);
+    if (meals) { x.font = `400 ${Math.round(24 * k)}px ${F}`; x.fillStyle = '#333'; x.fillText(meals, M, M + 130 * k, W - 2 * M); x.fillStyle = '#000'; }
+    const cx = col => M + col * (colW + gap);
+    for (const p of L.place) {
+      const X = cx(p.col);
+      if (p.t === 'h') {
+        x.font = `700 ${Math.round(24 * k)}px ${F}`; x.fillText(p.g.title.toUpperCase(), X, p.y + 34 * k, colW);
+        x.fillStyle = '#888'; x.fillRect(X, p.y + 44 * k, colW, 2); x.fillStyle = '#000';
+      } else {
+        const r = p.r, mid = p.y + L.rowH / 2, box = 26 * k;
+        x.lineWidth = 3; x.strokeStyle = '#000'; x.strokeRect(X + 2, mid - box / 2, box, box);
+        if (r.blank) { x.fillStyle = '#bbb'; x.fillRect(X + box + 20 * k, p.y + L.rowH - 6 * k, colW - box - 20 * k, 2); x.fillStyle = '#000'; continue; }
+        x.font = `400 ${Math.round(24 * k)}px ${F}`; const qw = r.q ? x.measureText(r.q).width : 0;
+        x.fillStyle = '#333'; x.textAlign = 'right'; if (r.q) x.fillText(r.q, X + colW, mid + 9 * k); x.textAlign = 'left'; x.fillStyle = '#000';
+        x.font = `600 ${Math.round(30 * k)}px ${F}`; let n = r.n; const maxW = colW - box - 24 * k - qw - 14 * k;
+        while (n.length > 3 && x.measureText(n).width > maxW) n = n.slice(0, -2) + '…';
+        x.fillText(n, X + box + 20 * k, mid + 11 * k);
+        x.fillStyle = '#ddd'; x.fillRect(X, p.y + L.rowH - 2, colW, 1.5); x.fillStyle = '#000';
+      }
+    }
+    x.font = `400 ${Math.round(20 * k)}px ${F}`; x.fillStyle = '#666';
+    x.fillText('Ergänzt? Zettel einfach mit der App abfotografieren: Einkauf → „Zettel scannen“.', M, H - M + 10);
+    s.list.printed = { at: today(), names: items.map(i => i.name) };
+    return c;
+  }
+  function jpegPdf(bytes, w, h) {
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+    const push = v => { const b = typeof v === 'string' ? enc.encode(v) : v; parts.push(b); len += b.length; };
+    const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n`); body(); push('\nendobj\n'); };
+    push('%PDF-1.4\n');
+    obj(1, () => push('<< /Type /Catalog /Pages 2 0 R >>'));
+    obj(2, () => push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+    obj(3, () => push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'));
+    obj(4, () => { push(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`); push(bytes); push('\nendstream'); });
+    const content = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+    obj(5, () => push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+    const xref = len;
+    push('xref\n0 6\n0000000000 65535 f \n' + [1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join(''));
+    push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  function listPdf(s) {
+    const c = drawList(s), b64 = c.toDataURL('image/jpeg', .9).split(',')[1], bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return jpegPdf(bytes, c.width, c.height);
+  }
+
   const PRINT_CSS = `
   #fa-print{display:none;--s:1;font:calc(11pt * var(--s))/1.3 -apple-system,"Helvetica Neue",Arial,sans-serif;color:#000;background:#fff}
   #fa-print.fp-measure{display:block;position:absolute;left:-10000px;top:0;width:${PAGE_W_MM}mm;visibility:hidden}
@@ -882,6 +970,6 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     rangeDays, entryOn, flexEntries, pastOpen, setDay, moveEntry, removeEntry, markEaten, unmarkEaten, nextFreeDay, freeDays, entryParts, optLabels, joinAnd,
     lastEaten, daysSince, timesEaten, suggestions,
     shopping, groupByCat, addManual, toggleCheck, toggleHave, removeManual, clearChecked, print,
-    aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, LIST_DEFAULTS, household, frequentItems, forgetFrequent, shareText, mountIngEditor, mountDishForm, toast, dishArt, theme,
+    aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, shareText, mountIngEditor, mountDishForm, toast, dishArt, theme,
   };
 })(window);

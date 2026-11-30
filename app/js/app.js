@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 const TH = {
   get palette() { return (S.state.prefs.app || {}).palette || 'a'; },
