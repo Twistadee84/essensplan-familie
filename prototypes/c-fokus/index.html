@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0E0F11">
+<title>Fokus · Was essen wir?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/widgets.css">
+<style>
+:root{
+  --font:"Geist",system-ui,-apple-system,sans-serif; --display:var(--font); --mono:"Geist Mono",ui-monospace,monospace;
+  --bg:#FAFAF8; --surface:#FFFFFF; --surface-2:#F1F1EE; --ink:#121314; --muted:#6C7078; --line:#E5E5E1;
+  --accent:#4F7F00; --accent-soft:#E8F3D2; --accent-ink:#fff; --r:16px; --r-sm:10px;
+}
+[data-palette=b]{--accent:#D9472B;--accent-soft:#FCE3DC}
+[data-palette=c]{--accent:#6646D8;--accent-soft:#E9E3FC}
+[data-theme=dark]{--bg:#0D0E10;--surface:#15171A;--surface-2:#1D2024;--ink:#ECEDEE;--muted:#8B9099;--line:#272A2F;
+  --accent:#C5F24A;--accent-soft:#243013;--accent-ink:#0D0E10}
+[data-theme=dark][data-palette=b]{--accent:#FF8A66;--accent-soft:#3A1F17}
+[data-theme=dark][data-palette=c]{--accent:#B7A2FF;--accent-soft:#251E40}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.45;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;transition:background .25s}
+body.locked{overflow:hidden}
+button{font:inherit;color:inherit}
+.i{width:20px;height:20px;flex:none}
+.mono{font-family:var(--mono);font-feature-settings:"tnum"}
+.muted{color:var(--muted)}
+kbd{font-family:var(--mono);font-size:11px;min-width:20px;height:20px;padding:0 5px;display:inline-grid;place-items:center;border-radius:5px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);line-height:1}
+.hide-touch{}
+@media (hover:none){.hide-touch{display:none!important}}
+
+/* ---------- Gerüst ---------- */
+.rail{display:none}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:color-mix(in oklab,var(--bg) 85%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.topbar .t{font-weight:600;font-size:17px;flex:1}
+.cmdk{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;font-size:14px}
+.cmdk span{flex:1;text-align:left}
+main{max-width:1040px;margin:0 auto;padding:18px 16px calc(100px + env(safe-area-inset-bottom))}
+main.enter{animation:fade .3s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:end;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:color-mix(in oklab,var(--surface) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+.bottom button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;padding:6px 0;color:var(--muted);font-size:11px;font-weight:500;cursor:pointer;position:relative}
+.bottom button.on{color:var(--ink)}
+.bottom button.on::before{content:"";position:absolute;top:-7px;width:18px;height:2px;border-radius:2px;background:var(--accent)}
+.bottom .fab{align-self:center;margin-top:-26px;width:60px;height:60px;border-radius:20px;background:var(--accent);color:var(--accent-ink);box-shadow:0 10px 26px -8px color-mix(in oklab,var(--accent) 70%,transparent);justify-content:center;font-weight:700;font-size:11px;justify-self:center}
+.bottom .fab .i{width:24px;height:24px}
+.bottom .cnt{position:absolute;top:0;left:calc(50% + 6px);font-family:var(--mono);font-size:10px;background:var(--ink);color:var(--bg);border-radius:6px;padding:0 4px}
+body.in-flow .bottom{display:none}
+@media (min-width:900px){
+  .rail{display:flex;flex-direction:column;align-items:center;gap:4px;position:fixed;inset:0 auto 0 0;width:72px;padding:18px 0;border-right:1px solid var(--line);background:var(--bg);z-index:45}
+  .rail .logo{width:36px;height:36px;border-radius:11px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;margin-bottom:18px;font-size:15px}
+  .rail button{position:relative;width:46px;height:46px;border-radius:12px;border:0;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;transition:all .15s}
+  .rail button:hover{background:var(--surface-2);color:var(--ink)}
+  .rail button.on{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+  .rail button .tip{position:absolute;left:56px;white-space:nowrap;background:var(--ink);color:var(--bg);font-size:12.5px;padding:4px 8px;border-radius:6px;opacity:0;pointer-events:none;transform:translateX(-4px);transition:all .15s}
+  .rail button:hover .tip{opacity:1;transform:none}
+  .rail .sp{flex:1}
+  .rail .plan-btn{background:var(--accent);color:var(--accent-ink)}
+  .rail .plan-btn:hover{background:var(--accent);color:var(--accent-ink);filter:brightness(1.08)}
+  .topbar,main{margin-left:72px}
+  .topbar{padding:12px 32px}
+  .cmdk{width:340px}
+  main{padding:28px 32px 60px;margin-left:max(72px,calc((100vw - 1040px)/2 + 36px))}
+  .bottom{display:none}
+}
+
+/* ---------- Bausteine ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:500;font-size:14.5px;cursor:pointer;transition:background .15s,transform .1s;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.acc{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn .i{width:17px;height:17px}
+.btn kbd{background:transparent;border-color:currentColor;color:inherit;opacity:.55}
+.h1{font-size:clamp(26px,4vw,32px);font-weight:600;letter-spacing:-.03em;margin:0}
+.over{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:34px 0 10px}
+.sec-h h2{font-size:15px;font-weight:600;margin:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.chip{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:14px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.chip:hover{border-color:var(--muted)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.chip kbd{height:18px;min-width:18px;font-size:10.5px}
+.chip.on kbd{border-color:var(--accent);color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);display:inline-block}
+
+/* ---------- Heute ---------- */
+.today{display:grid;gap:22px;grid-template-columns:1fr}
+.hero{padding:26px 0 8px}
+.hero .big{font-size:clamp(46px,8vw,84px);font-weight:600;letter-spacing:-.045em;line-height:.95;margin:10px 0 8px}
+.hero .big .art{width:1.5em;height:1.5em;font-size:.5em;vertical-align:.12em;margin-right:.3em}
+.hero .sub{font-size:19px;color:var(--muted);margin:0}
+.hero .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.tag{font-size:12.5px;padding:3px 8px;border-radius:6px;background:var(--surface-2);color:var(--muted)}
+.hero .acts{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.ok{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:600}
+[data-theme=light] .ok,:root:not([data-theme=dark]) .ok{filter:none}
+.past{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);flex-wrap:wrap;margin-bottom:6px}
+.past p{margin:0;flex:1;min-width:200px}
+.tl{display:flex;flex-direction:column}
+.tl-row{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:14px;padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s}
+.tl-row:hover{background:var(--surface-2)}
+.tl-row .d{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.tl-row .d b{color:var(--ink);font-weight:500;margin-right:6px}
+.tl-row .m{display:flex;align-items:center;gap:10px;min-width:0}
+.tl-row .m .art{width:30px;height:30px;font-size:17px}
+.tl-row .m span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-row .m small{color:var(--muted)}
+.tl-row.open .m{color:var(--accent);font-weight:500}
+.tl-row.is-today .d b{color:var(--accent)}
+.tl-row .st{font-size:12.5px;color:var(--muted)}
+.side-col{display:flex;flex-direction:column;gap:14px}
+.kpi{padding:18px}
+.kpi .n{font-size:44px;font-weight:600;letter-spacing:-.04em;line-height:1}
+.prog{height:4px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin:12px 0}
+.prog i{display:block;height:100%;background:var(--accent);transition:width .4s}
+.var-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
+.var-row:first-of-type{border-top:0}
+.var-row b{font-weight:500}
+@media (min-width:900px){.today{grid-template-columns:1fr 300px;align-items:start;gap:40px}.side-col{position:sticky;top:90px;margin-top:30px}}
+
+/* ---------- Flow ---------- */
+.flow{max-width:880px;margin:0 auto;animation:fade .25s both}
+.flow-top{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.steps{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.steps button{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:transparent;font-family:var(--mono);font-size:12px;color:var(--muted);cursor:pointer}
+.steps button.done{color:var(--ink);background:var(--surface-2);border-color:transparent}
+.steps button.cur{border-color:var(--accent);color:var(--ink);background:var(--accent-soft)}
+.flow h1{font-size:clamp(34px,6vw,56px);font-weight:600;letter-spacing:-.045em;line-height:1;margin:6px 0 4px}
+.flow .lead{color:var(--muted);margin:0 0 20px}
+.fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.fcard{position:relative;display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;transition:all .15s;animation:fade .3s both}
+.fcard:hover{border-color:var(--muted);transform:translateY(-1px)}
+.fcard .art{width:48px;height:48px;font-size:27px}
+.fcard b{display:block;font-weight:600;font-size:16px;line-height:1.2}
+.fcard small{color:var(--muted);font-size:12.5px}
+.fcard kbd{position:absolute;top:10px;right:10px}
+.fcard.on{border-color:var(--accent);background:var(--accent-soft)}
+.fcard .why{display:inline-block;margin-top:3px;font-size:11.5px;color:var(--accent);font-weight:500}
+.ftabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.fsearch{flex:1;min-width:160px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;padding:0 12px;outline:none}
+.fsearch:focus{border-color:var(--accent)}
+.fspecial{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.fbar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;margin-top:26px;padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.fbar .sum{flex:1;min-width:0;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbar .sum b{color:var(--ink);font-weight:600}
+.sel-main{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);margin-bottom:6px}
+.sel-main .art{width:56px;height:56px;font-size:32px}
+.sel-main b{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.flabel{font-size:13px;color:var(--muted);margin:20px 0 8px;display:flex;gap:8px;align-items:center}
+.done-box{text-align:center;padding:50px 10px}
+.done-box .big{font-size:64px;font-weight:600;letter-spacing:-.05em;line-height:1}
+.done-list{max-width:460px;margin:24px auto;text-align:left}
+@media (min-width:700px){.fgrid{grid-template-columns:repeat(3,1fr)}}
+
+/* ---------- Woche ---------- */
+.rangebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
+.rangebar input{height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:0 10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:0 12px;height:36px;cursor:pointer;font-size:14px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.wk{display:flex;flex-direction:column}
+.wk-row{display:grid;grid-template-columns:92px 1fr auto;gap:14px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);animation:fade .25s both}
+.wk-row .d{font-family:var(--mono);font-size:13px;color:var(--muted);line-height:1.3}
+.wk-row .d b{display:block;color:var(--ink);font-family:var(--font);font-size:16px;font-weight:600}
+.wk-row.is-today .d b{color:var(--accent)}
+.wk-row .m{display:flex;align-items:center;gap:12px;min-width:0;cursor:pointer}
+.wk-row .m .art{width:38px;height:38px;font-size:21px}
+.wk-row .m div{min-width:0}
+.wk-row .m b{font-weight:500;display:block}
+.wk-row .m small{color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk-row .acts{display:flex;gap:2px}
+.ib{width:36px;height:36px;border-radius:9px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.ib:hover{background:var(--surface-2);color:var(--ink)}
+.ib.on{color:var(--accent)}
+.ib .i{width:18px;height:18px}
+.wk-row.open .m{color:var(--muted)}
+.wk-row.eaten .m b{color:var(--muted)}
+.moveto{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 0 2px;animation:fade .2s}
+.moveto span{font-size:13px;color:var(--muted);margin-right:4px}
+@media (max-width:600px){.wk-row{grid-template-columns:64px 1fr auto;gap:10px}.wk-row .acts .ib.opt{display:none}}
+
+/* ---------- Gerichte ---------- */
+.lib{display:grid;gap:20px;grid-template-columns:1fr}
+.lib-list{display:flex;flex-direction:column}
+.lib-row{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:10px 8px;border-radius:10px;cursor:pointer;transition:background .12s}
+.lib-row:hover{background:var(--surface-2)}
+.lib-row.sel{background:var(--accent-soft)}
+.lib-row .art{width:38px;height:38px;font-size:21px}
+.lib-row b{font-weight:500;display:block}
+.lib-row small{color:var(--muted);font-size:12.5px}
+.lib-row .r{text-align:right;font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.4}
+.lib-row .fav{color:#E5484D}
+.lib-detail{padding:20px}
+.lib-empty{padding:40px 20px;text-align:center;color:var(--muted)}
+@media (min-width:1000px){.lib{grid-template-columns:minmax(0,1fr) 460px;align-items:start}.lib-detail{position:sticky;top:80px;max-height:calc(100vh - 100px);overflow:auto;--sheet-bg:var(--surface)}}
+@media (max-width:999px){.lib-detail-wrap{display:none}}
+
+/* ---------- Einkauf ---------- */
+.l-add{display:flex;gap:8px;margin:16px 0 4px}
+.l-add input{flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;outline:none}
+.l-add input:focus{border-color:var(--accent)}
+.l-hint{font-size:12.5px;color:var(--muted);min-height:18px;margin-bottom:10px;font-family:var(--mono)}
+.lcols{columns:1;column-gap:32px}
+.lg{break-inside:avoid;margin-bottom:18px}
+.lg h3{display:flex;justify-content:space-between;font-size:12px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:500;margin:0 0 4px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.li{display:flex;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.li .cb{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--muted);flex:none;display:grid;place-items:center;color:transparent;transition:all .15s}
+.li .cb .i{width:14px;height:14px;stroke-width:3}
+.li.done .cb{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.li .n{flex:1;min-width:0}
+.li .n b{font-weight:500}
+.li .n small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .q{font-family:var(--mono);font-size:13px;color:var(--muted);white-space:nowrap}
+.li.done .n b{text-decoration:line-through;color:var(--muted)}
+.li .x{border:0;background:transparent;color:var(--muted);font-size:12.5px;cursor:pointer;padding:4px 6px;border-radius:6px;white-space:nowrap}
+.li .x:hover{background:var(--surface-2);color:var(--ink)}
+.store .li{padding:15px 4px}
+.store .li .cb{width:28px;height:28px;border-radius:8px}
+.store .li .n b{font-size:18px}
+.store .li .n small,.store .li .x{display:none}
+.store .li .q{font-size:15px;color:var(--ink)}
+@media (min-width:900px){.lcols{columns:2}}
+
+/* ---------- Overlays ---------- */
+#ov{position:fixed;inset:0;z-index:100;pointer-events:none}
+#ov.open{pointer-events:auto}
+#ov .bd{position:absolute;inset:0;background:rgba(5,6,8,.5);opacity:0;transition:opacity .2s}
+#ov.open .bd{opacity:1}
+.pal{position:absolute;left:50%;top:12vh;width:min(620px,calc(100vw - 24px));transform:translate(-50%,-8px) scale(.98);opacity:0;transition:all .18s;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.4);overflow:hidden}
+#ov.open .pal{transform:translate(-50%,0);opacity:1}
+.pal input{width:100%;height:56px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:17px;padding:0 18px;outline:none}
+.pal-list{max-height:50vh;overflow:auto;padding:6px}
+.pal-item{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:9px;border:0;background:transparent;text-align:left;cursor:pointer;font-size:15px}
+.pal-item .e{width:24px;text-align:center}
+.pal-item small{margin-left:auto;color:var(--muted);font-size:12.5px}
+.pal-item.hi{background:var(--accent-soft)}
+.pal-foot{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.drawer{--sheet-bg:var(--surface);position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--surface);border-radius:20px 20px 0 0;border-top:1px solid var(--line);padding:18px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.25,1)}
+#ov.open .drawer{transform:none}
+.drawer-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.drawer-h h3{flex:1;margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em}
+@media (min-width:900px){.drawer{left:auto;top:0;width:500px;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--line);transform:translateX(100%)}}
+.set-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);gap:12px}
+.sw{width:30px;height:30px;border-radius:8px;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.sw.on{box-shadow:0 0 0 2px var(--ink)}
+.fa-toast{border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<nav class="rail" id="rail"></nav>
+<header class="topbar">
+  <span class="t" id="ttl">Heute</span>
+  <button class="cmdk" data-a="palette"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span class="hide-touch">Suchen oder Befehl …</span><kbd class="hide-touch">⌘K</kbd></button>
+</header>
+<main id="main"></main>
+<nav class="bottom" id="bottom"></nav>
+<div id="ov"></div>
+
+<script src="../shared/core.js"></script>
+<script>
+(() => {
+'use strict';
+const S = FA.store('fokus');
+const TH = FA.theme('fokus', S);
+const s = () => S.state;
+const esc = FA.esc;
+const ui = { view: location.hash.slice(1) || 'home', flow: null, moveOpen: null, libSel: null, libQ: '', libType: 'main', libSort: 'long', store: false, ov: null };
+const I = {
+  home: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  week: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  lib: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  list: '<path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  bolt: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  move: '<path d="M8 7h11M8 7l3-3M8 7l3 3M16 17H5M16 17l-3-3M16 17l-3 3"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  print: '<path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>',
+  cog: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+const snap = () => FA.clone(s());
+const restore = o => { const st = s(); Object.keys(st).forEach(k => delete st[k]); Object.assign(st, o); S.save(); render(); };
+const commit = () => { S.save(); render(); };
+const eArt = e => { const p = FA.entryParts(s(), e); const d = p.dish || (p.sideDishes && p.sideDishes[0]); return d ? FA.dishArt(d) : `<span class="art" style="--tint:${p.tint}">${p.emoji}</span>`; };
+
+/* ---------- Navigation ---------- */
+const NAV = [['home', 'Heute', 'home', 'G H'], ['week', 'Woche', 'week', 'G W'], ['lib', 'Gerichte', 'lib', 'G G'], ['list', 'Einkauf', 'list', 'G E']];
+function renderNav() {
+  const n = FA.shopping(s()).filter(i => !i.checked && !i.have).length;
+  document.getElementById('rail').innerHTML = `<div class="logo">F</div>` + NAV.map(([v, l, i]) => `<button class="${ui.view === v ? 'on' : ''}" data-a="go" data-v="${v}" aria-label="${l}">${ic(i)}<span class="tip">${l}</span></button>`).join('')
+    + `<button class="plan-btn" data-a="flow" aria-label="Planen">${ic('bolt')}<span class="tip">Schnell planen · P</span></button><span class="sp"></span><button data-a="settings" aria-label="Einstellungen">${ic('cog')}<span class="tip">Einstellungen</span></button>`;
+  const b = NAV.map(([v, l, i]) => `<button class="${ui.view === v ? 'on' : ''}" data-a="go" data-v="${v}">${ic(i)}${l}${v === 'list' && n ? `<span class="cnt">${n}</span>` : ''}</button>`);
+  b.splice(2, 0, `<button class="fab" data-a="flow">${ic('bolt')}Planen</button>`);
+  document.getElementById('bottom').innerHTML = b.join('');
+  document.getElementById('ttl').textContent = ui.view === 'flow' ? 'Schnell planen' : (NAV.find(x => x[0] === ui.view) || [0, ''])[1];
+  document.body.classList.toggle('in-flow', ui.view === 'flow');
+}
+
+/* ---------- Heute ---------- */
+function vHome() {
+  const st = s(), t = FA.today(), e = FA.entryOn(st, t), past = FA.pastOpen(st);
+  const days = Array.from({ length: 7 }, (_, i) => FA.addDays(t, i));
+  const items = FA.shopping(st), need = items.filter(i => !i.have), done = need.filter(i => i.checked).length;
+  const free = FA.freeDays(st);
+  const long = FA.mains(st).map(d => ({ d, n: FA.daysSince(st, d.id) })).sort((a, b) => (b.n ?? 999) - (a.n ?? 999)).slice(0, 3);
+  let hero;
+  if (e) {
+    const p = FA.entryParts(st, e);
+    hero = `<div class="hero"><div class="over">Heute · ${FA.wdLong(t)} ${FA.dLong(t)}</div><div class="big">${eArt(e)}${esc(p.title)}</div><p class="sub">${esc(p.sub)}</p>
+      ${FA.optLabels(st, e).length ? `<div class="tags">${FA.optLabels(st, e).map(o => `<span class="tag">+ ${esc(o)}</span>`).join('')}</div>` : ''}
+      <div class="acts">${e.status === 'eaten' ? `<span class="ok">${ic('check')} Gegessen</span><button class="btn ghost" data-a="uneaten" data-id="${e.id}">Rückgängig</button>` : `<button class="btn acc" data-a="eaten" data-id="${e.id}">${ic('check')} Gegessen <kbd class="hide-touch">E</kbd></button>`}
+      <button class="btn" data-a="flowDay" data-date="${t}">${ic('edit')} Ändern</button></div></div>`;
+  } else hero = `<div class="hero"><div class="over">Heute · ${FA.wdLong(t)} ${FA.dLong(t)}</div><div class="big" style="color:var(--muted)">Noch offen.</div><div class="acts"><button class="btn acc" data-a="flowDay" data-date="${t}">${ic('bolt')} Jetzt entscheiden</button></div></div>`;
+  return `<div class="today"><div>
+    ${past.map(pe => `<div class="past">${eArt(pe)}<p><b>${FA.dayName(pe.date)}:</b> ${esc(FA.entryParts(st, pe).title)} – gegessen?</p><button class="btn acc" data-a="eaten" data-id="${pe.id}">Ja</button><button class="btn" data-a="carry" data-id="${pe.id}" data-to="next">Verschieben</button><button class="btn ghost" data-a="carry" data-id="${pe.id}" data-to="flex">Später</button></div>`).join('')}
+    ${hero}
+    <div class="sec-h"><h2>Nächste 7 Tage</h2>${free.length ? `<button class="btn acc" data-a="flow">${ic('bolt')} ${free.length} offene planen <kbd class="hide-touch">P</kbd></button>` : '<span class="muted" style="font-size:13px">alles geplant</span>'}</div>
+    <div class="tl">${days.map(d => { const x = FA.entryOn(st, d); const p = x && FA.entryParts(st, x);
+      return `<div class="tl-row ${x ? '' : 'open'} ${d === t ? 'is-today' : ''}" data-a="flowDay" data-date="${d}"><span class="d"><b>${FA.wd(d)}</b>${FA.dm(d)}</span>
+        <span class="m">${x ? `${eArt(x)}<span>${esc(p.title)} <small>${esc(p.sub)}</small></span>` : `${ic('plus')}<span>Planen</span>`}</span>
+        <span class="st">${x && x.status === 'eaten' ? '✓' : FA.rel(d) || ''}</span></div>`; }).join('')}</div>
+  </div>
+  <aside class="side-col">
+    <div class="panel kpi"><div class="over">Einkaufsliste</div><div class="n" style="margin-top:8px">${need.length - done}</div><span class="muted" style="font-size:14px">offen · ${done} erledigt</span>
+      <div class="prog"><i style="width:${need.length ? done / need.length * 100 : 0}%"></i></div>
+      <div style="display:flex;gap:8px"><button class="btn pri" data-a="go" data-v="list">Öffnen</button><button class="btn" data-a="print">${ic('print')} Drucken</button></div></div>
+    <div class="panel kpi"><div class="over" style="margin-bottom:6px">Lange nicht</div>${long.map(({ d, n }) => `<div class="var-row" data-a="planDish" data-id="${d.id}"><b>${d.emoji} ${esc(d.name)}</b><span class="muted mono" style="font-size:12px">${FA.fmtSince(n)}</span></div>`).join('')}</div>
+  </aside></div>`;
+}
+
+/* ---------- Flow ---------- */
+function startFlow(days, opts = {}) {
+  const st = s();
+  if (!days || !days.length) {
+    const f = FA.freeDays(st);
+    if (!f.length) { FA.toast('Alle Tage im Zeitraum sind geplant – Zeitraum in „Woche“ verlängern'); ui.view = 'week'; render(true); return; }
+    days = f;
+  }
+  ui.flow = { days, idx: 0, step: 'main', draft: null, tab: 'sugg', q: '', saved: [], preset: opts.preset || null };
+  loadDraft();
+  ui.prevView = ui.view === 'flow' ? (ui.prevView || 'home') : ui.view; ui.view = 'flow';
+  render(true);
+}
+function loadDraft() {
+  const f = ui.flow, d = f.days[f.idx], e = d ? FA.entryOn(s(), d) : null;
+  f.draft = e ? { kind: e.kind, main: e.main, sides: [...e.sides], opts: [...e.opts], note: e.note } : { kind: 'dish', main: null, sides: [], opts: [], note: '' };
+  f.step = 'main'; f.q = '';
+  if (f.preset) { pickMain(f.preset); f.preset = null; }
+}
+function flowList() {
+  const st = s(), f = ui.flow, q = f.q.trim().toLowerCase();
+  if (q) return FA.mains(st).filter(d => d.name.toLowerCase().includes(q)).slice(0, 9);
+  if (f.tab === 'fav') return FA.mains(st).filter(d => d.fav).slice(0, 9);
+  if (f.tab === 'all') return FA.mains(st).sort((a, b) => a.name.localeCompare(b.name, 'de')).slice(0, 12);
+  const l = FA.suggestions(st, 9);
+  if (f.draft.main && !l.find(x => x.id === f.draft.main)) { l.pop(); l.unshift(st.dishes[f.draft.main]); }
+  return l;
+}
+function why(d) { const st = s(), n = FA.daysSince(st, d.id); if (n == null || n > 30) return 'lange nicht gegessen'; if (d.fav) return 'Favorit'; return ''; }
+function flowCards() {
+  const st = s(), f = ui.flow;
+  return flowList().map((d, i) => `<button class="fcard ${f.draft.main === d.id ? 'on' : ''}" style="animation-delay:${i * 20}ms" data-a="fPick" data-id="${d.id}">${FA.dishArt(d)}<span><b>${esc(d.name)}</b><small>${FA.fmtSince(FA.daysSince(st, d.id))}</small>${why(d) ? `<br><span class="why">${why(d)}</span>` : ''}</span>${i < 9 ? `<kbd class="hide-touch">${i + 1}</kbd>` : ''}</button>`).join('')
+    || `<p class="muted">Kein Treffer. <button class="btn" data-a="newDish" data-name="${esc(f.q)}">„${esc(f.q)}“ anlegen</button></p>`;
+}
+function sideOrder() { const st = s(), f = ui.flow, m = f.draft.main && st.dishes[f.draft.main], rec = m ? m.sides : []; const all = FA.sides(st); return [...all.filter(x => rec.includes(x.id)), ...all.filter(x => !rec.includes(x.id))]; }
+function vFlow() {
+  const st = s(), f = ui.flow;
+  if (!f) return '';
+  const steps = `<div class="steps">${f.days.map((d, i) => `<button class="${i === f.idx && f.idx < f.days.length ? 'cur' : f.saved.includes(d) ? 'done' : ''}" data-a="fJump" data-i="${i}">${FA.wd(d)} ${FA.dm(d)}</button>`).join('')}</div>`;
+  const top = `<div class="flow-top">${steps}<button class="btn ghost" data-a="fExit">Schließen <kbd class="hide-touch">Esc</kbd></button></div>`;
+  if (f.idx >= f.days.length) {
+    const items = FA.shopping(st).filter(i => !i.have && !i.checked).length;
+    return `<div class="flow">${top}<div class="done-box"><div class="over">Fertig</div><div class="big">${f.saved.length} ${f.saved.length === 1 ? 'Abend' : 'Abende'} geplant.</div>
+      <p class="muted">Die Einkaufsliste hat sich automatisch aktualisiert: ${items} Artikel.</p>
+      <div class="done-list">${f.days.map(d => { const e = FA.entryOn(st, d); return `<div class="tl-row" data-a="fJump" data-i="${f.days.indexOf(d)}"><span class="d"><b>${FA.wd(d)}</b>${FA.dm(d)}</span><span class="m">${e ? `${eArt(e)}<span>${esc(FA.entryParts(st, e).title)} <small>${esc(FA.entryParts(st, e).sub)}</small></span>` : '<span class="muted">übersprungen</span>'}</span><span></span></div>`; }).join('')}</div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn acc" data-a="go" data-v="list">${ic('list')} Zur Einkaufsliste</button><button class="btn" data-a="print">${ic('print')} Drucken</button><button class="btn" data-a="go" data-v="week">Woche ansehen</button></div></div></div>`;
+  }
+  const d = f.days[f.idx], dr = f.draft;
+  const head = `<div class="over">${f.idx + 1} von ${f.days.length}${FA.rel(d) ? ' · ' + FA.rel(d) : ''}</div><h1>${FA.wdLong(d)}, ${FA.dLong(d)}</h1>`;
+  if (f.step === 'main') {
+    return `<div class="flow">${top}${head}<p class="lead">Was gibt's? Ein Tipp – Beilagen kommen im nächsten Schritt.</p>
+      <div class="ftabs">${[['sugg', 'Vorschläge'], ['fav', 'Favoriten'], ['all', 'Alle']].map(([k, l]) => `<button class="chip ${f.tab === k && !f.q ? 'on' : ''}" data-a="fTab" data-k="${k}">${l}</button>`).join('')}
+        <input class="fsearch" id="f-q" placeholder="Suchen …  (Taste /)" value="${esc(f.q)}" autocomplete="off"></div>
+      <div class="fgrid" id="f-grid">${flowCards()}</div>
+      <div class="fspecial">
+        <button class="chip ${dr.kind === 'dish' && !dr.main && dr.sides.length ? 'on' : ''}" data-a="fSideOnly">🥗 Nur Beilagen</button>
+        <button class="chip ${dr.kind === 'leftovers' ? 'on' : ''}" data-a="fKind" data-k="leftovers">🍲 Reste <kbd class="hide-touch">R</kbd></button>
+        <button class="chip ${dr.kind === 'out' ? 'on' : ''}" data-a="fKind" data-k="out">🛵 Auswärts <kbd class="hide-touch">A</kbd></button>
+        <button class="chip" data-a="fSkip">Tag überspringen <kbd class="hide-touch">S</kbd></button>
+      </div>
+      <div class="fbar"><button class="btn ghost" data-a="fPrev" ${f.idx ? '' : 'disabled style="opacity:.4"'}>${ic('back')}</button><span class="sum">${FA.entryOn(st, d) ? `Aktuell: <b>${esc(FA.entryParts(st, FA.entryOn(st, d)).title)}</b>` : 'Tipp auf ein Gericht oder drück 1–9'}</span>
+        ${FA.entryOn(st, d) ? `<button class="btn acc" data-a="fNext">Beibehalten ${ic('arrow')}</button>` : ''}</div></div>`;
+  }
+  // Schritt 2: Beilagen & Extras
+  const m = dr.main && st.dishes[dr.main];
+  const tmp = { kind: 'dish', main: dr.main, sides: dr.sides, opts: dr.opts };
+  const p = FA.entryParts(st, tmp);
+  const sl = sideOrder(), rec = m ? m.sides : [];
+  const src = [m, ...dr.sides.map(x => st.dishes[x])].filter(Boolean).filter(x => x.optional.length);
+  return `<div class="flow">${top}${head}
+    <div class="sel-main">${m ? FA.dishArt(m) : '<span class="art" style="--tint:#C9E5B9">🥗</span>'}<div style="flex:1"><b>${esc(p.title)}</b><div class="muted">${esc(p.sub || (m ? 'ohne Beilage' : 'Beilagen wählen'))}</div></div><button class="btn ghost" data-a="fBackMain">Ändern</button></div>
+    <div class="flabel">Beilagen ${m && rec.length ? '· passende zuerst' : ''} <kbd class="hide-touch">1–${Math.min(9, sl.length)}</kbd>${m ? ' <kbd class="hide-touch">0</kbd> <span class="hide-touch">= ohne</span>' : ''}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${m ? `<button class="chip ${!dr.sides.length ? 'on' : ''}" data-a="fNoSide">Ohne</button>` : ''}
+      ${sl.map((x, i) => `<button class="chip ${dr.sides.includes(x.id) ? 'on' : ''}" data-a="fSide" data-id="${x.id}">${x.emoji} ${esc(x.name)}${m && m.defaultSide === x.id ? ' ★' : ''}${rec.includes(x.id) ? '' : ''}${i < 9 ? ` <kbd class="hide-touch">${i + 1}</kbd>` : ''}</button>`).join('')}
+      <button class="chip" data-a="fNewSide">${ic('plus')} Neue Beilage</button></div>
+    ${src.map(x => `<div class="flabel">Extras für ${esc(x.name)} · nur Gewähltes wird eingekauft</div><div style="display:flex;flex-wrap:wrap;gap:6px">${x.optional.map(l => { const k = x.id + ':' + l.ing; return `<button class="chip ${dr.opts.includes(k) ? 'on' : ''}" data-a="fOpt" data-k="${k}">${esc(st.ings[l.ing].name)}</button>`; }).join('')}</div>`).join('')}
+    <div class="fbar"><button class="btn ghost" data-a="fBackMain">${ic('back')}</button><span class="sum"><b>${esc(p.title)}</b> ${esc(p.sub)}</span><button class="btn acc" data-a="fSave">${f.idx < f.days.length - 1 ? 'Weiter' : 'Fertig'} <kbd class="hide-touch">↵</kbd></button></div></div>`;
+}
+function pickMain(id) {
+  const f = ui.flow, d = s().dishes[id];
+  if (f.draft.main !== id) f.draft = { kind: 'dish', main: id, sides: d.defaultSide ? [d.defaultSide] : [], opts: [], note: '' };
+  f.step = 'sides';
+}
+function saveDay(data) {
+  const f = ui.flow, d = f.days[f.idx];
+  FA.setDay(s(), d, data || { kind: f.draft.kind, main: f.draft.main, sides: f.draft.sides, opts: f.draft.opts, note: f.draft.note });
+  if (!f.saved.includes(d)) f.saved.push(d);
+  S.save();
+  f.idx++; if (f.idx < f.days.length) loadDraft();
+  render();
+}
+
+/* ---------- Woche ---------- */
+function vWeek() {
+  const st = s(), t = FA.today(), days = FA.rangeDays(st), flex = FA.flexEntries(st);
+  const row = (d, e, i) => {
+    const p = e && FA.entryParts(st, e), opts = e ? FA.optLabels(st, e) : [];
+    return `<div class="wk-row ${d === t ? 'is-today' : ''} ${e ? '' : 'open'} ${e && e.status === 'eaten' ? 'eaten' : ''}" style="animation-delay:${i * 25}ms">
+      <span class="d">${d ? `<b>${FA.wd(d)}</b>${FA.dm(d)}` : '<b>—</b>ohne Tag'}</span>
+      <span class="m" data-a="${e && !d ? 'moveOpen' : 'flowDay'}" data-date="${d || ''}" data-id="${e ? e.id : ''}">${e ? `${eArt(e)}<div><b>${esc(p.title)}${e.status === 'eaten' ? ' ✓' : ''}</b><small>${esc([p.sub, ...opts.map(o => '+ ' + o)].filter(Boolean).join(' · ') || '—')}</small></div>` : `${ic('plus')}<div><b>Planen</b></div>`}</span>
+      <span class="acts">${e ? `${e.status === 'eaten' ? `<button class="ib on" data-a="uneaten" data-id="${e.id}" title="Gegessen zurücknehmen">${ic('check')}</button>` : `<button class="ib opt" data-a="eaten" data-id="${e.id}" title="Gegessen">${ic('check')}</button>`}
+        <button class="ib ${ui.moveOpen === e.id ? 'on' : ''}" data-a="moveOpen" data-id="${e.id}" title="Verschieben / tauschen">${ic('move')}</button><button class="ib" data-a="del" data-id="${e.id}" title="Entfernen">${ic('x')}</button>` : ''}</span>
+      ${e && ui.moveOpen === e.id ? `<div class="moveto"><span>Verschieben auf</span>${days.filter(x => x !== d).map(x => `<button class="chip" data-a="moveTo" data-id="${e.id}" data-date="${x}">${FA.wd(x)} ${FA.dm(x)}${FA.entryOn(st, x) ? ' ⇄' : ''}</button>`).join('')}${d ? `<button class="chip" data-a="moveTo" data-id="${e.id}" data-date="">ohne Tag</button>` : ''}</div>` : ''}
+    </div>`;
+  };
+  return `<div class="over">Zeitraum</div><h1 class="h1">${FA.wd(days[0])} ${FA.dm(days[0])} – ${FA.wd(days[days.length - 1])} ${FA.dm(days[days.length - 1])}</h1>
+  <div class="rangebar"><span class="muted" style="font-size:14px">ab</span><input type="date" id="r-date" value="${st.range.start}">
+    <div class="seg">${[3, 5, 7, 10].map(n => `<button class="${st.range.days === n ? 'on' : ''}" data-a="rangeLen" data-n="${n}">${n} Tage</button>`).join('')}</div>
+    <span style="flex:1"></span><button class="btn acc" data-a="flow">${ic('bolt')} Offene planen</button></div>
+  <div class="wk">${days.map((d, i) => row(d, FA.entryOn(st, d), i)).join('')}</div>
+  <div class="sec-h"><h2>Ohne festen Tag</h2><span class="muted" style="font-size:13px">wird mit eingekauft</span></div>
+  <div class="wk">${flex.map((e, i) => row(null, e, i)).join('') || '<p class="muted" style="font-size:14px">Nichts abgelegt. Über ⇄ kann jedes Gericht hierher verschoben werden.</p>'}</div>`;
+}
+
+/* ---------- Gerichte ---------- */
+function libRows() {
+  const st = s(), q = ui.libQ.trim().toLowerCase();
+  let l = Object.values(st.dishes).filter(d => d.type === ui.libType && (!q || d.name.toLowerCase().includes(q)));
+  const ds = d => FA.daysSince(st, d.id) ?? 999;
+  if (ui.libSort === 'long') l.sort((a, b) => ds(b) - ds(a)); else if (ui.libSort === 'often') l.sort((a, b) => FA.timesEaten(st, b.id) - FA.timesEaten(st, a.id)); else l.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  return l.map(d => `<div class="lib-row ${ui.libSel === d.id ? 'sel' : ''}" data-a="libSel" data-id="${d.id}">${FA.dishArt(d)}<div><b>${esc(d.name)} ${d.fav ? '<span class="fav">♥</span>' : ''}</b><small>${d.type === 'main' ? (d.sides.map(x => st.dishes[x] && st.dishes[x].name).filter(Boolean).slice(0, 3).join(' · ') || 'ohne Beilage') : d.base.map(l => st.ings[l.ing] && st.ings[l.ing].name).filter(Boolean).join(', ')}</small></div>
+    <div class="r">${FA.fmtSince(FA.daysSince(st, d.id))}<br>${FA.timesEaten(st, d.id)}× / 90 T</div></div>`).join('') || '<p class="muted">Nichts gefunden.</p>';
+}
+function vLib() {
+  return `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><div class="over">Bibliothek</div><h1 class="h1">Gerichte</h1></div>
+    <div style="display:flex;gap:8px"><button class="btn" data-a="newDish" data-ai="1">✨ KI-Erfassung <span class="tag">Simulation</span></button><button class="btn pri" data-a="newDish">${ic('plus')} Neu <kbd class="hide-touch">N</kbd></button></div></div>
+  <div class="rangebar"><div class="seg"><button class="${ui.libType === 'main' ? 'on' : ''}" data-a="libType" data-t="main">Hauptgerichte</button><button class="${ui.libType === 'side' ? 'on' : ''}" data-a="libType" data-t="side">Beilagen</button></div>
+    <input id="lib-q" placeholder="Filtern …" value="${esc(ui.libQ)}" style="flex:1;min-width:140px">
+    <div class="seg">${[['long', 'Lange nicht'], ['often', 'Häufig'], ['az', 'A–Z']].map(([k, l]) => `<button class="${ui.libSort === k ? 'on' : ''}" data-a="libSort" data-k="${k}">${l}</button>`).join('')}</div></div>
+  <div class="lib"><div class="lib-list" id="lib-list">${libRows()}</div>
+    <div class="lib-detail-wrap"><div class="panel lib-detail" id="lib-detail">${ui.libSel === null ? '<div class="lib-empty">Gericht links auswählen<br>oder <b>N</b> für ein neues.</div>' : ''}</div></div></div>`;
+}
+function mountLibDetail() {
+  const el = document.getElementById('lib-detail');
+  if (!el || ui.libSel === null || innerWidth < 1000) return;
+  const d = ui.libSel === 'new' ? null : s().dishes[ui.libSel];
+  el.innerHTML = '<div id="df"></div>';
+  FA.mountDishForm(el.querySelector('#df'), s(), d, dishCfg(ui.libNewType, ui.libAi));
+}
+function dishCfg(type, ai) {
+  return { type: type || ui.libType, focus: ai ? 'ai' : 'name', name: ui.newName || '',
+    onCancel: () => { ui.libSel = null; closeOv(); render(); },
+    onDelete: id => { const sn = snap(); FA.deleteDish(s(), id); ui.libSel = null; closeOv(); commit(); FA.toast('Gelöscht', () => restore(sn)); },
+    onSave: x => { ui.libSel = ui.view === 'lib' ? x.id : null; ui.newName = ''; const back = ui.ov && ui.ov.back; closeOv(); if (back === 'flowSide' && ui.flow) { ui.flow.draft.sides.push(x.id); } commit(); FA.toast(`„${x.name}“ gespeichert`); } };
+}
+
+/* ---------- Einkauf ---------- */
+function vList() {
+  const st = s(), all = FA.shopping(st), need = all.filter(i => !i.have), have = all.filter(i => i.have);
+  const done = need.filter(i => i.checked).length;
+  const sorted = g => ui.store ? [...g.items.filter(i => !i.checked), ...g.items.filter(i => i.checked)] : g.items;
+  return `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><div class="over">${need.length - done} offen · ${done} erledigt</div><h1 class="h1">Einkauf</h1></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg"><button class="${ui.store ? '' : 'on'}" data-a="store" data-v="0">Planen</button><button class="${ui.store ? 'on' : ''}" data-a="store" data-v="1">Im Laden</button></div>
+    ${done ? '<button class="btn" data-a="clearDone">Erledigte leeren</button>' : ''}<button class="btn pri" data-a="print">${ic('print')} Drucken</button></div></div>
+  <div class="prog"><i style="width:${need.length ? done / need.length * 100 : 0}%"></i></div>
+  ${ui.store ? '' : `<div class="l-add"><input id="l-add" placeholder="Artikel hinzufügen …" autocomplete="off" enterkeyhint="done"><button class="btn acc" data-a="addItem">${ic('plus')}</button></div><div class="l-hint" id="l-hint"></div>`}
+  <div class="lcols ${ui.store ? 'store' : ''}">${FA.groupByCat(need).map(g => `<section class="lg"><h3><span>${g.cat.name}</span><span>${g.items.filter(i => !i.checked).length}/${g.items.length}</span></h3>
+    ${sorted(g).map(i => `<div class="li ${i.checked ? 'done' : ''}" data-a="chk" data-k="${esc(i.key)}"><span class="cb">${ic('check')}</span><span class="n"><b>${esc(i.name)}</b><small>${i.manual ? 'manuell' : esc(i.sources.join(' · '))}</small></span><span class="q">${esc(i.qty)}</span>
+      ${i.manual ? `<button class="x" data-a="mdel" data-id="${i.id}">Entfernen</button>` : `<button class="x" data-a="have" data-ing="${i.ing}">Haben wir</button>`}</div>`).join('')}</section>`).join('')}</div>
+  ${have.length && !ui.store ? `<div class="sec-h"><h2>Haben wir schon</h2><span class="muted" style="font-size:13px">nicht auf dem Zettel</span></div><div>${have.map(i => `<div class="li"><span class="n"><b style="color:var(--muted)">${esc(i.name)}</b></span><span class="q">${esc(i.qty)}</span><button class="x" data-a="have" data-ing="${i.ing}">Doch kaufen</button></div>`).join('')}</div>` : ''}`;
+}
+
+/* ---------- Render ---------- */
+const VIEWS = { home: vHome, week: vWeek, lib: vLib, list: vList, flow: vFlow };
+function render(anim) {
+  if (!VIEWS[ui.view] || (ui.view === 'flow' && !ui.flow)) ui.view = 'home';
+  const m = document.getElementById('main'), y = scrollY;
+  const act = document.activeElement && document.activeElement.id;
+  m.innerHTML = VIEWS[ui.view]();
+  if (anim) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); scrollTo(0, 0); } else { m.classList.remove('enter'); scrollTo(0, y); }
+  renderNav();
+  if (ui.view === 'lib') mountLibDetail();
+  if (act && ['f-q', 'lib-q', 'l-add'].includes(act)) { const el = document.getElementById(act); if (el) { el.focus(); } }
+}
+
+/* ---------- Overlays: Befehlspalette, Drawer ---------- */
+function commands(q) {
+  const st = s(), n = q.trim().toLowerCase(), out = [];
+  const nf = FA.freeDays(st)[0] || FA.nextFreeDay(st, FA.today());
+  out.push({ e: '⚡', l: 'Offene Tage schnell planen', k: 'P', run: () => startFlow() });
+  NAV.forEach(([v, l]) => out.push({ e: '→', l: 'Gehe zu ' + l, run: () => A.go({ v }) }));
+  out.push({ e: '＋', l: 'Neues Gericht anlegen', k: 'N', run: () => A.newDish({}) });
+  out.push({ e: '✨', l: 'Gericht mit KI erfassen (Simulation)', run: () => A.newDish({ ai: 1 }) });
+  out.push({ e: '🖨', l: 'Einkaufszettel drucken', run: () => FA.print(st) });
+  out.push({ e: '◐', l: 'Hell / Dunkel umschalten', k: 'D', run: () => { TH.toggle(); render(); } });
+  FA.mains(st).forEach(d => out.push({ e: d.emoji, l: `${d.name} einplanen`, sub: nf ? FA.dayName(nf) : '', run: () => startFlow([nf], { preset: d.id }) }));
+  Object.values(st.dishes).forEach(d => out.push({ e: d.emoji, l: `${d.name} bearbeiten`, sub: d.type === 'main' ? 'Gericht' : 'Beilage', run: () => { ui.view = 'lib'; ui.libType = d.type; ui.libSel = d.id; render(true); if (innerWidth < 1000) openDishDrawer(d.id); } }));
+  let res = n ? out.filter(c => c.l.toLowerCase().includes(n)) : out.slice(0, 9);
+  if (n) res.push({ e: '🛒', l: `„${q.trim()}“ auf die Einkaufsliste`, sub: FA.CATS.find(c => c.id === FA.categorize(q, st)).name, run: () => { FA.addManual(st, q.trim()); commit(); FA.toast(`+ ${q.trim()}`); } });
+  return res.slice(0, 10);
+}
+function openPalette() {
+  ui.ov = { t: 'pal', q: '', hi: 0 };
+  const root = document.getElementById('ov');
+  root.innerHTML = `<div class="bd" data-a="closeOv"></div><div class="pal" role="dialog"><input id="pal-q" placeholder="Was möchtest du tun? z. B. „pizza“, „drucken“, „milch“" autocomplete="off"><div class="pal-list" id="pal-list"></div><div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> wählen</span><span><kbd>↵</kbd> ausführen</span><span><kbd>Esc</kbd> schließen</span></div></div>`;
+  drawPal(); requestAnimationFrame(() => root.classList.add('open'));
+  setTimeout(() => document.getElementById('pal-q').focus(), 30);
+}
+function drawPal() {
+  const o = ui.ov, list = commands(o.q); o.list = list; o.hi = Math.min(o.hi, list.length - 1);
+  document.getElementById('pal-list').innerHTML = list.map((c, i) => `<button class="pal-item ${i === o.hi ? 'hi' : ''}" data-a="palRun" data-i="${i}"><span class="e">${c.e}</span>${esc(c.l)}<small>${esc(c.sub || '')}${c.k ? ` <kbd>${c.k}</kbd>` : ''}</small></button>`).join('');
+}
+function openDishDrawer(id, type, ai, back) {
+  const d = id ? s().dishes[id] : null;
+  ui.ov = { t: 'drawer', back };
+  const root = document.getElementById('ov');
+  root.innerHTML = `<div class="bd" data-a="closeOv"></div><div class="drawer" role="dialog"><div class="drawer-h"><h3>${d ? esc(d.name) : type === 'side' ? 'Neue Beilage' : 'Neues Gericht'}</h3><button class="ib" data-a="closeOv">${ic('x')}</button></div><div id="df"></div></div>`;
+  FA.mountDishForm(root.querySelector('#df'), s(), d, Object.assign(dishCfg(type, ai), type === 'side' && back ? { lockType: true } : {}));
+  requestAnimationFrame(() => root.classList.add('open')); document.body.classList.add('locked');
+}
+function openSettings() {
+  ui.ov = { t: 'drawer' };
+  const root = document.getElementById('ov');
+  root.innerHTML = `<div class="bd" data-a="closeOv"></div><div class="drawer"><div class="drawer-h"><h3>Einstellungen</h3><button class="ib" data-a="closeOv">${ic('x')}</button></div>
+    <div class="set-row"><span>Dunkelmodus <kbd>D</kbd></span><button class="btn" data-a="themeT">${TH.mode === 'dark' ? 'Hell' : 'Dunkel'}</button></div>
+    <div class="set-row"><span>Akzentfarbe</span><div style="display:flex;gap:8px">${[['a', '#7FB800'], ['b', '#E8573A'], ['c', '#7B5BEA']].map(([k, c]) => `<button class="sw ${TH.palette === k ? 'on' : ''}" style="background:${c}" data-a="pal" data-p="${k}"></button>`).join('')}</div></div>
+    <div class="set-row"><span>Beispieldaten zurücksetzen</span><button class="btn" data-a="reset">Zurücksetzen</button></div>
+    <div class="set-row" style="display:block"><b>Tastenkürzel</b><p class="muted" style="font-size:13.5px;line-height:1.9;margin:6px 0 0"><kbd>⌘K</kbd> Befehle · <kbd>P</kbd> Schnell planen · <kbd>N</kbd> Neues Gericht · <kbd>E</kbd> Heute gegessen · <kbd>D</kbd> Dunkelmodus<br>Im Planen-Flow: <kbd>1</kbd>–<kbd>9</kbd> wählen · <kbd>↵</kbd> weiter · <kbd>R</kbd> Reste · <kbd>A</kbd> Auswärts · <kbd>S</kbd> überspringen · <kbd>⌫</kbd> zurück</p></div>
+    <p class="muted" style="font-size:13px">Prototyp C · „Fokus“. Daten nur lokal. KI simuliert. <a href="../index.html" style="color:inherit">← Alle Prototypen</a></p></div>`;
+  requestAnimationFrame(() => root.classList.add('open'));
+}
+function closeOv() {
+  ui.ov = null; const root = document.getElementById('ov'); root.classList.remove('open'); document.body.classList.remove('locked');
+  setTimeout(() => { if (!ui.ov) root.innerHTML = ''; }, 300);
+}
+
+/* ---------- Aktionen ---------- */
+const A = {
+  go: d => { closeOv(); ui.view = d.v; ui.moveOpen = null; history.replaceState(null, '', '#' + d.v); render(true); },
+  flow: () => startFlow(),
+  flowDay: d => startFlow([d.date]),
+  flowEntry: d => { const e = s().plan.find(x => x.id === d.id); FA.moveEntry(s(), d.id, FA.nextFreeDay(s(), FA.today())); S.save(); startFlow([e.date]); },
+  planDish: d => startFlow([FA.freeDays(s())[0] || FA.nextFreeDay(s(), FA.today())], { preset: d.id }),
+  fPick: d => { pickMain(d.id); render(); },
+  fTab: d => { ui.flow.tab = d.k; ui.flow.q = ''; render(); },
+  fKind: d => saveDay({ kind: d.k, main: null, sides: [], opts: [], note: '' }),
+  fSideOnly: () => { const f = ui.flow; f.draft = { kind: 'dish', main: null, sides: [], opts: [], note: '' }; f.step = 'sides'; render(); },
+  fSkip: () => { const f = ui.flow; f.idx++; if (f.idx < f.days.length) loadDraft(); render(); },
+  fPrev: () => { const f = ui.flow; if (f.idx > 0) { f.idx--; loadDraft(); render(); } },
+  fNext: () => { const f = ui.flow; if (!f.saved.includes(f.days[f.idx])) f.saved.push(f.days[f.idx]); f.idx++; if (f.idx < f.days.length) loadDraft(); render(); },
+  fJump: d => { ui.flow.idx = +d.i; loadDraft(); render(); },
+  fBackMain: () => { ui.flow.step = 'main'; render(); },
+  fSide: d => { const dr = ui.flow.draft; dr.sides = dr.sides.includes(d.id) ? dr.sides.filter(x => x !== d.id) : [...dr.sides, d.id]; dr.opts = dr.opts.filter(o => { const k = o.split(':')[0]; return k === dr.main || dr.sides.includes(k); }); render(); },
+  fNoSide: () => { const dr = ui.flow.draft; dr.sides = []; dr.opts = dr.opts.filter(o => o.split(':')[0] === dr.main); render(); },
+  fOpt: d => { const dr = ui.flow.draft; dr.opts = dr.opts.includes(d.k) ? dr.opts.filter(x => x !== d.k) : [...dr.opts, d.k]; render(); },
+  fNewSide: () => openDishDrawer(null, 'side', false, 'flowSide'),
+  fSave: () => { const dr = ui.flow.draft; if (!dr.main && !dr.sides.length) { FA.toast('Mindestens eine Beilage wählen'); return; } saveDay(); },
+  fExit: () => { const v = ui.prevView && ui.prevView !== 'flow' ? ui.prevView : 'home'; ui.flow = null; A.go({ v }); },
+  eaten: d => { const sn = snap(); FA.markEaten(s(), d.id); commit(); FA.toast('Gegessen – in der Historie vermerkt', () => restore(sn)); },
+  uneaten: d => { FA.unmarkEaten(s(), d.id); commit(); },
+  carry: d => { const sn = snap(), to = d.to === 'next' ? FA.nextFreeDay(s(), FA.today()) : null; FA.moveEntry(s(), d.id, to); commit(); FA.toast(to ? `→ ${FA.dayName(to)}` : '→ ohne festen Tag', () => restore(sn)); },
+  moveOpen: d => { ui.moveOpen = ui.moveOpen === d.id ? null : d.id; render(); },
+  moveTo: d => { const sn = snap(); FA.moveEntry(s(), d.id, d.date || null); ui.moveOpen = null; commit(); FA.toast(d.date ? `→ ${FA.dayName(d.date)}` : '→ ohne festen Tag', () => restore(sn)); },
+  del: d => { const sn = snap(); FA.removeEntry(s(), d.id); commit(); FA.toast('Entfernt', () => restore(sn)); },
+  rangeLen: d => { s().range.days = +d.n; commit(); },
+  libType: d => { ui.libType = d.t; ui.libSel = null; render(); },
+  libSort: d => { ui.libSort = d.k; render(); },
+  libSel: d => { if (innerWidth < 1000) openDishDrawer(d.id); else { ui.libSel = d.id; ui.libAi = false; render(); } },
+  newDish: d => { ui.newName = d.name || ''; if (ui.view === 'lib' && innerWidth >= 1000) { ui.libSel = 'new'; ui.libNewType = ui.libType; ui.libAi = !!d.ai; render(); } else openDishDrawer(null, ui.view === 'lib' ? ui.libType : 'main', !!d.ai); },
+  chk: d => { FA.toggleCheck(s(), d.k); commit(); },
+  have: d => { FA.toggleHave(s(), d.ing); commit(); },
+  mdel: d => { FA.removeManual(s(), d.id); commit(); },
+  addItem: () => addItem(),
+  store: d => { ui.store = d.v === '1'; render(); },
+  clearDone: () => { const sn = snap(); FA.clearChecked(s()); commit(); FA.toast('Erledigte geleert', () => restore(sn)); },
+  print: () => FA.print(s()),
+  palette: () => openPalette(),
+  palRun: d => { const c = ui.ov.list[+d.i]; closeOv(); c.run(); },
+  closeOv: () => closeOv(),
+  settings: () => openSettings(),
+  themeT: () => { TH.toggle(); openSettings(); },
+  pal: d => { TH.setPalette(d.p); openSettings(); },
+  reset: () => { if (confirm('Alle Änderungen verwerfen?')) { S.reset(); ui.flow = null; closeOv(); A.go({ v: 'home' }); } },
+};
+function addItem() {
+  const el = document.getElementById('l-add'); const v = el && el.value.trim(); if (!v) return;
+  const m = FA.addManual(s(), v); commit(); FA.toast(`+ ${m.name} → ${FA.CATS.find(c => c.id === m.cat).name}`);
+  const n = document.getElementById('l-add'); n && n.focus();
+}
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-a]'); if (!el || el.disabled) return;
+  const f = A[el.dataset.a]; if (f) { ev.preventDefault(); ev.stopPropagation(); f(el.dataset, el); }
+});
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.id === 'f-q') { ui.flow.q = t.value; document.getElementById('f-grid').innerHTML = flowCards(); }
+  if (t.id === 'lib-q') { ui.libQ = t.value; document.getElementById('lib-list').innerHTML = libRows(); }
+  if (t.id === 'pal-q') { ui.ov.q = t.value; ui.ov.hi = 0; drawPal(); }
+  if (t.id === 'l-add') { const c = FA.CATS.find(x => x.id === FA.categorize(t.value, s())); document.getElementById('l-hint').textContent = t.value.trim() ? `→ ${c.name}` : ''; }
+});
+document.addEventListener('change', ev => { if (ev.target.id === 'r-date' && ev.target.value) { s().range.start = ev.target.value; commit(); } });
+document.addEventListener('keydown', ev => {
+  const t = ev.target, typing = /INPUT|TEXTAREA|SELECT/.test(t.tagName);
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); ui.ov && ui.ov.t === 'pal' ? closeOv() : openPalette(); return; }
+  if (ui.ov && ui.ov.t === 'pal') {
+    if (ev.key === 'ArrowDown') { ui.ov.hi = Math.min(ui.ov.hi + 1, ui.ov.list.length - 1); drawPal(); ev.preventDefault(); }
+    else if (ev.key === 'ArrowUp') { ui.ov.hi = Math.max(ui.ov.hi - 1, 0); drawPal(); ev.preventDefault(); }
+    else if (ev.key === 'Enter') { ev.preventDefault(); const c = ui.ov.list[ui.ov.hi]; if (c) { closeOv(); c.run(); } }
+    else if (ev.key === 'Escape') closeOv();
+    return;
+  }
+  if (ev.key === 'Escape') { if (ui.ov) closeOv(); else if (ui.view === 'flow') A.fExit(); return; }
+  if (t.id === 'l-add' && ev.key === 'Enter') { ev.preventDefault(); addItem(); return; }
+  if (t.id === 'f-q') { if (ev.key === 'Enter') { const l = flowList(); if (l[0]) { pickMain(l[0].id); render(); } ev.preventDefault(); } return; }
+  if (typing || ui.ov || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const k = ev.key;
+  if (ui.view === 'flow' && ui.flow && ui.flow.idx < ui.flow.days.length) {
+    const f = ui.flow;
+    if (f.step === 'main') {
+      if (/^[1-9]$/.test(k)) { const d = flowList()[+k - 1]; if (d) { pickMain(d.id); render(); } }
+      else if (k === 'r' || k === 'R') A.fKind({ k: 'leftovers' });
+      else if (k === 'a' || k === 'A') A.fKind({ k: 'out' });
+      else if (k === 's' || k === 'S') A.fSkip();
+      else if (k === '/') { ev.preventDefault(); document.getElementById('f-q').focus(); }
+      else if (k === 'Backspace' || k === 'ArrowLeft') A.fPrev();
+      else if (k === 'Enter' && FA.entryOn(s(), f.days[f.idx])) A.fNext();
+      else return;
+    } else {
+      if (/^[1-9]$/.test(k)) { const x = sideOrder()[+k - 1]; if (x) A.fSide({ id: x.id }); }
+      else if (k === '0') A.fNoSide();
+      else if (k === 'Enter') A.fSave();
+      else if (k === 'Backspace' || k === 'ArrowLeft') A.fBackMain();
+      else return;
+    }
+    ev.preventDefault(); return;
+  }
+  if (k === 'p' || k === 'P') startFlow();
+  else if (k === 'n' || k === 'N') A.newDish({});
+  else if (k === 'd' || k === 'D') { TH.toggle(); render(); }
+  else if ((k === 'e' || k === 'E') && ui.view === 'home') { const e = FA.entryOn(s(), FA.today()); if (e && e.status !== 'eaten') A.eaten({ id: e.id }); }
+});
+window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS[v] && v !== 'flow' && v !== ui.view) { ui.view = v; render(true); } });
+if (ui.view === 'flow') ui.view = 'home';
+render(true);
+})();
+</script>
+</body>
+</html>

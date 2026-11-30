@@ -1,0 +1,109 @@
+/* Gemeinsame Struktur für wiederverwendete Widgets.
+   Jeder Prototyp setzt die Variablen (--bg, --surface, --ink, --accent …) selbst
+   und gibt den Widgets damit seine eigene Optik. */
+
+.art{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;
+  background:var(--tint,#eee) center/cover no-repeat;font-size:24px;line-height:1;
+  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+[data-theme=dark] .art{background-color:color-mix(in oklab,var(--tint,#eee) 55%,#222)}
+
+/* ---------- Zutaten-Editor ---------- */
+.ie{display:flex;flex-direction:column;gap:8px}
+.ie-lines{display:flex;flex-direction:column;gap:6px}
+.ie-group{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:6px 0 0}
+.ie-group small{text-transform:none;letter-spacing:0;font-weight:400}
+.ie-empty{font-size:14px;color:var(--muted);padding:10px 12px;border:1.5px dashed var(--line);border-radius:var(--r-sm,10px)}
+.ie-line{display:grid;grid-template-columns:1fr 68px 74px auto 32px;gap:6px;align-items:center;
+  background:var(--surface-2);border-radius:var(--r-sm,10px);padding:5px 5px 5px 12px;animation:ie-in .22s ease}
+.ie-line.is-opt{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+@keyframes ie-in{from{opacity:0;transform:translateY(-4px)}}
+.ie-name{font-weight:600;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ie-qty,.ie-unit{height:34px;border:0;border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;padding:0 8px;min-width:0}
+.ie-unit{padding:0 4px}
+.ie-opt{height:30px;border:0;border-radius:99px;padding:0 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;
+  background:var(--accent-soft);color:var(--ink);white-space:nowrap}
+.ie-line.is-opt .ie-opt{background:var(--surface);color:var(--muted)}
+.ie-del{width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:20px;cursor:pointer}
+.ie-del:hover{background:var(--surface);color:var(--ink)}
+.ie-add{position:relative}
+.ie-input{width:100%;height:46px;border-radius:var(--r-sm,10px);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);
+  font:inherit;font-size:16px;padding:0 14px;outline:none;transition:border-color .15s}
+.ie-input:focus{border-color:var(--accent)}
+.ie-sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--surface);border-radius:var(--r-sm,10px);
+  box-shadow:0 12px 40px rgba(0,0,0,.18),0 0 0 1px var(--line);overflow:hidden;padding:4px}
+.ie-s{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;
+  font-size:15px;padding:10px 12px;border-radius:8px;cursor:pointer;text-align:left}
+.ie-s small{color:var(--muted);font-size:12px}
+.ie-s.is-hi,.ie-s:hover{background:var(--accent-soft)}
+.ie-quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ie-qlabel{font-size:12px;color:var(--muted);margin-right:2px}
+.ie-chip{border:0;border-radius:99px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px;padding:6px 11px;cursor:pointer;transition:transform .12s}
+.ie-chip:hover{background:var(--accent-soft)}
+.ie-chip:active{transform:scale(.95)}
+@media (max-width:520px){
+  .ie-line{grid-template-columns:1fr 58px 66px 32px;padding-left:10px}
+  .ie-line .ie-opt{grid-column:1/-1;grid-row:2;justify-self:start;height:26px;margin:-2px 0 2px}
+  .ie-line .ie-del{grid-column:4;grid-row:1}
+}
+
+/* ---------- Gericht-Formular ---------- */
+.df{display:flex;flex-direction:column;gap:16px}
+.df-ai{border-radius:var(--r-sm,12px);padding:12px;background:linear-gradient(135deg,var(--accent-soft),transparent);box-shadow:inset 0 0 0 1px var(--line)}
+.df-ai-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:600;font-size:14px}
+.df-sim{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:5px;background:#f2c94c;color:#3a2c00}
+.df-ai-row{display:flex;gap:8px}
+.df-ai-in{flex:1;min-width:0;height:42px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:15px;padding:0 12px;outline:none}
+.df-ai-in:focus{border-color:var(--accent)}
+.df-ai-go{height:42px;border:0;border-radius:10px;padding:0 14px;background:var(--ink);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+.df-ai-go:disabled{opacity:.6}
+.df-ai-msg{margin-top:8px;font-size:13px;line-height:1.4;padding:8px 10px;border-radius:8px;background:var(--surface)}
+.df-ai-msg.miss{box-shadow:inset 3px 0 0 #e0a030}
+.df-ai-msg.ok{box-shadow:inset 3px 0 0 #3aa66a}
+.df-head{display:flex;gap:10px;align-items:center}
+.df-emoji{width:56px;height:56px;border-radius:50%;border:0;background:var(--tint) center/cover;font-size:30px;cursor:pointer;flex:none;
+  font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif;transition:transform .15s}
+.df-emoji:hover{transform:rotate(-8deg) scale(1.05)}
+.df-name{flex:1;min-width:0;height:52px;border:0;border-bottom:2px solid var(--line);background:transparent;color:var(--ink);
+  font:inherit;font-family:var(--display,inherit);font-size:24px;font-weight:600;outline:none;padding:0 2px}
+.df-name:focus{border-color:var(--accent)}
+.df-fav{width:44px;height:44px;border-radius:50%;border:0;background:var(--surface-2);color:var(--muted);font-size:20px;cursor:pointer;transition:transform .2s}
+.df-fav.on{color:#e0475b;background:#fde4e7;transform:scale(1.06)}
+[data-theme=dark] .df-fav.on{background:#4a2027}
+.df-emojis{display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-radius:12px;background:var(--surface-2)}
+.df-emojis button{width:40px;height:40px;border:0;border-radius:10px;background:transparent;font-size:22px;cursor:pointer}
+.df-emojis button:hover{background:var(--surface)}
+.df-photo{display:inline-flex;align-items:center;gap:4px;padding:0 12px;height:40px;border-radius:10px;background:var(--surface);font-size:13px;font-weight:600;cursor:pointer}
+.df-type{display:inline-flex;align-self:flex-start;padding:3px;border-radius:99px;background:var(--surface-2)}
+.df-type button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:600;padding:8px 16px;border-radius:99px;cursor:pointer;transition:all .2s}
+.df-type button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.df-h{font-weight:700;font-size:15px;margin-bottom:8px;display:flex;gap:8px;align-items:baseline;cursor:default}
+.df-h small{font-weight:400;font-size:12.5px;color:var(--muted)}
+summary.df-h{cursor:pointer;list-style:none}
+summary.df-h::before{content:"+";font-weight:400;color:var(--muted)}
+details[open] summary.df-h::before{content:"–"}
+.df-recipe textarea{width:100%;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:15px;padding:10px 12px;resize:vertical;outline:none}
+.df-sides{display:flex;flex-wrap:wrap;gap:6px}
+.df-side{display:inline-flex;align-items:center;border-radius:99px;background:var(--surface-2);transition:background .15s}
+.df-side.on{background:var(--accent);color:var(--accent-ink)}
+.df-side button{border:0;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.df-side-t{padding:8px 12px}
+.df-star{padding:8px 10px 8px 0;opacity:.45}
+.df-star.on{opacity:1;color:#ffd34d;text-shadow:0 0 1px rgba(0,0,0,.5)}
+.df-warn{font-size:14px;line-height:1.4;padding:10px 12px;border-radius:10px;background:#fff1d6;color:#5b3d00}
+[data-theme=dark] .df-warn{background:#4a3a14;color:#ffe2a6}
+.df-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;bottom:-1px;padding:12px 0 4px;background:linear-gradient(transparent,var(--sheet-bg,var(--surface)) 30%)}
+.df-actions>div{display:flex;gap:8px}
+.df-actions button{height:46px;border-radius:12px;border:0;padding:0 18px;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.df-cancel{background:var(--surface-2);color:var(--ink)}
+.df-save{background:var(--accent);color:var(--accent-ink)}
+.df-del{background:transparent;color:#c2414b}
+
+/* ---------- Toast ---------- */
+.fa-toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:200;
+  display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:500;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);transition:all .3s cubic-bezier(.2,.9,.3,1.2);max-width:calc(100vw - 32px)}
+.fa-toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.fa-toast button{border:0;background:transparent;color:var(--accent-soft);font:inherit;font-weight:700;cursor:pointer;padding:0;filter:brightness(1.4)}
+@media (min-width:900px){.fa-toast{bottom:28px}}
+
+.df-ai-cam{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);font-size:19px;cursor:pointer;flex:none}

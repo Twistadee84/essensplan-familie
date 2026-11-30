@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Was essen wir? · Drei Designrichtungen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Geist:wght@400..600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F2EE;--ink:#151515;--muted:#6b6b6b;--card:#fff;--line:#e2dfd8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111;--ink:#eee;--muted:#999;--card:#1a1a1a;--line:#2a2a2a}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Geist",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:48px 16px 64px}
+h1{font-size:clamp(34px,6vw,56px);letter-spacing:-.04em;line-height:1;margin:0 0 12px;font-weight:600}
+.lead{font-size:18px;color:var(--muted);max-width:680px;margin:0 0 36px}
+.grid{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
+a.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;border-radius:24px;overflow:hidden;background:var(--card);border:1px solid var(--line);transition:transform .25s cubic-bezier(.2,.9,.3,1.2),box-shadow .25s}
+a.card:hover{transform:translateY(-4px);box-shadow:0 20px 50px -20px rgba(0,0,0,.35)}
+.prev{height:190px;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:20px}
+.a .prev{background:#F5EFE4;color:#2A211B}
+.a .prev b{font-family:"Fraunces",serif;font-style:italic;font-weight:500;font-size:46px;letter-spacing:-.03em}
+.a .prev i{position:absolute;right:18px;top:22px;width:110px;height:110px;border-radius:50%;background:#F6D58E;display:grid;place-items:center;font-size:62px;font-style:normal;transform:rotate(-8deg);box-shadow:0 14px 28px -12px rgba(80,40,10,.45)}
+.a .prev::before{content:"";position:absolute;inset:auto auto -40px -40px;width:160px;height:160px;border-radius:50%;background:#F4DCCB}
+.b .prev{background:#F3F1EA;color:#151515}
+.b .prev b{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:46px;letter-spacing:-.05em}
+.b .stk{position:absolute;display:inline-flex;align-items:center;gap:6px;padding:6px 14px 6px 6px;border-radius:99px;border:2px solid #151515;box-shadow:3px 3px 0 #151515;font-family:"Bricolage Grotesque";font-weight:800;font-size:15px}
+.b .stk span{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.6);display:grid;place-items:center}
+.c .prev{background:#0D0E10;color:#ECEDEE}
+.c .prev b{font-weight:600;font-size:46px;letter-spacing:-.05em}
+.c .keys{position:absolute;top:22px;right:20px;display:flex;gap:6px}
+.c kbd{font-family:"Geist",monospace;font-size:13px;padding:4px 9px;border-radius:7px;border:1px solid #2c3036;background:#1D2024;color:#8B9099}
+.c .lime{position:absolute;top:70px;right:20px;padding:8px 14px;border-radius:10px;background:#C5F24A;color:#0D0E10;font-weight:600;font-size:14px}
+.body{padding:20px 22px 24px;display:flex;flex-direction:column;gap:10px;flex:1}
+.body h2{margin:0;font-size:21px;letter-spacing:-.02em}
+.body p{margin:0;color:var(--muted);font-size:15px}
+.body ul{margin:4px 0 0;padding-left:18px;font-size:14.5px}
+.body li{margin:3px 0}
+.open{margin-top:auto;padding-top:12px;font-weight:600;font-size:15px}
+table{width:100%;border-collapse:collapse;margin-top:44px;font-size:14.5px;background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:color-mix(in oklab,var(--card) 80%,var(--bg))}
+td:first-child{color:var(--muted);width:20%}
+tr:last-child td{border-bottom:0}
+.tbl{overflow-x:auto}
+.note{margin-top:28px;font-size:14px;color:var(--muted);display:grid;gap:8px;max-width:820px}
+.note b{color:var(--ink)}
+code{font-size:13px;background:var(--card);padding:2px 6px;border-radius:6px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Was essen wir?</h1>
+  <p class="lead">Drei unabhängige Designrichtungen – gleiche Beispieldaten, gleiche Logik (Einkaufsliste, Beilagen, Historie), aber unterschiedliche Bedienkonzepte. Alles ist klickbar und speichert lokal im Browser.</p>
+  <div class="grid">
+    <a class="card a" href="a-tischlein/index.html">
+      <div class="prev"><i>🍗</i><b>Tischlein</b></div>
+      <div class="body"><h2>A · Tischlein – warm &amp; redaktionell</h2>
+        <p>Wie ein schönes Kochmagazin: Serifenschrift, Papierfarben, ruhige Karten.</p>
+        <ul><li>Leere Tage zeigen <b>3 Ein-Klick-Vorschläge</b> direkt in der Liste</li><li>Auswahl im <b>Bottom Sheet</b> / Seitenpanel mit Bestätigen</li><li>Verschieben per „Tipp-dann-Ziel“-Modus</li></ul>
+        <span class="open">Öffnen →</span></div>
+    </a>
+    <a class="card b" href="b-bento/index.html">
+      <div class="prev"><span class="stk" style="background:#F5C48B;top:22px;right:24px;transform:rotate(6deg)"><span>🍔</span>Cheeseburger</span><span class="stk" style="background:#F8DB8A;top:76px;right:70px;transform:rotate(-4deg)"><span>🍟</span>Pommes</span><b>teller</b></div>
+      <div class="body"><h2>B · Teller – verspielt &amp; direkt</h2>
+        <p>Kräftige Farben, Sticker, harte Schatten. Fühlt sich an wie ein Magnet-Wochenplan.</p>
+        <ul><li><b>Drag &amp; Drop-Board</b> am Mac, Antippen → Tag antippen am iPhone</li><li>Beilagen als Sticker auf ein Gericht ziehen</li><li>Änderungen wirken sofort, ohne Speichern-Knopf</li></ul>
+        <span class="open">Öffnen →</span></div>
+    </a>
+    <a class="card c" href="c-fokus/index.html">
+      <div class="prev"><span class="keys"><kbd>⌘K</kbd><kbd>P</kbd><kbd>1–9</kbd></span><span class="lime">⚡ 2 offene planen</span><b>Fokus</b></div>
+      <div class="body"><h2>C · Fokus – minimal &amp; schnell</h2>
+        <p>Ruhig, präzise, dunkelmodus-freundlich. Für „in 60 Sekunden fertig“.</p>
+        <ul><li><b>Geführter Planungs-Flow</b>: Tag für Tag, ein Tipp je Tag</li><li>Komplett per Tastatur bedienbar, <b>⌘K-Befehlspalette</b></li><li>Einkaufsliste mit <b>„Im Laden“-Modus</b> (große Zeilen)</li></ul>
+        <span class="open">Öffnen →</span></div>
+    </a>
+  </div>
+
+  <a class="card neo" href="a2-tischlein-neo/index.html" style="margin-top:16px;flex-direction:row;align-items:center">
+    <div class="prev" style="height:auto;min-height:120px;width:42%;background:radial-gradient(120% 140% at 100% 0%,#F6D58E,#FFF 70%);color:#0F0F10;align-items:center"><b style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:30px;letter-spacing:-.05em">tischlein<span style="color:#FF5A1F">.</span></b><i style="position:absolute;right:16px;font-size:64px;font-style:normal">🍗</i></div>
+    <div class="body"><h2>A2 · Tischlein Neo – Bedienung wie A, moderne Optik</h2>
+      <p>Gleiche Abläufe wie A, aber mit kräftiger Grotesk-Schrift, schwebender dunkler Navigation, farbigen Gerichtekarten, schwarzen Pillen-Buttons und Neon-Akzent (Tomate · Matcha · Ube).</p>
+      <span class="open">Öffnen →</span></div>
+  </a>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700&display=swap" rel="stylesheet">
+
+  <div class="tbl"><table>
+    <tr><th></th><th>A · Tischlein</th><th>B · Teller</th><th>C · Fokus</th></tr>
+    <tr><td>Charakter</td><td>warm, ruhig, hochwertig</td><td>verspielt, farbig, haptisch</td><td>minimal, schnell, sachlich</td></tr>
+    <tr><td>Planen</td><td>Tagesliste + Vorschläge, Auswahl im Sheet</td><td>Wochen-Board mit Stickern (Drag &amp; Drop)</td><td>Assistent Tag für Tag, Tasten 1–9</td></tr>
+    <tr><td>Beilagen</td><td>Chips im Sheet, passende umrandet</td><td>Sticker aufs Gericht ziehen oder antippen</td><td>Chips mit Ziffern, Standard vorausgewählt</td></tr>
+    <tr><td>Verschieben</td><td>Verschieben-Modus, Tag antippen (tauscht)</td><td>Gericht auf anderen Tag ziehen</td><td>Zieltag aus Liste wählen</td></tr>
+    <tr><td>Navigation Mac</td><td>Seitenleiste</td><td>Pillen-Leiste oben</td><td>Icon-Leiste + ⌘K</td></tr>
+    <tr><td>Navigation iPhone</td><td>schwebende Tab-Leiste</td><td>dunkle Pillen-Navigation</td><td>Tab-Leiste mit „Planen“-Knopf</td></tr>
+    <tr><td>Stärke</td><td>am leichtesten zu erklären</td><td>am meisten Spaß, sehr visuell</td><td>am schnellsten für Vielplaner</td></tr>
+    <tr><td>Risiko</td><td>etwas mehr Scrollen</td><td>Drag &amp; Drop am iPhone nur per Antippen</td><td>wirkt nüchterner</td></tr>
+  </table></div>
+
+  <div class="note">
+    <p><b>Gemeinsam in allen drei:</b> Einkaufsliste rechnet Mengen zusammen (z. B. Burger + Lasagne: 500 g + 500 g Hack = 1 kg; 7 Tomaten aus Burger, Salat und Wraps), nur gewählte Extras, kein Einkauf bei Resteessen, „Haben wir schon“, eigene Artikel bleiben erhalten, Druck-Layout für A4. Gerichte-Editor mit Autovervollständigung, „immer / nach Wahl“-Zutaten, Standardbeilage (★) und simulierter KI-Erfassung.</p>
+    <p><b>Testen:</b> Jeder Prototyp speichert separat im Browser. Zurücksetzen über Einstellungen → „Beispieldaten zurücksetzen“. Am Mac das Browserfenster schmal ziehen, um die iPhone-Ansicht zu sehen.</p>
+    <p><b>Auf dem iPhone:</b> im Terminal im Ordner <code>prototypes</code> <code>python3 -m http.server 4173</code> starten und am iPhone (gleiches WLAN) <code>http://&lt;IP-des-Macs&gt;:4173</code> öffnen.</p>
+  </div>
+</div>
+</body>
+</html>
