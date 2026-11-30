@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FAFBF8">
+<title>Vorschau: ruhige Version</title>
+<!-- Bedienbare Vorschau (Beispieldaten): ruhige Variante ohne Wischgesten und Effekte.
+     Gericht wählen = Liste, Aktionen in Fenstern, Dunkelmodus. Stile vom App-Testserver (Port 4175). -->
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&display=swap" rel="stylesheet">
+<script>
+  for (const f of ['widgets', 'app']) document.write(`<link rel="stylesheet" href="${location.protocol}//${location.hostname}:4175/css/${f}.css">`);
+</script>
+<style>
+  :root{--muted:#5E6656;--line:#DDE2D4}
+  .tab{color:#6F7766}
+  .tabbar{grid-template-columns:repeat(3,1fr)!important}
+  [data-mode=dark]{--bg:#111410;--surface:#1A1E17;--surface-2:#22271F;--ink:#F1F4EC;--muted:#AEB7A3;--line:#2E3529;
+    --lime-soft:color-mix(in srgb,var(--lime) 15%,#1A1E17);--lime-text:var(--lime);color-scheme:dark}
+  [data-mode=dark] .tabbar{background:rgba(26,30,23,.92)}
+  [data-mode=dark] .tab{color:#8E978A}
+  [data-mode=dark] .btn.primary,[data-mode=dark] .badge,[data-mode=dark] .fab{background:var(--lime);color:#111410}
+  [data-mode=dark] .today-pill{color:#111410}
+  [data-mode=dark] .wrow.today{border-color:color-mix(in srgb,var(--lime) 55%,transparent)}
+  [data-mode=dark] .act.danger{background:#3A1E1C;color:#FF9C92}
+  [data-mode=dark] .art{filter:saturate(.85) brightness(.92)}
+  [data-mode=dark] .fa-toast{background:#2E3529;color:#F1F4EC}
+  [data-mode=dark] .cbox{border-color:#4A5243}
+  .wrow{animation:none!important}
+
+  .range-line{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:18px;background:var(--surface);border:1px solid var(--line);font:inherit;font-size:15px;font-weight:700;color:var(--ink);margin-bottom:12px;cursor:pointer;text-align:left}
+  .range-line .i{width:20px;height:20px;color:var(--muted)}
+  .range-line .open-n{margin-left:auto;color:var(--lime-text);font-weight:800}
+  .sec-h{font-size:13px;font-weight:800;color:var(--muted);margin:22px 4px 8px}
+
+  /* Fenster */
+  .acts-list{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .act{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:0 16px;border-radius:18px;border:0;background:var(--surface-2);font:inherit;font-size:16px;font-weight:700;color:var(--ink);text-align:left;cursor:pointer}
+  .act .e{font-size:22px;width:28px;text-align:center}
+  .act small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+  .act .chev{margin-left:auto;color:var(--muted);font-size:20px}
+  .act.danger{color:#B3261E;background:#FCEDEC}
+  .act.on{box-shadow:inset 0 0 0 2px var(--lime-line);background:var(--lime-soft)}
+  .dish-top{display:flex;align-items:center;gap:14px;margin:4px 0 14px}
+  .dish-top .art{width:56px;height:56px;font-size:30px}
+  .dish-top b{font-size:19px;font-weight:800;display:block}
+  .dish-top small{color:var(--muted);font-size:14px}
+
+  /* Gerichtsliste */
+  .pick-search{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-radius:99px;background:var(--surface-2);margin-bottom:10px}
+  .pick-search .i{width:20px;height:20px;color:var(--muted)}
+  .pick-search input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);outline:none}
+  .seg{display:flex;gap:6px;margin-bottom:8px}
+  .seg button{flex:1;height:38px;border-radius:99px;border:0;background:var(--surface-2);font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer}
+  .seg button.on{background:var(--ink);color:var(--bg)}
+  .specials{display:flex;gap:8px;margin:4px 0 6px}
+  .specials button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
+  .plist{display:flex;flex-direction:column}
+  .prow{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+  .prow:last-child{border-bottom:0}
+  .prow:active{background:var(--surface-2)}
+  .prow .art{width:44px;height:44px;font-size:24px;flex:none}
+  .prow b{display:block;font-size:16px;font-weight:700}
+  .prow small{color:var(--muted);font-size:13px}
+  .prow .when{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .prow.cur{background:var(--lime-soft);border-radius:14px}
+
+  /* Einkauf */
+  .ring{position:relative;width:58px;height:58px;flex:none}
+  .ring svg{width:58px;height:58px}
+  .ring circle{fill:none;stroke-width:5}
+  .ring .bg{stroke:var(--line)} .ring .fg{stroke:var(--lime-line);stroke-linecap:round}
+  .ring>span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--muted)}
+  .ring>span b{color:var(--ink);font-size:15px;font-weight:800}
+  .item{cursor:pointer}
+  .have-btn{border:0;background:var(--surface-2);font:inherit;font-size:13px;font-weight:700;color:var(--muted);height:34px;padding:0 12px;border-radius:99px;cursor:pointer;white-space:nowrap}
+  .addrow{display:flex;gap:8px}
+  .addrow input{flex:1;min-width:0;height:50px;border-radius:99px;border:0;box-shadow:inset 0 0 0 1.5px var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:17px;padding:0 18px}
+  .addrow input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--lime-line)}
+  .addrow .btn{height:50px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips .chip{height:40px;padding:0 14px;font-size:15px}
+  .chip.added{background:var(--lime-soft);color:var(--lime-text)}
+
+  .fab{position:fixed;right:18px;bottom:calc(94px + env(safe-area-inset-bottom));z-index:60;width:56px;height:56px;border-radius:50%;border:0;background:var(--ink);color:var(--lime);display:grid;place-items:center;box-shadow:0 10px 22px -10px rgba(0,0,0,.4);cursor:pointer}
+  .fab svg{width:26px;height:26px;stroke-width:2.4}
+  .fab[hidden]{display:none}
+  .fa-toast{bottom:calc(164px + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<div class="app">
+  <main id="main"></main>
+  <nav class="tabbar" id="tabbar"></nav>
+</div>
+<button class="fab" data-a="fab" aria-label="Hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="sheet"><div class="backdrop" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="fa-toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SVG = p => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const I = {
+  plus: SVG('<path d="M12 5v14M5 12h14"/>'), x: SVG('<path d="M6 6l12 12M18 6 6 18"/>'), check: SVG('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  cal: SVG('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  gear: SVG('<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12Z"/>'),
+  search: SVG('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>'),
+  lib: SVG('<path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 7.5c0-1.5 1-2 1-3.5M12 7.5c0-1.5 1-2 1-3.5M16 7.5c0-1.5 1-2 1-3.5"/>'),
+  bag: SVG('<path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>'),
+};
+
+/* ---------- Beispieldaten: [Name, Emoji, Farbe, Beilagen, zuletzt (Tage), Favorit] ---------- */
+const D = {
+  haehnchen: ['Hähnchen', '🍗', '#F6D58E', 'Reis, Ofengemüse', 12, 1], burger: ['Cheeseburger', '🍔', '#F5C48B', 'Pommes', 5, 1],
+  lasagne: ['Lasagne', '🫕', '#F4B8A0', 'Gemischter Salat', 21, 1], curry: ['Gemüsecurry', '🍛', '#CFE8C0', 'Reis', 28, 0],
+  ribs: ['Spare Ribs', '🍖', '#F4B8A0', 'Pommes, Krautsalat', 49, 1], pfannkuchen: ['Pfannkuchen', '🥞', '#F6D58E', 'Apfelmus', 42, 0],
+  chili: ['Chili con Carne', '🌶️', '#F4B8A0', 'Baguette', 60, 0], tacos: ['Tacos', '🌮', '#F6D58E', 'Guacamole, Salat', 35, 1],
+  fisch: ['Fischstäbchen', '🐟', '#BFE3F0', 'Kartoffelpüree, Erbsen', 28, 0], suppe: ['Kartoffelsuppe', '🥣', '#E8DDC4', 'Würstchen', 90, 0],
+  flammkuchen: ['Flammkuchen', '🥧', '#F1E3B8', 'Feldsalat', 61, 0], schnitzel: ['Schnitzel', '🥩', '#F5C48B', 'Bratkartoffeln', 21, 1],
+  wraps: ['Wraps', '🌯', '#CFE8C0', 'Hähnchen, Gemüse', 42, 0], spaghetti: ['Spaghetti Bolognese', '🍝', '#F4B8A0', 'Parmesan', 1, 1],
+};
+const SPECIAL = { reste: ['Resteessen', '🍲', '#E3DCCF', 'Kein Einkauf nötig'], out: ['Auswärts', '🛵', '#D9D0F5', 'Heute kocht niemand'] };
+const dish = id => { const d = D[id] || SPECIAL[id]; return { id, n: d[0], e: d[1], t: d[2], s: d[3], days: d[4], fav: d[5] }; };
+const since = n => n == null ? '' : n < 7 ? `vor ${n} ${n === 1 ? 'Tag' : 'Tagen'}` : n < 56 ? `vor ${Math.round(n / 7)} Wochen` : `vor ${Math.round(n / 30)} Monaten`;
+const DAYS = [['Mo', 30, 'Montag'], ['Di', 1, 'Dienstag'], ['Mi', 2, 'Mittwoch'], ['Do', 3, 'Donnerstag'], ['Fr', 4, 'Freitag'], ['Sa', 5, 'Samstag'], ['So', 6, 'Sonntag']];
+const dayLong = i => `${DAYS[i][2]}, ${DAYS[i][1]}. ${i === 0 ? 'November' : 'Dezember'}`;
+const CATS = [['obst', '🥦', 'Obst & Gemüse'], ['back', '🥖', 'Backwaren'], ['fleisch', '🥩', 'Fleisch & Fisch'], ['kuehl', '🧀', 'Kühlregal'], ['vorrat', '🥫', 'Vorrat']];
+let plan = ['haehnchen', 'burger', null, 'reste', 'lasagne', null, 'out'];
+let flex = ['curry'];
+let shop = [
+  ['Tomaten', '500 g', 'obst', 'Cheeseburger, Salat'], ['Gurke', '1', 'obst', 'Salat'], ['Paprika', '3', 'obst', 'Gemüsecurry'], ['Zwiebeln', '4', 'obst', 'Lasagne, Curry'],
+  ['Burgerbrötchen', '4', 'back', 'Cheeseburger'], ['Hackfleisch', '500 g', 'fleisch', 'Lasagne'], ['Hähnchenbrust', '600 g', 'fleisch', 'Hähnchen'],
+  ['Cheddar', '200 g', 'kuehl', 'Cheeseburger'], ['Milch', '1 l', 'kuehl', ''], ['Pommes', '750 g', 'vorrat', 'Cheeseburger'], ['Reis', '500 g', 'vorrat', 'Hähnchen, Curry'],
+].map(([n, q, cat, src], k) => ({ id: 'i' + k, n, q, cat, src, st: '' }));
+let view = 'woche', uid = 100;
+
+const snap = () => JSON.stringify({ plan, flex, shop });
+function restore(sn) { ({ plan, flex, shop } = JSON.parse(sn)); render(); }
+let tT;
+function toast(msg, undo) {
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? ' <button>Rückgängig</button>' : ''}`;
+  t.classList.add('show');
+  if (undo) t.querySelector('button').onclick = () => { restore(undo); t.classList.remove('show'); };
+  clearTimeout(tT); tT = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+/* ---------- Ansichten ---------- */
+function dayRow(i) {
+  const [wd, dn] = DAYS[i], id = plan[i], today = i === 0;
+  const dl = `<span class="wl"><span class="wd">${wd}</span><span class="dn">${dn}</span></span>`;
+  if (!id) return `<button class="wrow open" data-a="pick" data-i="${i}">${dl}<span class="art plus">${I.plus}</span><span class="wt"><b>Noch offen</b></span></button>`;
+  const d = dish(id);
+  return `<button class="wrow ${today ? 'today' : ''}" data-a="day" data-i="${i}">${dl}<span class="art" style="--tint:${d.t}">${d.e}</span><span class="wt"><b>${esc(d.n)}</b><small>${esc(d.s)}</small></span>${today ? '<span class="today-pill">Heute</span>' : ''}</button>`;
+}
+function vWoche() {
+  const free = plan.filter(x => !x).length;
+  return `
+  <div class="home-head"><div><p class="eyebrow">Montag, 30. November</p><h1>Woche</h1></div>
+    <div class="head-acts"><button class="ibtn" data-a="settings" aria-label="Einstellungen">${I.gear}</button></div></div>
+  <button class="range-line" data-a="range">${I.cal}Mo 30.11. – So 6.12.<span class="open-n">${free ? free + ' offen ›' : 'alles geplant ›'}</span></button>
+  <div class="week">${plan.map((_, i) => dayRow(i)).join('')}</div>
+  <p class="sec-h">Ohne festen Tag</p>
+  <div class="week">${flex.map(id => { const d = dish(id); return `<button class="wrow" data-a="flexTap" data-id="${id}"><span class="wl"><span class="wd">–</span></span><span class="art" style="--tint:${d.t}">${d.e}</span><span class="wt"><b>${esc(d.n)}</b><small>wird mit eingekauft</small></span></button>`; }).join('')}
+    <button class="wrow open" data-a="pick" data-i="-1"><span class="wl"></span><span class="art plus">${I.plus}</span><span class="wt"><b>Gericht ohne Tag</b></span></button></div>
+  <div style="height:130px"></div>`;
+}
+function vEinkauf() {
+  const open = shop.filter(i => !i.st), done = shop.filter(i => i.st === 'done'), have = shop.filter(i => i.st === 'have');
+  const tot = open.length + done.length, C = 2 * Math.PI * 23, off = C * (1 - (tot ? done.length / tot : 0));
+  return `
+  <div class="home-head"><div><p class="eyebrow">Für Mo 30.11. – So 6.12.</p><h1>Einkauf</h1></div>
+    <div class="ring"><svg viewBox="0 0 58 58"><circle class="bg" cx="29" cy="29" r="23"/><circle class="fg" cx="29" cy="29" r="23" transform="rotate(-90 29 29)" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg><span><span><b>${done.length}</b>/${tot}</span></span></div></div>
+  ${CATS.map(([c, e, name]) => { const its = open.filter(i => i.cat === c); return its.length ? `<section class="group"><h3><span class="e">${e}</span>${name}<span class="n">${its.length}</span></h3>${its.map(it => `
+    <div class="item" data-a="check" data-id="${it.id}"><span class="cbox">${I.check}</span><span class="txt"><span class="nm">${esc(it.n)}</span>${it.q ? `<span class="qt">${esc(it.q)}</span>` : ''}${it.src ? `<span class="src">${esc(it.src)}</span>` : ''}</span><button class="have-btn" data-a="have" data-id="${it.id}">Haben wir</button></div>`).join('')}</section>` : ''; }).join('')}
+  ${!open.length ? '<p class="muted" style="text-align:center;margin:30px 0">Alles erledigt.</p>' : ''}
+  ${done.length ? `<p class="sec-h">Im Wagen · ${done.length}</p><section class="group">${done.map(it => `<div class="item done" data-a="uncheck" data-id="${it.id}"><span class="cbox">${I.check}</span><span class="txt"><span class="nm">${esc(it.n)}</span></span></div>`).join('')}</section>` : ''}
+  ${have.length ? `<p class="sec-h">Haben wir schon · ${have.length}</p><section class="group">${have.map(it => `<div class="item" data-a="uncheck" data-id="${it.id}"><span class="cbox" style="border-style:dashed"></span><span class="txt"><span class="nm" style="color:var(--muted)">${esc(it.n)}</span></span><span class="have-btn">Zurück</span></div>`).join('')}</section>` : ''}
+  <div style="height:130px"></div>`;
+}
+function vGerichte() {
+  return `<div class="home-head"><div><p class="eyebrow">${Object.keys(D).length} Gerichte</p><h1>Gerichte</h1></div></div>
+  <div class="plist">${Object.keys(D).sort((a, b) => D[a][0].localeCompare(D[b][0], 'de')).map(id => { const d = dish(id); return `<button class="prow" data-a="info" data-t="Hier öffnet sich das Gericht zum Bearbeiten."><span class="art" style="--tint:${d.t}">${d.e}</span><span><b>${esc(d.n)}</b><small>${esc(d.s)}</small></span><span class="when">${since(d.days)}</span></button>`; }).join('')}</div>
+  <div style="height:130px"></div>`;
+}
+const VIEWS = { woche: vWoche, gerichte: vGerichte, einkauf: vEinkauf };
+function render() {
+  $('#main').innerHTML = VIEWS[view]();
+  const n = shop.filter(i => !i.st).length;
+  $('#tabbar').innerHTML = [['woche', 'Woche', I.cal], ['gerichte', 'Gerichte', I.lib], ['einkauf', 'Einkauf', I.bag]].map(([v, l, ic]) =>
+    `<button class="tab ${view === v ? 'on' : ''}" data-a="go" data-v="${v}">${ic}${l}${v === 'einkauf' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join('');
+  $('.fab').hidden = !!SH.classList.contains('open');
+}
+
+/* ---------- Fenster ---------- */
+const SH = $('#sheet'), SHEET = SH.querySelector('.sheet');
+function openSheet(html) { SHEET.innerHTML = '<div class="grab"></div>' + html; SH.classList.add('open'); $('.fab').hidden = true; }
+function closeSheet() { SH.classList.remove('open'); $('.fab').hidden = false; }
+const head = (eyebrow, title) => `<div class="sheet-head"><div style="flex:1"><p class="eyebrow">${eyebrow}</p><h3>${title}</h3></div><button class="ibtn" data-a="close" aria-label="Schließen">${I.x}</button></div>`;
+
+/* Gericht wählen: einfache Liste mit Suche */
+let pk = { i: 0, f: 'sugg', q: '' };
+function openPick(i) {
+  pk = { i, f: 'sugg', q: '' };
+  openSheet(head(i < 0 ? 'Ohne festen Tag' : dayLong(i), 'Was gibt’s?') + `<div class="sheet-body">
+    <label class="pick-search">${I.search}<input id="pq" type="search" placeholder="Gericht suchen …" autocomplete="off"></label>
+    <div class="seg"><button data-a="pf" data-f="sugg" class="on">Lange nicht</button><button data-a="pf" data-f="fav">♥ Favoriten</button><button data-a="pf" data-f="az">A–Z</button></div>
+    ${i >= 0 ? `<div class="specials"><button data-a="choose" data-id="reste">🍲 Reste</button><button data-a="choose" data-id="out">🛵 Auswärts</button></div>` : ''}
+    <div class="plist" id="plist"></div></div>`);
+  drawPick();
+}
+function drawPick() {
+  const used = new Set([...plan, ...flex].filter(Boolean)), cur = pk.i >= 0 ? plan[pk.i] : null, q = pk.q.trim().toLowerCase();
+  let ids = Object.keys(D).filter(id => !q || D[id][0].toLowerCase().includes(q));
+  if (pk.f === 'fav') ids = ids.filter(id => D[id][5]);
+  ids.sort(pk.f === 'az' ? (a, b) => D[a][0].localeCompare(D[b][0], 'de') : (a, b) => D[b][4] - D[a][4]);
+  $('#plist').innerHTML = ids.map(id => { const d = dish(id), planned = used.has(id) && id !== cur;
+    return `<button class="prow ${id === cur ? 'cur' : ''}" data-a="choose" data-id="${id}"><span class="art" style="--tint:${d.t}">${d.e}</span><span><b>${esc(d.n)}</b><small>${planned ? 'schon diese Woche' : 'mit ' + esc(d.s)}</small></span><span class="when">${since(d.days)}</span></button>`; }).join('')
+    || '<p class="muted" style="text-align:center;margin:24px 0">Nichts gefunden.</p>';
+  SH.querySelectorAll('[data-a=pf]').forEach(b => b.classList.toggle('on', b.dataset.f === pk.f));
+}
+SH.addEventListener('input', e => { if (e.target.id === 'pq') { pk.q = e.target.value; drawPick(); } });
+
+function openDay(i) {
+  const d = dish(plan[i]);
+  openSheet(head(dayLong(i), 'Abendessen') + `<div class="sheet-body">
+    <div class="dish-top"><span class="art" style="--tint:${d.t}">${d.e}</span><div><b>${esc(d.n)}</b><small>${esc(d.s)}${D[plan[i]] ? ' · 4 Personen' : ''}</small></div></div>
+    <div class="acts-list">
+      <button class="act" data-a="pick" data-i="${i}"><span class="e">🍽</span><span>Anderes Gericht</span><span class="chev">›</span></button>
+      ${D[plan[i]] ? `<button class="act" data-a="info" data-t="Hier öffnet sich das bekannte Fenster für Beilagen und Personen."><span class="e">✏️</span><span>Beilagen &amp; Personen</span><span class="chev">›</span></button>` : ''}
+      <button class="act" data-a="move" data-i="${i}"><span class="e">↕️</span><span>Anderer Tag<small>verschieben oder tauschen</small></span><span class="chev">›</span></button>
+      <button class="act" data-a="toFlex" data-i="${i}"><span class="e">📥</span><span>Ohne festen Tag<small>wird trotzdem eingekauft</small></span></button>
+      <button class="act danger" data-a="del" data-i="${i}"><span class="e">🗑</span><span>Entfernen</span></button>
+    </div></div>`);
+}
+function openMove(i) {
+  openSheet(head(esc(dish(plan[i]).n), 'Auf welchen Tag?') + `<div class="sheet-body"><div class="acts-list">${DAYS.map((dd, j) => j === i ? '' : `<button class="act" data-a="moveTo" data-i="${i}" data-j="${j}"><span class="e">${plan[j] ? dish(plan[j]).e : '＋'}</span><span>${dd[2]}<small>${plan[j] ? 'tauschen mit ' + esc(dish(plan[j]).n) : 'noch frei'}</small></span></button>`).join('')}</div></div>`);
+}
+function openFlex(id) {
+  const d = dish(id);
+  openSheet(head('Ohne festen Tag', esc(d.n)) + `<div class="sheet-body"><div class="acts-list">
+    ${DAYS.map((dd, j) => plan[j] ? '' : `<button class="act" data-a="flexTo" data-id="${id}" data-j="${j}"><span class="e">📅</span><span>Auf ${dd[2]} legen</span></button>`).join('')}
+    <button class="act danger" data-a="flexDel" data-id="${id}"><span class="e">🗑</span><span>Entfernen</span></button></div></div>`);
+}
+function openRange() {
+  openSheet(head('Für Plan und Einkaufsliste', 'Zeitraum') + `<div class="sheet-body">
+    <div class="c-h">Ab</div>
+    <div class="seg"><button class="on">Heute</button><button>Morgen</button><button>Samstag</button></div>
+    <div class="c-h">Wie viele Tage?</div>
+    <div class="seg"><button>3</button><button>5</button><button class="on">7</button><button>14</button></div>
+    <p class="muted" style="margin:14px 4px 0;font-size:14px">Mo 30.11. – So 6.12.</p></div>
+    <div class="sheet-foot"><button class="btn primary" data-a="close" style="flex:1">Fertig</button></div>`);
+}
+function openAdd() {
+  openSheet(head('Einkauf', 'Was fehlt noch?') + `<div class="sheet-body">
+    <form class="addrow" id="addf"><input id="addin" placeholder="z. B. 2 Gurken" autocomplete="off" enterkeyhint="done"><button class="btn primary">Dazu</button></form>
+    <div class="c-h">Häufig gekauft</div>
+    <div class="chips">${['Milch', 'Brot', 'Eier', 'Bananen', 'Butter', 'Käse', 'Äpfel', 'Kaffee'].map(n => `<button class="chip" data-a="addQuick" data-n="${n}">+ ${n}</button>`).join('')}</div></div>`);
+}
+function addItem(text) {
+  const m = String(text).trim().match(/^(\d+[.,]?\d*\s*(?:g|kg|l|ml)?)\s+(.+)$/i);
+  const n = m ? m[2] : String(text).trim(); if (!n) return;
+  shop.push({ id: 'n' + (uid++), n, q: m ? m[1] : '', cat: 'vorrat', src: '', st: '' }); render();
+}
+const getMode = () => { try { return localStorage.getItem('vorschau-mode') || 'light'; } catch (e) { return 'light'; } };
+function applyMode() {
+  const p = getMode(), dark = p === 'dark' || (p === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = dark ? '#111410' : '#FAFBF8';
+}
+function openSettings() {
+  const cur = getMode();
+  openSheet(head('Einstellungen', 'Darstellung') + `<div class="sheet-body"><div class="acts-list">${[['light', '☀️', 'Hell'], ['dark', '🌙', 'Dunkel'], ['auto', '📱', 'Wie das Handy']].map(([m, e, t]) =>
+    `<button class="act ${cur === m ? 'on' : ''}" data-a="mode" data-m="${m}"><span class="e">${e}</span><span>${t}</span>${cur === m ? '<span class="chev" style="color:var(--lime-text)">✓</span>' : ''}</button>`).join('')}</div></div>`);
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyMode);
+
+/* ---------- Klicks ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const a = b.dataset.a, i = +b.dataset.i, sn = snap();
+  ({
+    go: () => { view = b.dataset.v; scrollTo(0, 0); render(); $('.fab').hidden = view === 'gerichte'; },
+    close: closeSheet,
+    pick: () => openPick(i),
+    pf: () => { pk.f = b.dataset.f; drawPick(); },
+    choose: () => {
+      const id = b.dataset.id, n = dish(id).n;
+      if (pk.i < 0) { flex.push(id); closeSheet(); render(); toast(`${n}: ohne festen Tag`, sn); return; }
+      flex = flex.filter(x => x !== id); plan[pk.i] = id; closeSheet(); render(); toast(`${DAYS[pk.i][2]}: ${n}`, sn);
+    },
+    day: () => openDay(i),
+    move: () => openMove(i),
+    moveTo: () => { const j = +b.dataset.j; [plan[i], plan[j]] = [plan[j], plan[i]]; closeSheet(); render(); toast(`Auf ${DAYS[j][2]} gelegt`, sn); },
+    toFlex: () => { const n = dish(plan[i]).n; if (D[plan[i]]) flex.push(plan[i]); plan[i] = null; closeSheet(); render(); toast(`${n}: ohne festen Tag`, sn); },
+    del: () => { const n = dish(plan[i]).n; plan[i] = null; closeSheet(); render(); toast(`${n} entfernt`, sn); },
+    flexTap: () => openFlex(b.dataset.id),
+    flexTo: () => { const j = +b.dataset.j, id = b.dataset.id; plan[j] = id; flex = flex.filter(x => x !== id); closeSheet(); render(); toast(`${DAYS[j][2]}: ${dish(id).n}`, sn); },
+    flexDel: () => { const id = b.dataset.id; flex = flex.filter(x => x !== id); closeSheet(); render(); toast(`${dish(id).n} entfernt`, sn); },
+    range: openRange,
+    settings: openSettings,
+    mode: () => { try { localStorage.setItem('vorschau-mode', b.dataset.m); } catch (_) { /* */ } applyMode(); openSettings(); },
+    info: () => toast(b.dataset.t),
+    check: () => { const it = shop.find(x => x.id === b.dataset.id); it.st = 'done'; render(); },
+    uncheck: () => { const it = shop.find(x => x.id === b.dataset.id); it.st = ''; render(); },
+    have: () => { const it = shop.find(x => x.id === b.dataset.id); it.st = 'have'; render(); toast(`${it.n}: haben wir schon`, sn); },
+    addQuick: () => { addItem(b.dataset.n); b.classList.add('added'); b.textContent = '✓ ' + b.dataset.n; },
+    fab: () => { if (view === 'einkauf') return openAdd(); const j = plan.indexOf(null); if (j < 0) toast('Die Woche ist schon komplett geplant'); else openPick(j); },
+  }[a] || (() => {}))();
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'addf') return;
+  e.preventDefault(); const inp = $('#addin'); if (inp.value.trim()) { addItem(inp.value); inp.value = ''; }
+});
+
+applyMode(); render();
+</script>
+</body>
+</html>

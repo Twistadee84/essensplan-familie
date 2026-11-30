@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vorschau: Farbthemen</title>
+<!-- Zeigt die neue Woche-Ansicht in mehreren Farbthemen, hell und dunkel, jeweils in iPhone-Größe (verkleinert). -->
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#E4E7DF;font-family:Figtree,-apple-system,sans-serif;color:#1C2118;padding:20px 16px 40px}
+  h2{font-size:18px;font-weight:800;margin:6px 4px 12px}
+  .row{display:flex;flex-wrap:wrap;gap:22px;margin-bottom:28px}
+  figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+  figcaption{font-weight:800;font-size:15px}
+  figcaption small{display:block;font-weight:500;font-size:12px;color:#5E6656;text-align:center}
+  .phone{width:234px;height:506px;border:8px solid #1C2118;border-radius:34px;overflow:hidden;background:#fff}
+  .phone iframe{width:390px;height:844px;border:0;transform:scale(.6);transform-origin:0 0;display:block}
+  .phone.dark{border-color:#3A4034}
+</style>
+</head>
+<body>
+<h2>Hell</h2>
+<div class="row" id="hell"></div>
+<h2>Dunkel (optional, in den Einstellungen umschaltbar)</h2>
+<div class="row" id="dunkel"></div>
+<script>
+  const T = [['a', 'Limette', 'wie jetzt'], ['b', 'Zitrus', 'gibt es schon'], ['c', 'Lavendel', 'gibt es schon'], ['d', 'Koralle', 'neu'], ['e', 'Ozean', 'neu'], ['f', 'Beere', 'neu']];
+  const fig = (p, name, sub, dark) => `<figure><div class="phone ${dark ? 'dark' : ''}"><iframe loading="lazy" src="mockup-woche-neu.html?bare=1&p=${p}${dark ? '&m=dark' : ''}#woche" title="${name}"></iframe></div><figcaption>${name}<small>${sub}</small></figcaption></figure>`;
+  document.getElementById('hell').innerHTML = T.map(([p, n, s]) => fig(p, n, s)).join('');
+  document.getElementById('dunkel').innerHTML = [['a', 'Limette'], ['e', 'Ozean'], ['c', 'Lavendel']].map(([p, n]) => fig(p, n, 'dunkel', true)).join('');
+</script>
+</body>
+</html>

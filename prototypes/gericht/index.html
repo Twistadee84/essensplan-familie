@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vorschau: Gericht-Fenster</title>
+<!-- Bedienbare Vorschau (Beispieldaten): Gericht erst ansehen, dann bearbeiten. Stile vom App-Testserver (Port 4175). -->
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&display=swap" rel="stylesheet">
+<script>
+  for (const f of ['widgets', 'app']) document.write(`<link rel="stylesheet" href="${location.protocol}//${location.hostname}:4175/css/${f}.css?v=pre">`);
+</script>
+<style>
+  .mock-nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;align-items:center;gap:6px;padding:8px 10px;background:#FFE9A8;border-bottom:1px solid #E8C96A;font:700 12px Figtree,sans-serif;color:#5C4500}
+  .mock-nav a{flex:1;max-width:180px;text-align:center;padding:6px 4px;border-radius:99px;background:#fff;color:#5C4500;text-decoration:none}
+  .mock-nav a.on{background:#5C4500;color:#fff}
+  main{padding-top:calc(env(safe-area-inset-top) + 56px)!important}
+  #sheet .sheet{top:auto}
+  @media (min-width:900px){#sheet .sheet{top:44px}}
+
+  /* Ansicht */
+  .v-top{display:flex;align-items:center;gap:16px;margin:2px 0 6px}
+  .v-top .art{width:72px;height:72px;font-size:40px;flex:none}
+  .v-top h2{font-size:23px;font-weight:800;margin:0;line-height:1.15;letter-spacing:-.01em;flex:1}
+  .heart-btn{width:44px;height:44px;border-radius:50%;border:0;background:var(--surface-2);font-size:20px;color:#B8BFAE;cursor:pointer;flex:none}
+  .heart-btn.on{color:#E0457F;background:#FFE8F1}
+  .v-meta{color:var(--muted);font-size:14px;margin:0 0 6px}
+  .v-sec{margin-top:18px}
+  .v-sec h4{font-size:13px;font-weight:800;color:var(--muted);margin:0 0 6px}
+  .v-sides{font-size:16px;font-weight:700}
+  .v-sides .star{color:var(--lime-text)}
+  .v-ings{list-style:none;margin:0;padding:0;border-radius:16px;background:var(--surface-2)}
+  .v-ings li{display:flex;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:15.5px}
+  .v-ings li:last-child{border-bottom:0}
+  .v-ings li span{color:var(--muted);font-weight:700;white-space:nowrap}
+  .v-note{font-size:14.5px;color:var(--ink);background:var(--surface-2);border-radius:16px;padding:12px 14px;margin:0;line-height:1.5}
+
+  /* Bearbeiten */
+  .e-name{display:flex;align-items:center;gap:12px;margin:2px 0 4px}
+  .e-name .art{width:56px;height:56px;font-size:30px;flex:none;border:0;cursor:pointer}
+  .e-name input{flex:1;min-width:0;height:50px;border:0;border-radius:14px;background:var(--surface-2);font:inherit;font-size:19px;font-weight:800;color:var(--ink);padding:0 14px;outline:none}
+  .e-name input:focus{box-shadow:inset 0 0 0 2px var(--lime-line)}
+  .ing{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px;border-radius:14px;background:var(--surface-2);margin-bottom:6px}
+  .ing b{flex:1;min-width:0;font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ing input{width:64px;height:38px;border:0;border-radius:10px;background:var(--surface);font:inherit;font-size:15px;text-align:right;padding:0 8px;color:var(--ink)}
+  .ing select{height:38px;border:0;border-radius:10px;background:var(--surface);font:inherit;font-size:14px;padding:0 6px;color:var(--ink)}
+  .ing .rm{width:34px;height:34px;border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
+  .add-in{width:100%;height:46px;border:0;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line);background:var(--surface);font:inherit;font-size:16px;padding:0 14px;color:var(--ink);outline:none}
+  .add-in:focus{box-shadow:inset 0 0 0 2px var(--lime-line)}
+  .sugg{display:none;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .sugg.show{display:flex}
+  .sugg .chip{height:34px;font-size:14px}
+  .side-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .side-chips .chip{height:40px;font-size:15px}
+  .side-chips .chip.std{box-shadow:inset 0 0 0 2px var(--lime-line);background:var(--lime-soft)}
+  .side-panel{display:none;margin-top:10px;border-radius:16px;background:var(--surface-2);padding:6px}
+  .side-panel.show{display:block}
+  .sp-row{display:flex;align-items:center;gap:10px;padding:8px 8px;border-radius:12px}
+  .sp-row label{flex:1;display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer}
+  .sp-row input{width:20px;height:20px;accent-color:var(--lime-line)}
+  .sp-row .stdb{border:0;background:transparent;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;padding:6px 8px;border-radius:99px}
+  .sp-row .stdb.on{color:var(--lime-text);background:var(--lime-soft)}
+  .note-toggle{border:0;background:transparent;font:inherit;font-weight:800;font-size:15px;color:var(--ink);padding:16px 0 4px;cursor:pointer}
+  .del-link{display:block;margin:26px auto 6px;border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#B3261E;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="mock-nav"><span>Vorschau:</span><a href="#ansicht">1 · Antippen</a><a href="#bearbeiten">2 · Bearbeiten</a></div>
+<div class="app">
+  <main id="main">
+    <div class="home-head"><div><p class="eyebrow">11 Hauptgerichte</p><h1>Gerichte</h1></div></div>
+    <div class="plist">
+      <a class="prow" href="#ansicht" style="text-decoration:none"><span class="art" style="--tint:#F4B8A0">🍖</span><span class="pt"><b>Gefüllter Nackenbraten</b><small>mit Pommes oder Kroketten</small></span><span class="when">noch nie</span></a>
+      <div class="prow"><span class="art" style="--tint:#CFE8C0">🌯</span><span class="pt"><b>Wraps</b><small>ohne feste Beilage</small></span><span class="when">vor 6 Wochen</span></div>
+      <div class="prow"><span class="art" style="--tint:#BFE3F0">🐟</span><span class="pt"><b>Fischstäbchen</b><small>mit Kartoffelpüree</small></span><span class="when">vor 4 Wochen</span></div>
+    </div>
+  </main>
+</div>
+<div id="sheet" class="open"><a class="backdrop" href="#zu"></a><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="sheet-head" id="sh-head"></div><div class="sheet-body" id="sh-body"></div><div class="sheet-foot" id="sh-foot"></div></div></div>
+<div class="fa-toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const X = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const SIDES = [['pommes', '🍟', 'Pommes'], ['reis', '🍚', 'Reis'], ['kroketten', '🥔', 'Kroketten'], ['pueree', '🥔', 'Kartoffelpüree'], ['ofengemuese', '🫑', 'Ofengemüse'], ['salat', '🥗', 'Gemischter Salat'], ['baguette', '🥖', 'Baguette'], ['gurkensalat', '🥒', 'Gurkensalat']];
+const sideName = id => SIDES.find(s => s[0] === id)[2];
+let D = {
+  name: 'Gefüllter Nackenbraten', emoji: '🍖', fav: false,
+  ings: [['Schweinenacken', '1', 'kg'], ['Speck', '150', 'g'], ['Zwiebeln', '4', 'Stk']],
+  extras: [['Petersilie', '1', 'Bund']],
+  sides: ['pommes', 'kroketten'], std: 'pommes', note: '',
+};
+let draft = null, panel = false;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2800); }
+
+function viewHtml() {
+  const sides = D.sides.map(id => (id === D.std ? '<span class="star">★</span> ' : '') + esc(sideName(id)));
+  return {
+    head: `<div style="flex:1"><p class="eyebrow">Hauptgericht</p></div><a class="ibtn" href="#zu" aria-label="Schließen">${X}</a>`,
+    body: `<div class="v-top"><span class="art" style="--tint:#F4B8A0">${D.emoji}</span><h2>${esc(D.name)}</h2><button class="heart-btn ${D.fav ? 'on' : ''}" data-a="fav" aria-label="Favorit">♥</button></div>
+      <p class="v-meta">Zuletzt: noch nie</p>
+      <div class="v-sec"><h4>Beilagen</h4><div class="v-sides">${sides.length ? 'mit ' + sides.join(' oder ') : 'ohne feste Beilage'}</div></div>
+      <div class="v-sec"><h4>Zutaten · für 4 Personen</h4><ul class="v-ings">${D.ings.map(([n, q, u]) => `<li>${esc(n)}<span>${esc(q)} ${esc(u)}</span></li>`).join('')}</ul></div>
+      ${D.extras.length ? `<div class="v-sec"><h4>Extras nach Wahl</h4><ul class="v-ings">${D.extras.map(([n, q, u]) => `<li>${esc(n)}<span>${esc(q)} ${esc(u)}</span></li>`).join('')}</ul></div>` : ''}
+      ${D.note ? `<div class="v-sec"><h4>Rezeptnotiz</h4><p class="v-note">${esc(D.note)}</p></div>` : ''}`,
+    foot: `<a class="btn ghost" href="#bearbeiten" style="flex:1;text-decoration:none">✏️ Bearbeiten</a><button class="btn primary" data-a="plan" style="flex:1.4">Einplanen</button>`,
+  };
+}
+const UNITS = ['g', 'kg', 'ml', 'l', 'Stk', 'Bund', 'Dose', 'Pck', 'EL', 'TL'];
+const ingRow = (list, i, [n, q, u]) => `<div class="ing"><b>${esc(n)}</b><input value="${esc(q)}" inputmode="decimal" aria-label="Menge"><select aria-label="Einheit">${UNITS.map(x => `<option ${x === u ? 'selected' : ''}>${x}</option>`).join('')}</select><button class="rm" data-a="rm" data-l="${list}" data-i="${i}" aria-label="Entfernen">✕</button></div>`;
+function editHtml() {
+  const d = draft;
+  return {
+    head: `<div style="flex:1"><p class="eyebrow">${esc(d.name)}</p><h3>Bearbeiten</h3></div><a class="ibtn" href="#ansicht" aria-label="Schließen">${X}</a>`,
+    body: `<div class="e-name"><button class="art" style="--tint:#F4B8A0" aria-label="Bild ändern">${d.emoji}</button><input id="e-name" value="${esc(d.name)}" aria-label="Name"></div>
+      <div class="c-h">Zutaten <small>für 4 Personen</small></div>
+      ${d.ings.map((x, i) => ingRow('ings', i, x)).join('')}
+      <input class="add-in" id="add-ings" placeholder="+ Zutat hinzufügen …" autocomplete="off">
+      <div class="sugg" id="sugg-ings">${['Tomaten', 'Paprika', 'Knoblauch', 'Sahne', 'Eier', 'Senf'].map(n => `<button class="chip" data-a="addSugg" data-l="ings" data-n="${n}">+ ${n}</button>`).join('')}</div>
+      <div class="c-h">Extras <small>beim Planen wählbar</small></div>
+      ${d.extras.map((x, i) => ingRow('extras', i, x)).join('')}
+      <input class="add-in" id="add-extras" placeholder="+ Extra hinzufügen …" autocomplete="off">
+      <div class="c-h">Beilagen <small>★ = kommt automatisch dazu</small></div>
+      <div class="side-chips">${d.sides.map(id => `<span class="chip ${id === d.std ? 'std' : ''}">${id === d.std ? '★ ' : ''}${esc(sideName(id))}</span>`).join('')}<button class="chip" data-a="panel">${panel ? 'Fertig' : '+ Beilage'}</button></div>
+      <div class="side-panel ${panel ? 'show' : ''}">${SIDES.map(([id, e, n]) => `<div class="sp-row"><label><input type="checkbox" data-a="side" data-id="${id}" ${d.sides.includes(id) ? 'checked' : ''}>${e} ${n}</label>${d.sides.includes(id) ? `<button class="stdb ${d.std === id ? 'on' : ''}" data-a="std" data-id="${id}">${d.std === id ? '★ Standard' : 'als Standard'}</button>` : ''}</div>`).join('')}</div>
+      <button class="note-toggle" data-a="note">+ Rezeptnotiz</button>
+      <button class="del-link" data-a="del">Gericht löschen</button>`,
+    foot: `<a class="btn ghost" href="#ansicht" style="flex:1;text-decoration:none">Abbrechen</a><button class="btn primary" data-a="save" style="flex:1.4">Speichern</button>`,
+  };
+}
+function show() {
+  const v = location.hash.slice(1) || 'ansicht';
+  document.querySelectorAll('.mock-nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + v));
+  if (v === 'zu') { $('#sheet').classList.remove('open'); return; }
+  $('#sheet').classList.add('open');
+  if (v === 'bearbeiten' && !draft) { draft = JSON.parse(JSON.stringify(D)); panel = false; }
+  if (v === 'ansicht') draft = null;
+  draw();
+}
+function draw() {
+  const r = location.hash === '#bearbeiten' ? editHtml() : viewHtml();
+  $('#sh-head').innerHTML = r.head; $('#sh-body').innerHTML = r.body; $('#sh-foot').innerHTML = r.foot;
+}
+addEventListener('hashchange', show);
+document.addEventListener('focusin', e => { if (e.target.id === 'add-ings') $('#sugg-ings').classList.add('show'); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.id || !e.target.id.startsWith('add-')) return;
+  const l = e.target.id.slice(4), v = e.target.value.trim(); if (!v) return;
+  draft[l].push([v, '', 'Stk']); draw(); const n = document.getElementById(e.target.id); n && n.focus();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  if (a !== 'side') e.preventDefault();
+  if (a === 'fav') { D.fav = !D.fav; draw(); }
+  if (a === 'plan') toast('Öffnet: Auf welchen Tag? (wie in der Woche)');
+  if (a === 'rm') { draft[b.dataset.l].splice(+b.dataset.i, 1); draw(); }
+  if (a === 'addSugg') { draft[b.dataset.l].push([b.dataset.n, '', 'Stk']); draw(); }
+  if (a === 'panel') { panel = !panel; draw(); }
+  if (a === 'side') { const id = b.dataset.id; draft.sides = b.checked ? [...draft.sides, id] : draft.sides.filter(x => x !== id); if (!draft.sides.includes(draft.std)) draft.std = draft.sides[0] || null; if (!draft.std && draft.sides.length) draft.std = draft.sides[0]; draw(); }
+  if (a === 'std') { draft.std = b.dataset.id; draw(); }
+  if (a === 'note') toast('Hier klappt ein Textfeld für die Rezeptnotiz auf.');
+  if (a === 'del') toast('Fragt nach und löscht dann – mit „Rückgängig“.');
+  if (a === 'save') { const n = $('#e-name'); draft.name = n.value.trim() || draft.name; D = draft; draft = null; location.hash = 'ansicht'; toast('Gespeichert'); }
+});
+show();
+</script>
+</body>
+</html>
