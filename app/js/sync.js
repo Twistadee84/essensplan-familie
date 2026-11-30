@@ -145,6 +145,7 @@
         for (const r of recs) { if (!cursor || r.updated_at > cursor) cursor = r.updated_at; if (r.deleted || !COLLS[r.coll]) continue; COLLS[r.coll].set(st, r.id, r.data); last.set(r.coll + SEP + r.id, JSON.stringify(r.data)); }
         APP.S.replace(st); saveMeta(); APP.closeSheet(); APP.render();
       } else { last = new Map(); cursor = null; saveMeta(); }
+      APP.S.fresh = false;  // nur beim allerersten Abgleich komplett übernehmen
     }
     ready = true;
     FA.onSave = () => schedulePush();
