@@ -101,6 +101,15 @@ revoke all on function public.join_household(text) from public, anon;
 grant execute on function public.create_household(text) to authenticated;
 grant execute on function public.join_household(text) to authenticated;
 
+-- Zugriffsrechte ausdrücklich vergeben (nötig, wenn „Grant API access to new tables automatically“ aus ist).
+-- Welche Zeilen jemand sieht, regelt weiterhin Row Level Security oben.
+grant usage on schema public to authenticated, service_role;
+grant select, update on public.households to authenticated;
+grant select, delete on public.members to authenticated;
+grant select, insert, update, delete on public.records to authenticated;
+grant all on public.households, public.members, public.records, public.ai_usage to service_role;
+grant execute on function public.is_member(uuid) to authenticated;
+
 -- Echtzeit-Updates für die Synchronisierung
 do $$ begin
   alter publication supabase_realtime add table public.records;
