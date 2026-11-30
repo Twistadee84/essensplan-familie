@@ -191,13 +191,35 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     return s;
   }
 
+  /* ---------- Migrationen: alten Datenstand schrittweise auf VERSION bringen ----------
+     Bei jeder Änderung am Datenformat: VERSION erhöhen und hier einen Schritt ergänzen,
+     z. B. MIGRATIONS[5] = s => { s.neuesFeld = s.neuesFeld || []; };
+     Niemals Daten verwerfen. */
+  const MIGRATIONS = {};
+  function migrate(s) {
+    let v = Number(s.v) || 0;
+    if (v > VERSION) return s;  // Daten von einer neueren App-Version: unverändert lassen
+    while (v < VERSION) { v++; if (MIGRATIONS[v]) MIGRATIONS[v](s); }
+    s.v = VERSION;
+    // Fehlende Grundstruktur ergänzen (schützt vor Abstürzen bei unvollständigen Daten)
+    s.ings = s.ings || {}; s.dishes = s.dishes || {}; s.plan = s.plan || []; s.history = s.history || [];
+    s.range = s.range || { start: today(), days: 7 }; s.prefs = s.prefs || {};
+    s.list = Object.assign({ checked: {}, have: {}, manual: [] }, s.list || {});
+    return s;
+  }
+
   function store(key) {
     const K = 'was-essen-wir:' + key;
     let s = null;
     try { s = JSON.parse(localStorage.getItem(K)); } catch (e) { s = null; }
-    if (!s || s.v !== VERSION) s = seed();
+    // Nur wenn auf diesem Gerät gar nichts gespeichert ist, mit Beispieldaten starten.
+    // Ältere Datenstände werden migriert – NIE durch Beispieldaten ersetzt, sonst würde
+    // der Sync die echten Daten des Haushalts online löschen.
+    const fresh = !s || typeof s !== 'object';
+    if (fresh) s = seed(); else s = migrate(s);
     const api = {
       get state() { return s; },
+      fresh,  // true = Gerät hatte keine eigenen Daten (sync.js lädt dann alles aus der Datenbank)
       save(silent) { try { localStorage.setItem(K, JSON.stringify(s)); } catch (e) { /* privat-Modus */ } if (!silent && G.FA.onSave) G.FA.onSave(); },
       replace(n) { s = n; try { localStorage.setItem(K, JSON.stringify(s)); } catch (e) { /* */ } },
       reset() { s = seed(); api.save(); },
@@ -449,23 +471,38 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
 
   /* ---------- Druck (druckoptimiertes Layout, passt sich auf eine Seite an) ---------- */
   const PAGE_H_MM = 297 - 2 * 12, PAGE_W_MM = 210 - 2 * 12;
+  /* Baut den Druckzettel aus reinen Daten. Alle Texte werden maskiert, Zahlen begrenzt –
+     so kann auch ein manipulierter Link auf print.html keinen Code einschleusen. */
+  function printHtml(d) {
+    d = d || {};
+    const num = (v, min, max, def) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def; };
+    const arr = v => Array.isArray(v) ? v : [];
+    const meals = arr(d.meals).map(m => `<span><b>${esc(arr(m)[0])}</b> ${esc(arr(m)[1])}</span>`).join('');
+    return `
+      <header><h1>Einkaufszettel</h1><p>${esc(d.range)} · ${num(d.count, 0, 9999, 0)} Artikel</p></header>
+      ${d.meals ? `<div class="fp-meals">${meals}</div>` : ''}
+      <div class="fp-cols" style="columns:${num(d.cols, 1, 4, 2)}">${arr(d.groups).map(g => `
+        <section><h2>${esc(g && g.t)}</h2>${arr(g && g.i).map(i => `<div class="fp-i"><span class="fp-box"></span><span class="fp-n">${esc(arr(i)[0])}</span>${arr(i)[1] != null ? `<span class="fp-q">${esc(arr(i)[1])}</span>` : ''}</div>`).join('')}</section>`).join('')}
+        <section><h2>Noch dazu</h2>${'<div class="fp-i fp-blank"><span class="fp-box"></span><span class="fp-line"></span></div>'.repeat(num(d.blank, 0, 30, 8))}</section>
+      </div>
+      <p class="fp-foot">Ergänzt? Zettel einfach mit der App abfotografieren: Einkauf → „Zettel scannen“.</p>`;
+  }
   function print(s) {
     const P = listPrefs(s);
     const items = shopping(s).filter(i => !i.have && !i.checked);
     let days = rangeDays(s).filter(d => d >= today());
     if (P.days) days = days.slice(0, P.days);
     s.list.printed = { at: today(), names: items.map(i => i.name) };
-    const meals = days.map(d => { const e = entryOn(s, d); return `<span><b>${wd(d)}</b> ${e ? esc(entryParts(s, e).title) : '—'}</span>`; }).join('');
+    const data = {
+      range: days.length ? dm(days[0]) + ' – ' + dm(days[days.length - 1]) : '',
+      count: items.length,
+      meals: P.pplan ? days.map(d => { const e = entryOn(s, d); return [wd(d), e ? entryParts(s, e).title : '—']; }) : null,
+      cols: P.pcols, blank: P.pblank,
+      groups: listGroups(s, items, P).map(g => ({ t: g.title, i: g.items.map(i => [i.name, P.qty ? i.qty : null]) })),
+    };
     let el = document.getElementById('fa-print');
     if (!el) { el = document.createElement('div'); el.id = 'fa-print'; document.body.appendChild(el); }
-    el.innerHTML = `
-      <header><h1>Einkaufszettel</h1><p>${days.length ? dm(days[0]) + ' – ' + dm(days[days.length - 1]) : ''} · ${items.length} Artikel</p></header>
-      ${P.pplan ? `<div class="fp-meals">${meals}</div>` : ''}
-      <div class="fp-cols" style="columns:${P.pcols}">${listGroups(s, items, P).map(g => `
-        <section><h2>${esc(g.title)}</h2>${g.items.map(i => `<div class="fp-i"><span class="fp-box"></span><span class="fp-n">${esc(i.name)}</span>${P.qty ? `<span class="fp-q">${esc(i.qty)}</span>` : ''}</div>`).join('')}</section>`).join('')}
-        <section><h2>Noch dazu</h2>${'<div class="fp-i fp-blank"><span class="fp-box"></span><span class="fp-line"></span></div>'.repeat(P.pblank)}</section>
-      </div>
-      <p class="fp-foot">Ergänzt? Zettel einfach mit der App abfotografieren: Einkauf → „Zettel scannen“.</p>`;
+    el.innerHTML = printHtml(data);
     // Größe: fest oder automatisch so verkleinern, dass alles auf eine A4-Seite passt
     let scale = P.psize === 'compact' ? .82 : 1;
     if (P.psize === 'auto') {
@@ -482,7 +519,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       // Zuverlässigster Weg auf dem iPhone: fertiges PDF über das Teilen-Menü (dort „Drucken“)
       const file = new File([listPdf(s)], 'Einkaufszettel.pdf', { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'Einkaufszettel' }).catch(() => {});
-      else { const url = 'print.html#' + encodeURIComponent(JSON.stringify({ h: el.innerHTML, s: Math.max(scale, .55).toFixed(2) })); if (!window.open(url, '_blank')) location.href = url; }
+      else { const url = 'print.html#' + encodeURIComponent(JSON.stringify({ d: data, s: Math.max(scale, .55).toFixed(2) })); if (!window.open(url, '_blank')) location.href = url; }
     } else window.print();
     return { scale, fits: P.psize !== 'auto' || scale > .55 };
   }
@@ -965,7 +1002,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
 
   G.FA = {
     VERSION, CATS, UNITS, EMOJIS, clone, uid, esc, iso, parse, today, addDays, diffDays, wd, wdLong, dm, dLong, rel, dayName, fmtSince, fmtNum,
-    seed, store, categorize, ensureIngredient, searchIngredients, popularIngredients, findIng,
+    seed, store, migrate, printHtml, categorize, ensureIngredient, searchIngredients, popularIngredients, findIng,
     mains, sides, saveDish, deleteDish,
     rangeDays, entryOn, flexEntries, pastOpen, setDay, moveEntry, removeEntry, markEaten, unmarkEaten, nextFreeDay, freeDays, entryParts, optLabels, joinAnd,
     lastEaten, daysSince, timesEaten, suggestions,

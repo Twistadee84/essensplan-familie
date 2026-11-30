@@ -28,8 +28,8 @@
   try {
     const d = JSON.parse(decodeURIComponent(location.hash.slice(1)));
     const el = document.getElementById('fa-print');
-    el.innerHTML = d.h;
-    el.style.setProperty('--s', d.s || 1);
+    el.innerHTML = FA.printHtml(d.d);
+    const sc = Number(d.s); el.style.setProperty('--s', sc >= .5 && sc <= 1 ? sc : 1);
     const fit = () => { const w = el.offsetWidth / (parseFloat(el.style.zoom) || 1); el.style.zoom = Math.min(1, (Math.min(innerWidth, screen.width || innerWidth) - 20) / w); };
     fit(); addEventListener('resize', fit);
     setTimeout(() => window.print(), 500);

@@ -135,7 +135,7 @@
   }
   async function startSync(fresh) {
     const known = loadMeta();
-    if (fresh || !known) {
+    if (fresh || !known || APP.S.fresh) {
       // Erster Start auf diesem Gerät für diesen Haushalt: Daten komplett aus der Datenbank übernehmen
       const recs = await fetchSince(null);
       const live = recs.filter(r => !r.deleted);
