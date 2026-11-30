@@ -274,7 +274,7 @@
     return new Promise((res, rej) => {
       if (window.supabase) return res();
       const sc = document.createElement('script');
-      sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+      sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';
       sc.onload = res; sc.onerror = () => rej(new Error('Supabase-Bibliothek nicht geladen'));
       document.head.appendChild(sc);
     });

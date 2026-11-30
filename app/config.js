@@ -4,6 +4,6 @@
    Der „anon public“-Schlüssel ist für den Browser gedacht und darf öffentlich sein –
    die Daten schützt die Datenbank selbst (Row Level Security). */
 window.WEW_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://wdpbljzqcnpzougkjjsl.supabase.co',
+  supabaseAnonKey: 'sb_publishable_9xTkYMbhi0EB_IW-dbhFVw_vD_mGVzX',
 };
