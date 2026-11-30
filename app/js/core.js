@@ -236,7 +236,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     molkerei: ['milch', 'käse', 'joghurt', 'quark', 'sahne', 'butter', 'schmand', 'frischkäse', 'mozzarella', 'parmesan', 'cheddar', 'gouda', 'feta', 'eier', 'crème fraîche', 'creme fraiche', 'skyr'],
     back: ['brot', 'brötchen', 'toast', 'baguette', 'wrap', 'tortilla', 'croissant', 'brezel', 'ciabatta', 'fladenbrot'],
     tk: ['tk ', 'tiefkühl', 'pommes', 'eis', 'kroketten', 'fischstäbchen', 'erbsen', 'spinat tk', 'rahmspinat'],
-    konserven: ['dose', 'passiert', 'tomatenmark', 'mais', 'bohnen', 'kokosmilch', 'ketchup', 'senf', 'mayo', 'soße', 'sauce', 'pesto', 'gurken', 'brühe', 'currypaste', 'dressing', 'öl', 'essig', 'kichererbsen', 'thunfisch'],
+    konserven: ['dose', 'passiert', 'tomatenmark', 'mais', 'bohnen', 'kokosmilch', 'ketchup', 'senf', 'mayo', 'soße', 'sauce', 'pesto', 'gewürzgurke', 'brühe', 'currypaste', 'dressing', 'öl', 'essig', 'kichererbsen', 'thunfisch'],
     trocken: ['nudel', 'spaghetti', 'penne', 'reis', 'mehl', 'zucker', 'haferflocken', 'müsli', 'linsen', 'couscous', 'lasagne', 'paniermehl', 'gewürz', 'salz', 'pfeffer', 'bulgur', 'backpulver', 'hefe', 'paprikapulver', 'currypulver', 'chilipulver', 'gewürzmischung', 'brühe'],
     getraenke: ['wasser', 'saft', 'apfelsaft', 'orangensaft', 'traubensaft', 'multivitaminsaft', 'apfelschorle', 'cola', 'bier', 'wein', 'limo', 'sprudel', 'tee', 'kaffee', 'schorle', 'sirup'],
     sonst: ['spülmittel', 'tabs', 'küchenrolle', 'klopapier', 'toilettenpapier', 'müllbeutel', 'waschmittel', 'zahnpasta', 'alufolie', 'backpapier', 'windeln', 'schokolade', 'chips', 'kekse', 'gummibärchen', 'taschentücher', 'batterien'],
@@ -342,8 +342,8 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     if (e.kind === 'out') return { title: e.note || 'Auswärts / bestellt', sub: 'Heute kocht niemand', emoji: '🛵', tint: '#D8D4EE' };
     const m = e.main && s.dishes[e.main];
     const sd = e.sides.map(id => s.dishes[id]).filter(Boolean);
-    if (m) return { title: m.name, sub: sd.length ? 'mit ' + joinAnd(sd.map(x => x.name)) : '', emoji: m.emoji, tint: m.tint, dish: m, sideDishes: sd };
-    if (sd.length) return { title: sd[0].name, sub: sd.length > 1 ? 'mit ' + joinAnd(sd.slice(1).map(x => x.name)) : 'als Hauptgang', emoji: sd[0].emoji, tint: sd[0].tint, sideDishes: sd };
+    if (m) return { title: m.name, sub: sd.length ? 'dazu ' + joinAnd(sd.map(x => x.name)) : '', emoji: m.emoji, tint: m.tint, dish: m, sideDishes: sd };
+    if (sd.length) return { title: sd[0].name, sub: sd.length > 1 ? 'dazu ' + joinAnd(sd.slice(1).map(x => x.name)) : 'als Hauptgang', emoji: sd[0].emoji, tint: sd[0].tint, sideDishes: sd };
     return { title: 'Leer', sub: '', emoji: '🍽️', tint: '#ddd' };
   }
   const joinAnd = arr => arr.length < 2 ? arr.join('') : arr.slice(0, -1).join(', ') + ' & ' + arr[arr.length - 1];
@@ -398,7 +398,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       if (e.date && until && e.date > until) return;
       if (!e.date && !P.flex) return;
       const fac = (e.people || hh) / hh;
-      const label = (e.date ? wd(e.date) : 'Flex') + ' · ' + entryParts(s, e).title + (e.people && e.people !== hh ? ` (${e.people} P.)` : '');
+      const label = (e.date ? wd(e.date) : 'Ohne Tag') + ' · ' + entryParts(s, e).title + (e.people && e.people !== hh ? ` (${e.people} P.)` : '');
       [e.main, ...e.sides].filter(Boolean).forEach(id => {
         const d = s.dishes[id];
         if (!d) return;
@@ -410,7 +410,17 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       key: it.key, ing: it.ing, name: it.name, cat: it.cat, qty: fmtAmounts(it.amounts), sources: it.sources, manual: false,
       checked: !!s.list.checked[it.key], have: !!s.list.have[it.ing],
     }));
-    s.list.manual.forEach(m => out.push({ key: 'm:' + m.id, id: m.id, name: m.name, cat: m.cat, qty: m.qty || '', sources: [], manual: true, checked: !!s.list.checked['m:' + m.id], have: false }));
+    s.list.manual.forEach(m => {
+      // Selbst ergänzt, aber das gleiche wie ein Artikel aus dem Plan → in einer Zeile zusammenfassen
+      const host = m.ing && out.find(o => !o.manual && o.ing === m.ing);
+      if (host) {
+        if (m.n != null) { const [k, f] = UNIT_BASE[m.unit] || [m.unit || 'Stk', 1]; host._extra = host._extra || {}; host._extra[k] = (host._extra[k] || 0) + m.n * f; }
+        host.sources.push('+ selbst dazu'); host.extraIds = [...(host.extraIds || []), m.id];
+        return;
+      }
+      out.push({ key: 'm:' + m.id, id: m.id, name: m.name, cat: m.cat, qty: m.qty || '', sources: [], manual: true, checked: !!s.list.checked['m:' + m.id], have: false });
+    });
+    out.forEach(o => { if (o._extra) { const a = Object.assign({}, items[o.ing].amounts); for (const k in o._extra) a[k] = (a[k] || 0) + o._extra[k]; o.qty = fmtAmounts(a); delete o._extra; } });
     const order = CATS.map(c => c.id);
     out.sort((a, b) => (order.indexOf(a.cat) - order.indexOf(b.cat)) || a.name.localeCompare(b.name, 'de'));
     return out;
@@ -425,12 +435,60 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   function groupByCat(items) {
     return CATS.map(c => ({ cat: c, items: items.filter(i => i.cat === c.id) })).filter(g => g.items.length);
   }
-  function addManual(s, name, qty) {
-    const m = { id: uid(), name: name.trim(), cat: categorize(name, s), qty: qty || '' };
-    s.list.manual.push(m);
-    const key = m.name.toLowerCase(); s.list.freq = s.list.freq || {}; s.list.freq[key] = { name: m.name, n: ((s.list.freq[key] || {}).n || 0) + 1 };
-    return m;
+  /* ---------- Freitext-Artikel verstehen: „2 Gurken“, „500 g Hack“, „Milch 2 l“ ---------- */
+  const UNIT_WORDS = { g: 'g', gr: 'g', gramm: 'g', kg: 'kg', kilo: 'kg', ml: 'ml', l: 'l', liter: 'l', stk: 'Stk', 'stück': 'Stk', st: 'Stk', x: 'Stk',
+    pck: 'Pck', pack: 'Pck', packung: 'Pck', packungen: 'Pck', 'päckchen': 'Pck', dose: 'Dose', dosen: 'Dose', glas: 'Glas', 'gläser': 'Glas',
+    bund: 'Bund', becher: 'Becher', flasche: 'Flasche', flaschen: 'Flasche', netz: 'Netz', beutel: 'Beutel', tafel: 'Tafel', tafeln: 'Tafel' };
+  const UNIT_RX = Object.keys(UNIT_WORDS).sort((a, b) => b.length - a.length).join('|');
+  function parseItem(text) {
+    const t = String(text || '').trim().replace(/\s+/g, ' ');
+    const num = v => Number(String(v).replace(',', '.'));
+    let m = t.match(new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*(${UNIT_RX})?\\.?\\s+(.+)$`, 'i'));
+    if (!m) { const b = t.match(new RegExp(`^(.+?)\\s+(\\d+(?:[.,]\\d+)?)\\s*(${UNIT_RX})?\\.?$`, 'i')); if (b) m = [b[0], b[2], b[3], b[1]]; }
+    if (!m) return { name: t, n: null, unit: null };
+    const name = m[3].trim().replace(/^./, c => c.toUpperCase());
+    return { name, n: num(m[1]), unit: m[2] ? UNIT_WORDS[m[2].toLowerCase()] : null };
   }
+  // Wortstamm grob: Gurken/Gurke → gurk, Tomaten → tomat, Eier → eier
+  const stem = w => w.toLowerCase().trim().replace(/(en|n|s|e)$/, '');
+  function matchName(a, b) {
+    const x = stem(a), y = stem(b);
+    if (x === y) return 2;
+    return x.length >= 4 && y.endsWith(x) ? 1 : 0;  // „Gurke“ passt zu „Salatgurke“
+  }
+  function findCatalog(s, name) {
+    const exact = findIng(s, name); if (exact) return exact;
+    const hits = Object.values(s.ings).map(i => [i, matchName(name, i.name)]).filter(([, q]) => q).sort((a, b) => b[1] - a[1] || a[0].name.length - b[0].name.length);
+    return hits.length ? hits[0][0] : null;
+  }
+  const fmtQty = (n, unit) => n == null ? '' : fmtNum(n) + ' ' + (unit || 'Stk');
+  /* Fügt einen Artikel hinzu. Rückgabe sagt, was passiert ist (für die Meldung):
+     { m, merged: 'plan'|'manual'|null, into: Name } */
+  function addManual(s, text) {
+    const p = parseItem(text);
+    if (!p.name) return null;
+    const list = shopping(s).filter(i => !i.checked);
+    const onList = list.map(i => [i, matchName(p.name, i.name)]).filter(([, q]) => q).sort((a, b) => b[1] - a[1])[0];
+    const key = p.name.toLowerCase(); s.list.freq = s.list.freq || {}; s.list.freq[key] = { name: p.name, n: ((s.list.freq[key] || {}).n || 0) + 1 };
+    if (onList) {
+      const it = onList[0];
+      if (it.manual) {  // gleicher selbst ergänzter Artikel: Menge erhöhen statt doppelt aufschreiben
+        const m = s.list.manual.find(x => x.id === it.id);
+        if (p.n != null && (m.n != null || !m.qty) && (m.unit || 'Stk') === (p.unit || 'Stk')) { m.n = (m.n != null ? m.n : 0) + p.n; m.unit = p.unit || m.unit || null; m.qty = fmtQty(m.n, m.unit); }
+        return { m, merged: 'manual', into: m.name };
+      }
+      if (it.have) delete s.list.have[it.ing];
+      const m = { id: uid(), name: it.name, ing: it.ing, cat: it.cat, n: p.n, unit: p.unit || (p.n != null ? (s.ings[it.ing] || {}).unit : null), qty: fmtQty(p.n, p.unit) };
+      if (m.n != null && !UNIT_BASE[m.unit] && m.unit !== (s.ings[it.ing] || {}).unit && m.unit !== 'Stk') m.unit = 'Stk';
+      s.list.manual.push(m);
+      return { m, merged: 'plan', into: it.name };
+    }
+    const cat = findCatalog(s, p.name);
+    const m = { id: uid(), name: p.name, cat: cat ? cat.cat : categorize(p.name), n: p.n, unit: p.unit, qty: fmtQty(p.n, p.unit) };
+    s.list.manual.push(m);
+    return { m, merged: null };
+  }
+  const guessCat = (s, text) => { const p = parseItem(text), c = findCatalog(s, p.name); return c ? c.cat : categorize(p.name); };
   const STAPLES = ['Milch', 'Brot', 'Eier', 'Butter', 'Kaffee', 'Bananen', 'Joghurt', 'Käse', 'Äpfel', 'Toilettenpapier'];
   function frequentItems(s, n = 8) {
     const onList = new Set(shopping(s).map(i => i.name.toLowerCase()));
@@ -450,6 +508,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   function toggleCheck(s, key) { if (s.list.checked[key]) delete s.list.checked[key]; else s.list.checked[key] = true; }
   function toggleHave(s, ing) { if (s.list.have[ing]) delete s.list.have[ing]; else s.list.have[ing] = true; }
   function removeManual(s, id) { s.list.manual = s.list.manual.filter(m => m.id !== id); delete s.list.checked['m:' + id]; }
+  const plannedDays = (s, id) => s.plan.filter(e => e.status === 'planned' && e.main === id && (!e.date || e.date >= today())).map(e => e.date ? wd(e.date) : 'ohne Tag');
   function clearChecked(s) {
     s.list.manual = s.list.manual.filter(m => !s.list.checked['m:' + m.id]);
     s.list.checked = {};
@@ -460,7 +519,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     P = P || listPrefs(s);
     if (P.group === 'az') return [{ title: 'Alle Artikel', emoji: '🛒', items: [...items].sort((a, b) => a.name.localeCompare(b.name, 'de')) }];
     if (P.group === 'dish') {
-      const order = s.plan.filter(e => e.kind === 'dish').sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).map(e => (e.date ? wd(e.date) : 'Flex') + ' · ' + entryParts(s, e).title);
+      const order = s.plan.filter(e => e.kind === 'dish').sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).map(e => (e.date ? wd(e.date) : 'Ohne Tag') + ' · ' + entryParts(s, e).title);
       const map = new Map();
       items.forEach(i => { const k = i.manual ? 'Selbst hinzugefügt' : i.sources[0]; if (!map.has(k)) map.set(k, []); map.get(k).push(i); });
       return [...map.entries()].sort((a, b) => { const ia = order.indexOf(a[0]), ib = order.indexOf(b[0]); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); })
@@ -839,7 +898,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     let warned = false;
     el.classList.add('df');
     el.innerHTML = `
-      <div class="df-ai">
+      <div class="df-ai" ${cfg.hideAi ? 'hidden' : ''}>
         <div class="df-ai-top"><span class="df-ai-label">✨ Mit KI erfassen</span>${AI.endpoint || AI.invoke ? '' : '<span class="df-sim">Simulation</span>'}</div>
         <div class="df-ai-row"><input class="df-ai-in" type="text" placeholder="${d.type === 'side' ? 'z. B. „Bratkartoffeln“' : 'z. B. „Selbstgemachte Cheeseburger für 4 Personen“'}"><button type="button" class="df-ai-go">Vorschlag</button><label class="df-ai-cam" title="Rezept fotografieren">📷<input type="file" accept="image/*" capture="environment" hidden></label></div>
         <div class="df-ai-msg" hidden></div>
@@ -1006,7 +1065,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     mains, sides, saveDish, deleteDish,
     rangeDays, entryOn, flexEntries, pastOpen, setDay, moveEntry, removeEntry, markEaten, unmarkEaten, nextFreeDay, freeDays, entryParts, optLabels, joinAnd,
     lastEaten, daysSince, timesEaten, suggestions,
-    shopping, groupByCat, addManual, toggleCheck, toggleHave, removeManual, clearChecked, print,
+    shopping, groupByCat, addManual, parseItem, guessCat, plannedDays, toggleCheck, toggleHave, removeManual, clearChecked, print,
     aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, shareText, mountIngEditor, mountDishForm, toast, dishArt, theme,
   };
 })(window);

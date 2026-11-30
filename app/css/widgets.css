@@ -1,3 +1,5 @@
+/* „hidden“ muss immer gewinnen – sonst bleiben ausgeblendete Elemente sichtbar */
+[hidden]{display:none!important}
 /* Gemeinsame Struktur für wiederverwendete Widgets.
    Jeder Prototyp setzt die Variablen (--bg, --surface, --ink, --accent …) selbst
    und gibt den Widgets damit seine eigene Optik. */

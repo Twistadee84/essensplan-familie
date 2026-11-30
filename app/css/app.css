@@ -341,3 +341,26 @@ main.enter{animation:enter .3s ease-out}
 .auth-box{padding:16px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
 .auth-check{display:flex;gap:8px;align-items:flex-start;font-size:14px}
 .auth-msg{font-size:14px;padding:10px 12px;border-radius:12px;background:#FFF8E5;border:1px solid #F4E3B0}
+
+/* ---------- 1.7: Bedienung vereinfacht ---------- */
+.planned-tag{display:inline-block;margin:2px 0 4px;padding:2px 8px;border-radius:99px;background:var(--lime-soft);color:var(--lime-ink);font-size:12px;font-weight:700}
+.nc-list{display:grid;gap:10px}
+.nc{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border:0;border-radius:18px;background:var(--surface-2);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.nc:hover{background:var(--lime-soft)}
+.nc .i{width:26px;height:26px;flex:none}
+.nc-t{display:flex;flex-direction:column;gap:2px}
+.nc-t b{font-size:16px}
+.nc-t small{color:var(--muted);font-size:13px}
+.seg button{white-space:nowrap}
+@media (max-width:600px){
+  .settings-row{flex-wrap:wrap}
+  .settings-row>div:first-child{flex:1 1 60%}
+  .list-acts{width:100%;display:grid!important;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:6px}
+  .list-acts>.btn,.list-acts>label{width:auto!important;height:54px!important;padding:0 6px!important;flex-direction:column;gap:2px;font-size:12px!important;justify-content:center}
+  .list-acts>label{flex-direction:row;font-size:14px!important}
+  .list-acts .hide-sm{display:inline}
+}
+@media (max-width:899px){
+  .fa-toast{left:16px;right:16px;max-width:none;transform:translateY(20px);justify-content:space-between}
+  .fa-toast.show{transform:none}
+}

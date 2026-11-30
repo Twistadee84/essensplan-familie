@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '1.6';
+const APP_VERSION = '1.7';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 const TH = {
   get palette() { return (S.state.prefs.app || {}).palette || 'a'; },
@@ -74,11 +74,11 @@ function vHome() {
   const tot = open.length + done, cats = FA.groupByCat(open);
   const free = days.filter(d => !FA.entryOn(st, d)).length;
   const flex = FA.flexEntries(st);
-  const long = FA.mains(st).map(d => ({ d, n: FA.daysSince(st, d.id) })).sort((a, b) => (b.n ?? 999) - (a.n ?? 999)).slice(0, 3);
+  const long = FA.mains(st).filter(d => !FA.plannedDays(st, d.id).length).map(d => ({ d, n: FA.daysSince(st, d.id) })).sort((a, b) => (b.n ?? 999) - (a.n ?? 999)).slice(0, 3);
   return `
   <div class="home-head"><div><p class="eyebrow">${FA.wdLong(t)}, ${FA.dLong(t)}</p><h1>Diese Woche</h1></div>
     <div class="head-acts"><button class="ibtn mob" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button>
-    <button class="bag" data-a="go" data-v="list" aria-label="Einkaufsliste">${ic('list')}${open.length ? `<span>${open.length}</span>` : ''}</button></div></div>
+</div></div>
   ${past.map(pe => { const p = FA.entryParts(st, pe); return `<div class="banner">${entryArt(pe)}<p><b>${FA.dayName(pe.date)}</b> war <b>${esc(p.title)}</b> geplant. Gegessen?</p>
     <div class="acts"><button class="btn sm primary" data-a="eaten" data-id="${pe.id}">Ja</button><button class="btn sm" data-a="carry" data-id="${pe.id}" data-to="next">Verschieben</button><button class="btn sm ghost" data-a="carry" data-id="${pe.id}" data-to="flex">Ohne Tag ablegen</button></div></div>`; }).join('')}
   <div class="home-grid">
@@ -95,7 +95,7 @@ function vHome() {
         <div class="cat-peek">${cats.slice(0, 4).map(g => `<span class="tag">${g.cat.name} · ${g.items.length}</span>`).join('')}</div>
         <div class="row-btns"><button class="btn primary sm" data-a="go" data-v="list">Liste öffnen</button><button class="btn sm" data-a="print">${ic('print')} Drucken</button>${scanBtn('btn sm lime')}</div>
       </section>
-      ${flex.length ? `<section class="card side-card"><p class="box-title">Ohne festen Tag <button class="link" data-a="go" data-v="plan">Einteilen</button></p><div class="mini-list">${flex.map(e => { const p = FA.entryParts(st, e); return `<button class="mini-item" data-a="editEntry" data-id="${e.id}">${entryArt(e)}<div><b>${esc(p.title)}</b><small>${esc(sidesText(st, e) || 'wird mit eingekauft')}</small></div></button>`; }).join('')}</div></section>` : ''}
+      ${flex.length ? `<section class="card side-card"><p class="box-title">Ohne Tag <button class="link" data-a="go" data-v="plan">Einteilen</button></p><div class="mini-list">${flex.map(e => { const p = FA.entryParts(st, e); return `<button class="mini-item" data-a="editEntry" data-id="${e.id}">${entryArt(e)}<div><b>${esc(p.title)}</b><small>${esc(sidesText(st, e) || 'wird mit eingekauft')}</small></div></button>`; }).join('')}</div></section>` : ''}
       <section class="card side-card"><p class="box-title">Lange nicht gegessen</p><div class="mini-list">${long.map(({ d, n }) => `<button class="mini-item" data-a="planDish" data-id="${d.id}">${art(d)}<div><b>${esc(d.name)}</b><small>${FA.fmtSince(n)}</small></div><span class="go">Einplanen</span></button>`).join('')}</div></section>
     </aside>
   </div>`;
@@ -125,11 +125,11 @@ function vPlan() {
     </div>
     <aside class="plan-aside">
       <section class="card aside-box">
-        <p class="eyebrow">Ideenablage</p>
-        <p class="muted" style="font-size:14px;margin:6px 0 0">Gerichte, die diese Woche dran sind – aber noch ohne festen Tag. Werden mit eingekauft.</p>
+        <p class="eyebrow">Ohne Tag</p>
+        <p class="muted" style="font-size:14px;margin:6px 0 0">Gerichte für diese Woche, die noch keinen festen Tag haben. Die Zutaten kommen trotzdem auf die Einkaufsliste.</p>
         <div class="flex-list">${flex.map(e => { const p = FA.entryParts(st, e); return `<div class="flex-item" data-a="${ui.moving ? 'moveTo' : 'editEntry'}" data-id="${e.id}" data-date="">${entryArt(e)}<div class="txt"><b>${esc(p.title)}</b><small>${esc([p.sub, ...FA.optLabels(st, e)].filter(Boolean).join(' · ') || 'ohne Extras')}</small></div>
           ${ui.moving ? '' : `<button class="ibtn" data-a="move" data-id="${e.id}" title="Auf einen Tag legen">${ic('move')}</button>`}</div>`; }).join('')}</div>
-        ${ui.moving && movingE && movingE.date ? `<button class="drop-flex" data-a="moveTo" data-date="">Hierher: ohne festen Tag</button>` : `<button class="drop-flex" data-a="compose" data-date="">+ Idee ohne Tag hinzufügen</button>`}
+        ${ui.moving && movingE && movingE.date ? `<button class="drop-flex" data-a="moveTo" data-date="">Hierher: ohne Tag</button>` : `<button class="drop-flex" data-a="compose" data-date="">+ Gericht ohne Tag</button>`}
       </section>
       <section class="card aside-box">
         <p class="eyebrow">Tipp</p>
@@ -157,7 +157,7 @@ function mealCard(e, passive) {
   return `<div class="meal ${e.status === 'eaten' ? 'eaten' : ''}" style="--tint:${p.tint}" ${passive ? '' : `data-a="editEntry" data-id="${e.id}"`}>${entryArt(e)}
     <div class="txt"><b>${esc(p.title)}</b>${p.sub ? `<div class="sub">${esc(p.sub)}</div>` : ''}${opts.length || (e.people && e.people !== FA.household(st)) ? `<div class="opts">${e.people && e.people !== FA.household(st) ? `👥 ${e.people} Personen ` : ''}${opts.length ? '+ ' + esc(opts.join(', ')) : ''}</div>` : ''}</div>
     ${passive ? '' : `<div class="acts">
-      ${e.status === 'eaten' ? `<button class="ibtn" data-a="uneaten" data-id="${e.id}" title="Doch nicht gegessen" style="color:var(--olive)">${ic('check')}</button>` : `<button class="ibtn" data-a="eaten" data-id="${e.id}" title="Als gegessen markieren">${ic('check')}</button>`}
+      ${e.date && e.date > FA.today() && e.status !== 'eaten' ? '' : e.status === 'eaten' ? `<button class="ibtn" data-a="uneaten" data-id="${e.id}" title="Doch nicht gegessen" style="color:var(--olive)">${ic('check')}</button>` : `<button class="ibtn" data-a="eaten" data-id="${e.id}" title="Als gegessen markieren">${ic('check')}</button>`}
       <button class="ibtn" data-a="move" data-id="${e.id}" title="Verschieben / tauschen">${ic('move')}</button>
       <button class="ibtn" data-a="del" data-id="${e.id}" title="Entfernen">${ic('x')}</button></div>`}
   </div>`;
@@ -179,7 +179,8 @@ function libGrid() {
   return libItems().map((d, i) => `<div class="dish" style="animation-delay:${i * 25}ms" data-a="editDish" data-id="${d.id}">
     <button class="heart ${d.fav ? 'on' : ''}" data-a="fav" data-id="${d.id}" aria-label="Favorit">♥</button>
     ${art(d)}<b>${esc(d.name)}</b>
-    <small>${d.type === 'main' ? (d.sides.length ? 'mit ' + esc(d.sides.map(x => st.dishes[x] && st.dishes[x].name).filter(Boolean).slice(0, 2).join(', ')) + (d.sides.length > 2 ? ' …' : '') : 'ohne feste Beilage') : `${d.base.length + d.optional.length} Zutaten`}<br>
+    ${(() => { const p = FA.plannedDays(st, d.id); return p.length ? `<span class="planned-tag">📅 ${p.every(x => x === 'ohne Tag') ? 'diese Woche' : esc(p.filter(x => x !== 'ohne Tag').join(', '))}</span>` : ''; })()}
+    <small>${d.type === 'main' ? (d.sides.length ? 'dazu ' + esc(d.sides.map(x => st.dishes[x] && st.dishes[x].name).filter(Boolean).slice(0, 2).join(', ')) + (d.sides.length > 2 ? ' …' : '') : 'ohne feste Beilage') : `${d.base.length + d.optional.length} Zutaten`}<br>
     zuletzt ${FA.fmtSince(FA.daysSince(st, d.id))} · ${FA.timesEaten(st, d.id)}× in 90 Tagen</small>
     <button class="plan-it" data-a="planDish" data-id="${d.id}">Einplanen</button></div>`).join('')
     + `<button class="dish add" data-a="newDish" data-type="${ui.libType}">${ic('plus')} ${ui.libType === 'main' ? 'Neues Gericht' : 'Neue Beilage'}</button>`;
@@ -192,7 +193,7 @@ function vLib() {
   const hist = [...st.history].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
   return `
   <div class="page-head"><div><p class="eyebrow">Bibliothek</p><h1 class="display">Gerichte</h1></div>
-    <div style="display:flex;gap:8px"><label class="btn lime" style="cursor:pointer">${camIcon} Rezept fotografieren<input type="file" id="recipe-file" accept="image/*" capture="environment" hidden></label><button class="btn" data-a="newDish" data-type="${ui.libType}" data-ai="1">${ic('spark')} Per Text</button><button class="btn primary" data-a="newDish" data-type="${ui.libType}">${ic('plus')} Neu</button></div></div>
+    <button class="btn primary" data-a="newChoice">${ic('plus')} ${ui.libType === 'main' ? 'Gericht' : 'Beilage'}</button></div>
   <div class="insights">
     <div class="insight"><small>Lange nicht</small><b>${esc(long.d.name)}</b><span>${FA.fmtSince(long.n)}</span></div>
     <div class="insight"><small>Am häufigsten</small><b>${esc(often.d.name)}</b><span>${often.n}× in 90 Tagen</span></div>
@@ -208,7 +209,7 @@ function vLib() {
   <div class="card" style="padding:6px 16px"><div class="hist">${hist.map(h => {
     const m = h.main && st.dishes[h.main]; const sd = h.sides.map(x => st.dishes[x]).filter(Boolean);
     const title = h.kind === 'leftovers' ? 'Resteessen' : h.kind === 'out' ? 'Auswärts / bestellt' : m ? m.name : (sd[0] ? sd[0].name : '—');
-    const sub = m ? (sd.length ? 'mit ' + FA.joinAnd(sd.map(x => x.name)) : '') : sd.length > 1 ? 'mit ' + FA.joinAnd(sd.slice(1).map(x => x.name)) : '';
+    const sub = m ? (sd.length ? 'dazu ' + FA.joinAnd(sd.map(x => x.name)) : '') : sd.length > 1 ? 'dazu ' + FA.joinAnd(sd.slice(1).map(x => x.name)) : '';
     const a = m ? art(m) : sd[0] ? art(sd[0]) : `<span class="art" style="--tint:#E3DCCF">${h.kind === 'out' ? '🛵' : '🍲'}</span>`;
     return `<div class="hist-row">${a}<span class="d">${FA.wd(h.date)} ${FA.dm(h.date)}</span><div><b>${esc(title)}</b> <span class="s">${esc(sub)}</span></div></div>`;
   }).join('')}</div></div>`;
@@ -236,10 +237,10 @@ function vList() {
   const sortDone = its => P.checked === 'end' ? [...its.filter(i => !i.checked), ...its.filter(i => i.checked)] : its;
   return `
   <div class="page-head"><div><p class="eyebrow">${days.length ? `Für ${FA.wd(days[0])} ${FA.dm(days[0])} – ${FA.wd(days[days.length - 1])} ${FA.dm(days[days.length - 1])}` : 'Kein Zeitraum'}${P.days ? ` · nächste ${P.days} Tage` : ''}</p><h1 class="display">Einkauf</h1></div>
-    <div class="row-btns">${scanBtn('btn lime')}<button class="btn ghost" data-a="listPrefs" aria-label="Anpassen"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="hide-sm">Anpassen</span></button><button class="btn ghost" data-a="share" aria-label="Teilen"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg><span class="hide-sm">Teilen</span></button><button class="btn primary" data-a="print" aria-label="Drucken">${ic('print')}<span class="hide-sm">Drucken</span></button></div></div>
+    <div class="row-btns list-acts">${scanBtn('btn lime')}<button class="btn ghost" data-a="listPrefs" aria-label="Anpassen"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="hide-sm">Anpassen</span></button><button class="btn ghost" data-a="share" aria-label="Teilen"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg><span class="hide-sm">Teilen</span></button><button class="btn ghost" data-a="print" aria-label="Drucken">${ic('print')}<span class="hide-sm">Drucken</span></button></div></div>
   <section class="card list-head">
     <div class="top"><span class="big-num">${need.length - done}</span><span class="muted">offen · ${done} im Wagen</span><div class="bar" style="flex:1;min-width:120px"><i style="width:${need.length ? Math.round(done / need.length * 100) : 0}%"></i></div>${done ? `<button class="btn sm ghost" data-a="clearDone">Erledigte leeren</button>` : ''}</div>
-    <div class="addrow"><div class="inp"><input id="l-add" placeholder="Etwas dazuschreiben … z. B. Kaffee" autocomplete="off" enterkeyhint="done"><span class="cat-hint" id="l-cat" hidden></span></div><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>
+    <div class="addrow"><div class="inp"><input id="l-add" placeholder="z. B. 2 Gurken" autocomplete="off" enterkeyhint="done"><span class="cat-hint" id="l-cat" hidden></span></div><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>
     ${(() => { const f = FA.frequentItems(st); return f.length ? `<div class="freq"><span class="muted">Häufig:</span>${f.map(n => `<button class="chip" data-a="addFreq" data-n="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>` : ''; })()}
   </section>
   <div class="cols">${listGroups(st, shown, P).map(g => `<section class="group"><h3><span class="e">${g.emoji}</span>${esc(g.title)}<span class="n">${g.items.filter(i => !i.checked).length}</span></h3>${sortDone(g.items).map(i => itemRow(i, P)).join('')}</section>`).join('') || '<p class="muted">Nichts zu kaufen. Plane ein paar Abende oder schreib etwas dazu.</p>'}</div>
@@ -286,6 +287,17 @@ function composeGrid() {
     || `<p class="muted" style="grid-column:1/-1">Nichts gefunden. <button class="link" data-a="newDish" data-type="main">„${esc(c.q)}“ als neues Gericht anlegen</button></p>`;
 }
 const SHEETS = {
+  newChoice() {
+    const t = ui.libType, side = t === 'side';
+    const opt = (inner, sub) => `<span class="nc-t"><b>${inner}</b><small>${sub}</small></span>`;
+    return {
+      head: `<div style="flex:1"><p class="eyebrow">Neu</p><h3>${side ? 'Beilage' : 'Gericht'} anlegen</h3></div><button class="ibtn" data-a="close" aria-label="Schließen">${ic('x')}</button>`,
+      body: `<div class="nc-list">
+        <button class="nc" data-a="newDish" data-type="${t}">${ic('edit')}${opt('Selbst eintragen', 'Name und Zutaten eingeben')}</button>
+        <label class="nc">${camIcon}${opt('Rezept fotografieren', 'Foto oder Screenshot – die KI liest die Zutaten')}<input type="file" id="recipe-file" accept="image/*" hidden></label>
+        <button class="nc" data-a="newDish" data-type="${t}" data-ai="1">${ic('spark')}${opt('Beschreiben', side ? 'z. B. „Bratkartoffeln“' : 'z. B. „Chili con Carne für 4“')}</button></div>`,
+    };
+  },
   compose() {
     const st = s(), c = ui.sheet;
     const m = c.main && c.main !== '__none' ? st.dishes[c.main] : null;
@@ -296,7 +308,7 @@ const SHEETS = {
     const optSrc = [m, ...c.sides.map(id => st.dishes[id])].filter(Boolean).filter(d => d.optional.length);
     const tmp = { kind: c.kind, main: m ? m.id : null, sides: c.sides, opts: c.opts, note: c.note };
     const p = (c.kind !== 'dish' || m || c.sides.length) ? FA.entryParts(st, tmp) : null;
-    const title = c.date ? `${FA.dayName(c.date)}${FA.rel(c.date) ? '' : ''}` : 'Ideenablage';
+    const title = c.date ? `${FA.dayName(c.date)}${FA.rel(c.date) ? '' : ''}` : 'Ohne Tag';
     return {
       head: `<div style="flex:1"><p class="eyebrow">${c.date ? FA.wdLong(c.date) + ', ' + FA.dLong(c.date) : 'ohne festen Tag'}</p><h3>${c.entryId ? 'Abendessen ändern' : 'Was gibt\'s ' + (c.date ? (FA.rel(c.date) ? FA.rel(c.date).toLowerCase() : 'am ' + FA.wdLong(c.date)) : 'demnächst') + '?'}</h3></div><button class="ibtn" data-a="close" aria-label="Schließen">${ic('x')}</button>`,
       body: `
@@ -344,9 +356,9 @@ const SHEETS = {
     const c = ui.sheet, d = c.id ? s().dishes[c.id] : (c.draft || null);
     return {
       head: `<div style="flex:1"><p class="eyebrow">${c.draft ? 'Aus Foto erkannt' : d ? (d.type === 'main' ? 'Hauptgericht' : 'Beilage') : 'Neu'}</p><h3>${d ? esc(d.name) : (c.type === 'side' ? 'Neue Beilage' : 'Neues Gericht')}</h3></div><button class="ibtn" data-a="close" aria-label="Schließen">${ic('x')}</button>`,
-      body: `${c.draft ? `<div class="df-ai-msg ${c.simulated ? 'miss' : 'ok'}" style="margin:0 0 14px">${c.simulated ? '<b>Simulation:</b> Das Foto wird noch nicht wirklich ausgewertet – hier ein Beispielrezept.' : 'Rezept erkannt.'} Bitte prüfen und ergänzen. Gespeichert wird erst mit „Speichern“.</div>` : ''}${d && !c.draft ? `<p class="muted" style="margin:0 0 14px;font-size:14px">Zuletzt gegessen ${FA.fmtSince(FA.daysSince(s(), d.id))} · ${FA.timesEaten(s(), d.id)}× in den letzten 90 Tagen</p>` : ''}<div id="df"></div>`,
+      body: `${c.draft ? `<div class="df-ai-msg ${c.simulated ? 'miss' : 'ok'}" style="margin:0 0 14px">${c.simulated ? '<b>Simulation:</b> Das Foto wird noch nicht wirklich ausgewertet – hier ein Beispielrezept.' : 'Rezept erkannt.'} Bitte prüfen und ergänzen. Gespeichert wird erst mit „Speichern“.</div>` : ''}${d && !c.draft ? `<div style="display:flex;align-items:center;gap:10px;margin:0 0 14px"><p class="muted" style="margin:0;font-size:14px;flex:1">Zuletzt gegessen ${FA.fmtSince(FA.daysSince(s(), d.id))} · ${FA.timesEaten(s(), d.id)}× in 90 Tagen</p>${d.type === 'main' ? `<button class="btn sm primary" data-a="planDish" data-id="${d.id}">Einplanen</button>` : ''}</div>` : ''}<div id="df"></div>`,
       mount(body) {
-        FA.mountDishForm(body.querySelector('#df'), s(), d, { type: c.type, focus: c.ai ? 'ai' : 'name',
+        FA.mountDishForm(body.querySelector('#df'), s(), d, { type: c.type, focus: c.ai ? 'ai' : 'name', hideAi: !!c.id,
           onCancel: closeSheet,
           onDelete: c.draft ? undefined : id => { const sn = snap(); FA.deleteDish(s(), id); closeSheet(); commit(); FA.toast('Gericht gelöscht', () => restore(sn)); },
           onSave: x => { closeSheet(); commit(); FA.toast(`„${x.name}“ gespeichert`); } });
@@ -456,6 +468,7 @@ const A = {
   libSort: d => { ui.libSort = d.k; render(); },
   fav: d => { const x = s().dishes[d.id]; x.fav = !x.fav; commit(); },
   editDish: d => { ui.sheet = { t: 'dish', id: d.id }; renderSheet(true); },
+  newChoice: () => { ui.sheet = { t: 'newChoice' }; renderSheet(true); },
   newDish: d => { ui.sheet = { t: 'dish', id: null, type: d.type || 'main', ai: !!d.ai }; renderSheet(true); },
   chk: d => { FA.toggleCheck(s(), d.k); commit(); },
   have: d => { FA.toggleHave(s(), d.ing); commit(); },
@@ -469,7 +482,7 @@ const A = {
   scanTick: d => { const t = ui.sheet.ticks[+d.i]; t.on = !t.on; renderSheet(); },
   scanApply: () => {
     const st = s(), c = ui.sheet, sn = snap();
-    const added = c.rows.filter(r => r.on && r.name.trim()).map(r => FA.addManual(st, r.name.trim()).name);
+    const added = c.rows.filter(r => r.on && r.name.trim()).map(r => FA.addManual(st, r.name.trim())).filter(Boolean).map(r => r.m.name);
     c.ticks.filter(t => t.on).forEach(t => { st.list.checked[t.key] = true; });
     closeSheet(); commit();
     FA.toast(`${added.length} ergänzt${c.ticks.some(t => t.on) ? ', Abgehaktes übernommen' : ''}`, () => restore(sn));
@@ -500,7 +513,7 @@ const A = {
   cNewSide: () => { ui.sheet = { t: 'newside', back: ui.sheet }; renderSheet(); },
   cBack: () => { ui.sheet = ui.sheet.back; renderSheet(); },
   cPeople: d => { const c = ui.sheet, hh = FA.household(s()); c.people = +d.n === 0 ? null : Math.max(1, Math.min(20, (c.people || hh) + +d.n)); if (c.people === hh) c.people = null; renderSheet(); },
-  addFreq: d => { FA.addManual(s(), d.n); commit(); FA.toast(`+ ${d.n}`); },
+  addFreq: d => { const sn = snap(); FA.addManual(s(), d.n); commit(); FA.toast(`+ ${d.n}`, () => restore(sn)); },
   share: async () => {
     const text = FA.shareText(s());
     try {
@@ -523,7 +536,7 @@ const A = {
     else st.plan.push(Object.assign({ id: FA.uid(), date: null, status: 'planned' }, data));
     const p = FA.entryParts(st, data);
     closeSheet(); commit();
-    FA.toast(`${c.date ? FA.dayName(c.date) : 'Ideenablage'}: ${p.title}`, () => restore(sn));
+    FA.toast(`${c.date ? FA.dayName(c.date) : 'Ohne Tag'}: ${p.title}`, () => restore(sn));
   },
 };
 function scrollToSides() {
@@ -554,8 +567,10 @@ async function runRecipe(file) {
 function addItem() {
   const el = document.getElementById('l-add'); if (!el) return;
   const v = el.value.trim(); if (!v) { el.focus(); return; }
-  const m = FA.addManual(s(), v); commit();
-  FA.toast(`„${m.name}“ → ${FA.CATS.find(c => c.id === m.cat).name}`);
+  const sn = snap(), r = FA.addManual(s(), v); if (!r) return;
+  el.value = ''; commit();
+  const cat = FA.CATS.find(c => c.id === r.m.cat);
+  FA.toast(r.merged ? `„${r.into}“ stand schon drauf – ${r.m.qty ? 'Menge ergänzt' : 'nicht doppelt aufgeschrieben'}` : `„${r.m.name}“ ${r.m.qty ? r.m.qty + ' ' : ''}→ ${cat.emoji} ${cat.name}`, () => restore(sn));
   const n = document.getElementById('l-add'); n && n.focus();
 }
 
@@ -571,7 +586,7 @@ document.addEventListener('input', ev => {
   if (t.id === 'lib-q') { ui.libQ = t.value; document.getElementById('lib-grid').innerHTML = libGrid(); }
   if (t.id === 'c-q') { ui.sheet.q = t.value; document.getElementById('c-grid').innerHTML = composeGrid(); }
   if (t.id === 'c-note') ui.sheet.note = t.value;
-  if (t.id === 'l-add') { const h = document.getElementById('l-cat'); h.hidden = !t.value.trim(); if (t.value.trim()) { const c = FA.CATS.find(x => x.id === FA.categorize(t.value, s())); h.textContent = c.emoji + ' ' + c.name; } }
+  if (t.id === 'l-add') { const h = document.getElementById('l-cat'); h.hidden = !t.value.trim(); if (t.value.trim()) { const c = FA.CATS.find(x => x.id === FA.guessCat(s(), t.value)); h.textContent = c.emoji + ' ' + c.name; } }
 });
 document.addEventListener('change', ev => {
   if (ev.target.id === 'r-date' && ev.target.value) { s().range.start = ev.target.value; commit(); }
