@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Einkaufszettel</title>
+<!-- Eigene Druckseite: Auf dem iPhone können Home-Bildschirm-Apps nicht selbst drucken.
+     Die App öffnet deshalb diese Seite mit dem fertigen Zettel; hier funktioniert Drucken. -->
+<style>
+  html,body{overflow-x:hidden}
+  body{margin:0;background:#EEF1E8;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
+  .bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:#1C2118;color:#fff}
+  .bar b{flex:1;font-size:16px}
+  .bar button{height:40px;border:0;border-radius:99px;padding:0 16px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+  .bar .go{background:#D4FF3A;color:#1C2118}
+  .bar .x{background:rgba(255,255,255,.15);color:#fff}
+  #fa-print{display:block!important;background:#fff;margin:14px auto;padding:12mm;width:210mm;min-height:297mm;box-sizing:border-box;box-shadow:0 6px 24px rgba(0,0,0,.12);border-radius:4px}
+  .hint{max-width:210mm;margin:0 auto 20px;padding:0 14px;font-size:13px;color:#555}
+  @media print{.bar,.hint{display:none!important} body{background:#fff} #fa-print{margin:0;padding:0;width:auto;min-height:0;box-shadow:none;border-radius:0;zoom:1!important}}
+</style>
+<script src="js/core.js"></script>
+</head>
+<body>
+<div class="bar"><b>Einkaufszettel</b><button class="x" onclick="history.length > 1 ? history.back() : window.close()">Schließen</button><button class="go" onclick="window.print()">Drucken</button></div>
+<div id="fa-print"><p style="font:15px -apple-system;color:#666">Kein Zettel übergeben. Bitte in der App unter „Einkauf“ auf „Drucken“ tippen.</p></div>
+<p class="hint">Falls kein Druckfenster erscheint: unten auf „Teilen“ tippen und „Drucken“ wählen.</p>
+<script>
+  try {
+    const d = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+    const el = document.getElementById('fa-print');
+    el.innerHTML = d.h;
+    el.style.setProperty('--s', d.s || 1);
+    const fit = () => { const w = el.offsetWidth / (parseFloat(el.style.zoom) || 1); el.style.zoom = Math.min(1, (Math.min(innerWidth, screen.width || innerWidth) - 20) / w); };
+    fit(); addEventListener('resize', fit);
+    setTimeout(() => window.print(), 500);
+  } catch (e) { /* kein Inhalt */ }
+</script>
+</body>
+</html>

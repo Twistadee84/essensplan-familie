@@ -475,7 +475,13 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       el.classList.remove('fp-measure');
     }
     el.style.setProperty('--s', Math.max(scale, .55).toFixed(2));
-    window.print();
+    // iPhone/iPad: Home-Bildschirm-Apps dürfen nicht drucken → eigene Druckseite öffnen
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    if (ios && standalone) {
+      const url = 'print.html#' + encodeURIComponent(JSON.stringify({ h: el.innerHTML, s: Math.max(scale, .55).toFixed(2) }));
+      if (!window.open(url, '_blank')) location.href = url;
+    } else window.print();
     return { scale, fits: P.psize !== 'auto' || scale > .55 };
   }
   const PRINT_CSS = `
