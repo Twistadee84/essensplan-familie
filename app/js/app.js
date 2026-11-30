@@ -1,5 +1,6 @@
 (() => {
 'use strict';
+const APP_VERSION = '1.4';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 const TH = {
   get palette() { return (S.state.prefs.app || {}).palette || 'a'; },
@@ -400,7 +401,7 @@ const SHEETS = {
         <div class="settings-row"><div><b>Sicherung laden</b><div class="muted">Ersetzt die aktuellen Daten durch eine Sicherungsdatei</div></div><label class="btn sm ghost" style="cursor:pointer">Importieren<input type="file" id="imp-file" accept="application/json,.json" hidden></label></div>
         <div class="settings-row"><div><b>Neu starten</b><div class="muted">Plan, Verlauf und Liste leeren – Gerichte bleiben</div></div><button class="btn sm ghost" data-a="startFresh">Leeren</button></div>
         <div class="settings-row"><div><b>Beispieldaten</b><div class="muted">Alles verwerfen und Beispieldaten neu laden</div></div><button class="btn sm ghost" data-a="reset">Zurücksetzen</button></div>
-        ${window.SYNC ? SYNC.settingsHtml() : '<p class="sim-note">Daten liegen nur lokal in diesem Browser. KI-Funktionen sind simuliert und als „Simulation“ gekennzeichnet.</p>'}`,
+        <p class="sim-note" style="margin-top:6px">Version ${APP_VERSION}${navigator.standalone ? ' · installiert' : ''}</p>${window.SYNC ? SYNC.settingsHtml() : '<p class="sim-note">Daten liegen nur lokal in diesem Browser. KI-Funktionen sind simuliert und als „Simulation“ gekennzeichnet.</p>'}`,
     };
   },
 };
