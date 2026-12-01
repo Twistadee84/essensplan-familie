@@ -60,6 +60,8 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   Fehler im Entwurf korrigiert: `:root, [data-theme="4"]` überschrieb Paletten 0–3.
   „Farben: Sanft / Kräftig“ (`data-vivid`, Schlüssel `wew.vivid.v1`, Standard Kräftig): `css/vivid.css` hebt Sättigung im
   Display-P3-Farbraum (oklch, aus themes.css erzeugt). Farbmischungen in app.css daher `in oklab`, nicht `in srgb`.
+- 2.2: Woche kompakter (7 Tage + Einkaufskarte passen auch mit iPhone-Statusleiste/Home-Balken), untere Leiste als schwebende
+  Milchglas-Kapsel, nur der aktive Knopf zeigt sein Wort. Lesbares auf weißen Karten, Hintergrund in Palettenfarbe.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

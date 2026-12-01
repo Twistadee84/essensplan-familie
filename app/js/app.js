@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.1';
+const APP_VERSION = '2.2';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -58,7 +58,7 @@ function openCount() { return FA.shopping(s()).filter(i => !i.checked && !i.have
 function renderNav() {
   const n = openCount();
   document.getElementById('nav').innerHTML = NAV.map(([v, l, i]) => `<button class="${ui.view === v ? 'on' : ''}" data-a="go" data-v="${v}">${ic(i)}${l}${v === 'list' && n ? `<span class="cnt">${n}</span>` : ''}</button>`).join('');
-  document.getElementById('tabbar').innerHTML = NAV.map(([v, l, i]) => `<button class="tab ${ui.view === v ? 'on' : ''}" data-a="go" data-v="${v}">${ic(i)}${l}${v === 'list' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join('');
+  document.getElementById('tabbar').innerHTML = NAV.map(([v, l, i]) => `<button class="tab ${ui.view === v ? 'on' : ''}" data-a="go" data-v="${v}" aria-label="${l}${v === 'list' && n ? `, ${n} offen` : ''}" ${ui.view === v ? 'aria-current="page"' : ''}>${ic(i)}<span class="tl">${l}</span>${v === 'list' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join('');
 }
 
 /* ---------- Woche (Übersicht + Planen in einem Reiter) ---------- */

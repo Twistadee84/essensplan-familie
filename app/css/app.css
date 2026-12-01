@@ -778,3 +778,56 @@ html[data-mode=light] .days,html[data-mode=light] .lib-list{border:1px solid var
 .days .day:last-child,.lib-list .prow:last-child{border-bottom:0}
 .days{margin-top:4px}
 @media (min-width:900px){.lib-list{padding:4px 16px}}
+/* iPhone: Woche passt inkl. Statusleiste/Home-Balken (7 Tage + Einkaufskarte auf dem ersten Bildschirm) */
+@media (max-width:899px){
+  main{padding-top:calc(env(safe-area-inset-top) + 0px)}
+  .topbar{min-height:44px;margin-bottom:6px}
+  .headline{margin:0 0 4px}
+  h1.power{font-size:40px}
+  .edition{width:40px;height:40px}
+  .period{position:relative;min-height:36px;padding:4px 13px;margin:0 0 6px}
+  .period::after{content:"";position:absolute;inset:-4px 0}
+  .hero{min-height:96px;padding:10px 14px;margin:0 0 4px}
+  .hero h2{font-size:clamp(20px,6.2vw,25px);margin:8px 0 3px;max-width:60%}
+  .hero-art{width:112px;height:112px;top:-8px}
+  .hero-art .art{font-size:62px}
+  .section{min-height:24px;margin:6px 0 0}
+  .day{min-height:45px;padding:0}
+  .day .pic{width:34px;height:34px}
+  .day .date b{font-size:19px}
+  .dock{min-height:52px;margin:8px 0 4px;padding:6px 10px}
+  .dock strong{font-size:30px}
+  .dock-btn{padding:10px 12px}
+  .tabbar{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+  .tab{min-height:44px}
+}
+/* Untere Leiste flacher: schlanke sichtbare Markierung, Tippfläche bleibt 44 px; weniger Leerraum über dem Home-Balken */
+@media (max-width:899px){
+  .tabbar{padding:2px 10px max(4px,calc(env(safe-area-inset-bottom) - 12px));gap:4px}
+  .tab{position:relative;min-height:44px;background:transparent!important;font-size:12.5px;z-index:0}
+  .tab::before{content:"";position:absolute;left:0;right:0;top:6px;bottom:6px;border-radius:10px;background:transparent;z-index:-1}
+  .tab.on::before{background:var(--dock)}
+  .tab .i{width:18px;height:18px}
+  main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+}
+/* Untere Leiste als schwebende „Milchglas“-Kapsel wie in aktuellen iPhone-Apps */
+@media (max-width:899px){
+  .tabbar{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 2px);padding:5px;border-radius:30px;gap:2px;
+    background:color-mix(in oklab,var(--paper) 70%,transparent);
+    -webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);
+    border:1px solid color-mix(in oklab,#fff 55%,transparent);
+    box-shadow:0 10px 30px -10px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.5) inset}
+  html[data-mode=light] .tabbar{background:color-mix(in oklab,#fff 68%,transparent)}
+  html[data-mode=dark] .tabbar{border-color:color-mix(in oklab,#fff 14%,transparent)}
+  .tab{min-height:48px;border-radius:24px}
+  .tab::before{top:3px;bottom:3px;border-radius:22px}
+  main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+/* Untere Leiste: nur der aktive Knopf zeigt sein Wort, die anderen nur das Symbol */
+@media (max-width:899px){
+  .tab .tl{white-space:nowrap}
+  .tab:not(.on) .tl{display:none}
+  .tab .i{width:22px;height:22px}
+  .tab.on .i{width:19px;height:19px}
+  .tab:not(.on) .badge{position:absolute;top:5px;left:calc(50% + 4px);margin:0;min-width:18px;height:18px;line-height:18px;font-size:10.5px;padding:0 5px}
+}
