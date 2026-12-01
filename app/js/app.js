@@ -1,21 +1,25 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.0';
+const APP_VERSION = '2.1';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
-const TH = {
-  get palette() { return (S.state.prefs.app || {}).palette || 'a'; },
-  setPalette(p) { S.state.prefs.app = Object.assign({}, S.state.prefs.app, { palette: p }); S.save(); applyTheme(); },
-};
-/* Hell/Dunkel gilt nur für dieses Gerät (localStorage), nicht für den ganzen Haushalt */
-const MODE_KEY = 'was-essen-wir:mode';
-const getMode = () => { try { return localStorage.getItem(MODE_KEY) || 'light'; } catch (e) { return 'light'; } };
+/* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
+   Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
+const THEMES = [["Matcha", "#C8E879", "#F6A46B", "#293E2C", "#F1F4E7"], ["Peach Club", "#FFAB87", "#E6ED9C", "#542E3A", "#FFF0E8"], ["Lemon Pop", "#F5DE54", "#A7D5B6", "#303D2C", "#FFFDF0"], ["Lavender Milk", "#D5BFF5", "#DDF18A", "#47335E", "#F1EBFA"], ["Pistachio & Coral", "#FFB298", "#BBE39B", "#214D44", "#ECF5ED"], ["Sand & Tangerine", "#FFC078", "#C5DB9D", "#49382B", "#F9F1DF"], ["Ice & Lime", "#D5ED86", "#F7B996", "#254354", "#EAF2F5"], ["Paper & Poppy", "#FFAA8E", "#E0ED86", "#292B27", "#F7F6F0"]];  // [Name, Hero, Akzent, Dock, Hintergrund]
+const THEME_KEY = 'wew.theme.v1', MODE_KEY = 'wew.mode.v1', VIVID_KEY = 'wew.vivid.v1';
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privat-Modus */ } };
+const getTheme = () => { const v = lsGet(THEME_KEY); return /^[0-7]$/.test(v || '') ? +v : 4; };
+const getMode = () => { let v = lsGet(MODE_KEY); if (v == null) { const old = lsGet('was-essen-wir:mode'); v = old === 'auto' ? 'system' : old; } return ['light', 'dark', 'system'].includes(v) ? v : 'light'; };
+const getVivid = () => { const v = lsGet(VIVID_KEY); return v === '0' || v === '1' ? v : '1'; };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
-  const m = getMode(), dark = m === 'dark' || (m === 'auto' && darkMQ.matches), root = document.documentElement;
-  root.dataset.theme = dark ? 'dark' : 'light'; root.dataset.palette = TH.palette;
-  const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = dark ? '#111410' : '#FAFBF8';
+  const m = getMode(), dark = m === 'dark' || (m === 'system' && darkMQ.matches), root = document.documentElement;
+  root.dataset.theme = String(getTheme()); root.dataset.mode = dark ? 'dark' : 'light';
+  root.dataset.vivid = getVivid();
+  const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = getComputedStyle(root).getPropertyValue('--bg').trim() || (dark ? '#111410' : '#FAFBF8');
 }
-darkMQ.addEventListener && darkMQ.addEventListener('change', applyTheme);
+applyTheme();
+darkMQ.addEventListener && darkMQ.addEventListener('change', () => { if (getMode() === 'system') applyTheme(); });
 applyTheme();
 const s = () => S.state;
 const esc = FA.esc;
@@ -69,44 +73,39 @@ const trashBtn = e => `<button class="row-del" data-a="delQuick" data-id="${e.id
 /* Was „Woche leeren“ entfernen würde: alles noch Geplante ab heute im Zeitraum + „Ohne festen Tag“ */
 const clearable = st => { const t = FA.today(), days = new Set(FA.rangeDays(st)); return st.plan.filter(e => e.status !== 'eaten' && (!e.date || (e.date >= t && days.has(e.date)))); };
 const rangeText = days => days.length ? `${FA.wd(days[0])} ${FA.dm(days[0])} – ${FA.wd(days[days.length - 1])} ${FA.dm(days[days.length - 1])}` : '';
-function weekRow(d, t) {
-  const st = s(), e = FA.entryOn(st, d), isT = d === t;
-  const dl = `<span class="wl"><span class="wd">${FA.wd(d)}</span><span class="dn">${FA.parse(d).getDate()}</span></span>`;
-  if (!e) return `<button class="wrow open ${isT ? 'today' : ''}" data-a="pick" data-date="${d}">${dl}<span class="art plus">${ic('plus')}</span><span class="wt"><b>Noch offen</b></span>${isT ? '<span class="today-pill">Heute</span>' : ''}</button>`;
+/* ---------- POWER-Design: Kopf, Heute-Karte, Tageszeilen, Einkaufskarte ---------- */
+const topBar = () => `<div class="topbar"><span class="brand"><span class="mark" aria-hidden="true">✦</span>Was essen wir?</span><button class="icon-btn" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button></div>`;
+const isoWeek = iso => { const d = FA.parse(iso); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const w1 = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - w1) / 864e5 - 3 + (w1.getDay() + 6) % 7) / 7); };
+// Bild eines Eintrags in der Kachel: Foto, Teller-Illustration oder Symbol
+const picOf = e => { const p = FA.entryParts(s(), e); const d = p.dish || (p.sideDishes && p.sideDishes[0]); return d ? art(d) : partArt(p); };
+function weekRow(d, t, i) {
+  const st = s(), e = FA.entryOn(st, d), isT = d === t, shade = `style="--shade:var(--tile${i % 4})"`;
+  const dl = `<span class="date">${FA.wd(d)}<b>${FA.parse(d).getDate()}</b></span>`;
+  if (!e) return `<button class="day empty ${isT ? 'today' : ''}" ${shade} data-a="pick" data-date="${d}">${dl}<span class="pic">${ic('plus')}</span><span class="copy"><b>Noch frei</b></span><span class="end">›</span></button>`;
   const p = FA.entryParts(st, e), sub = sidesText(st, e);
-  const right = isT ? '<span class="today-pill">Heute</span>' : e.status === 'eaten' ? `<span class="done-mark" title="Gegessen">${ic('check')}</span>` : d > t ? trashBtn(e) : '';
-  return `<div class="wrow ${isT ? 'today' : ''} ${e.status === 'eaten' ? 'eaten' : ''}" role="button" tabindex="0" data-a="day" data-id="${e.id}">${dl}${entryArt(e)}<span class="wt"><b>${esc(p.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${right}</div>`;
+  const right = e.status === 'eaten' ? `<span class="end done-mark" title="Gegessen">${ic('check')}</span>` : d > t ? trashBtn(e) : '<span class="end">›</span>';
+  return `<div class="day ${isT ? 'today' : ''} ${e.status === 'eaten' ? 'eaten' : ''}" ${shade} role="button" tabindex="0" data-a="day" data-id="${e.id}">${dl}<span class="pic">${picOf(e)}</span><span class="copy"><b>${esc(p.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${right}</div>`;
 }
 function vHome() {
   const st = s(), t = FA.today(), days = FA.rangeDays(st);
-  const free = days.filter(d => d >= t && !FA.entryOn(st, d)).length;
-  const flex = FA.flexEntries(st);
-  const items = FA.shopping(st), open = items.filter(i => !i.checked && !i.have), done = items.filter(i => i.checked && !i.have).length;
-  const tot = open.length + done, cats = FA.groupByCat(open);
-  return `
-  <div class="home-head"><div><p class="eyebrow">${FA.wdLong(t)}, ${FA.dLong(t)}</p><h1>Woche</h1></div>
-    <div class="head-acts"><button class="ibtn mob" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button></div></div>
-  <div class="home-grid">
-    <section>
-      <button class="range-line" data-a="range">${ic('plan')}<span>${rangeText(days)}</span><span class="open-n">${free ? `${free} offen` : 'alles geplant'} ›</span></button>
-      <div class="week">${days.map(d => weekRow(d, t)).join('')}</div>
-      <p class="sec-h">Ohne festen Tag</p>
-      <div class="week">${flex.map(e => { const p = FA.entryParts(st, e); return `<div class="wrow" role="button" tabindex="0" data-a="day" data-id="${e.id}"><span class="wl"><span class="wd">–</span></span>${entryArt(e)}<span class="wt"><b>${esc(p.title)}</b><small>${esc(sidesText(st, e) || 'wird mit eingekauft')}</small></span>${trashBtn(e)}</div>`; }).join('')}
-        <button class="wrow open" data-a="pick" data-date=""><span class="wl"></span><span class="art plus">${ic('plus')}</span><span class="wt"><b>Gericht ohne Tag</b></span></button></div>
-      ${clearable(st).length ? `<button class="clear-week" data-a="clearWeek">${ic('trash')} Woche leeren</button>` : ''}
-    </section>
-    <aside class="home-side">
-      <section class="card side-card">
-        <p class="box-title">Einkaufsliste</p>
-        <div class="shop-num"><b>${open.length}</b><span class="muted">offen${done ? ` · ${done} erledigt` : ''}</span></div>
-        <div class="bar"><i style="width:${tot ? Math.round(done / tot * 100) : 0}%"></i></div>
-        <div class="cat-peek">${cats.slice(0, 4).map(g => `<span class="tag">${g.cat.name} · ${g.items.length}</span>`).join('')}</div>
-        <div class="row-btns"><button class="btn primary sm" data-a="go" data-v="list">Liste öffnen</button><button class="btn sm" data-a="zettel">Zettel …</button></div>
-      </section>
-    </aside>
-  </div>`;
+  const planned = days.filter(d => FA.entryOn(st, d)).length;
+  const flex = FA.flexEntries(st), te = FA.entryOn(st, t);
+  const open = FA.shopping(st).filter(i => !i.checked && !i.have).length;
+  const tp = te && FA.entryParts(st, te), tsub = te && sidesText(st, te);
+  return `${topBar()}
+  <div class="headline"><h1 class="power">Wochenplan</h1><span class="edition" aria-label="Kalenderwoche ${isoWeek(days[0] || t)}">KW<b>${isoWeek(days[0] || t)}</b></span></div>
+  <button class="period" data-a="range" aria-label="Zeitraum ändern">${days.length ? `${FA.dLong(days[0])} – ${FA.dLong(days[days.length - 1])}` : 'Zeitraum wählen'} <span aria-hidden="true">›</span></button>
+  ${days.includes(t) ? `<div class="hero" role="button" tabindex="0" ${te ? `data-a="day" data-id="${te.id}"` : `data-a="pick" data-date="${t}"`}>
+    <span class="label">Heute · ${FA.wdLong(t)}</span><h2>${te ? esc(tp.title) : 'Noch nichts geplant'}</h2><p>${te ? esc(tsub ? 'mit ' + tsub : tp.sub || '') : 'Tippen und ein Gericht wählen'}</p>
+    <span class="hero-art">${te ? picOf(te) : '<span class="art">🍽️</span>'}</span></div>` : ''}
+  <div class="section"><b>Deine Woche</b><small>${planned} von ${days.length} geplant</small></div>
+  <div class="days">${days.map((d, i) => weekRow(d, t, i)).join('')}</div>
+  <button class="dock" data-a="go" data-v="list" aria-label="Einkaufsliste öffnen"><strong>${open}</strong><span class="copy"><b>Einkaufsliste</b><small>offene Artikel</small></span><span class="dock-btn">Öffnen →</span></button>
+  <div class="section"><b>Ohne festen Tag</b><small>wird mit eingekauft</small></div>
+  <div class="days">${flex.map((e, i) => { const p = FA.entryParts(st, e); return `<div class="day" style="--shade:var(--tile${(i + 2) % 4})" role="button" tabindex="0" data-a="day" data-id="${e.id}"><span class="date">–</span><span class="pic">${picOf(e)}</span><span class="copy"><b>${esc(p.title)}</b><small>${esc(sidesText(st, e) || 'ohne festen Tag')}</small></span>${trashBtn(e)}</div>`; }).join('')}
+    <button class="day empty" data-a="pick" data-date=""><span class="date"></span><span class="pic">${ic('plus')}</span><span class="copy"><b>Gericht ohne Tag</b></span><span class="end">›</span></button></div>
+  ${clearable(st).length ? `<button class="clear-week" data-a="clearWeek">${ic('trash')} Woche leeren</button>` : ''}`;
 }
-function nextWeekday(dow) { let d = FA.today(); for (let i = 0; i < 8; i++, d = FA.addDays(d, 1)) if (FA.parse(d).getDay() === dow && i > 0) return d; return d; }
 /* Gericht wählen: einfache Liste, sortiert nach „lange nicht gegessen“ */
 function pickList() {
   const st = s(), c = ui.sheet, q = c.q.trim().toLowerCase(), ds = d => FA.daysSince(st, d.id);
@@ -162,8 +161,9 @@ function vLib() {
   const st = s(), n = Object.values(st.dishes).filter(d => d.type === ui.libType).length;
   const hist = [...st.history].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   return `
-  <div class="home-head"><div><p class="eyebrow">${n} ${ui.libType === 'main' ? 'Hauptgerichte' : 'Beilagen'}</p><h1>Gerichte</h1></div>
-    <div class="head-acts"><button class="btn primary sm" data-a="newChoice">${ic('plus')} ${ui.libType === 'main' ? 'Gericht' : 'Beilage'}</button></div></div>
+  ${topBar()}
+  <div class="headline"><h1 class="power">Gerichte</h1><button class="new-btn" data-a="newChoice" aria-label="${ui.libType === 'main' ? 'Neues Gericht' : 'Neue Beilage'}">${ic('plus')}</button></div>
+  <p class="period-text">${n} ${ui.libType === 'main' ? 'Hauptgerichte' : 'Beilagen'}</p>
   <label class="search lib-search">${ic('search')}<input id="lib-q" type="search" placeholder="Suchen …" value="${esc(ui.libQ)}" autocomplete="off"></label>
   <div class="lib-bar"><div class="seg">${[['main', 'Gerichte'], ['side', 'Beilagen']].map(([k, l]) => `<button class="${ui.libType === k ? 'on' : ''}" data-a="libType" data-t="${k}">${l}</button>`).join('')}</div>
     <label class="sort-sel"><span class="muted">Sortieren</span><select id="lib-sort" aria-label="Sortieren">${[['long', 'Lange nicht'], ['often', 'Häufig'], ['fav', '♥ Favoriten'], ['az', 'A–Z']].map(([k, l]) => `<option value="${k}" ${ui.libSort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
@@ -203,10 +203,14 @@ function vList() {
   const settled = i => i.checked && !ui.justChecked.has(i.key);
   const sortDone = its => P.checked === 'end' ? [...its.filter(i => !settled(i)), ...its.filter(settled)] : its;
   return `
-  <div class="page-head"><div><p class="eyebrow">${days.length ? `Für ${FA.wd(days[0])} ${FA.dm(days[0])} – ${FA.wd(days[days.length - 1])} ${FA.dm(days[days.length - 1])}` : 'Kein Zeitraum'}${P.days ? ` · nächste ${P.days} Tage` : ''}</p><h1 class="display">Einkauf</h1></div>
-    <div class="row-btns"><button class="btn lime" data-a="zettel">${ic('print')} Zettel</button></div></div></div>
+  ${topBar()}
+  <div class="headline"><h1 class="power">Einkauf</h1><button class="btn zettel-btn" data-a="zettel">${ic('print')} Zettel</button></div>
+  <p class="period-text">${days.length ? `Für ${FA.wd(days[0])} ${FA.dm(days[0])} – ${FA.wd(days[days.length - 1])} ${FA.dm(days[days.length - 1])}` : 'Kein Zeitraum'}${P.days ? ` · nächste ${P.days} Tage` : ''}</p>
+  <section class="shophero">
+    <div><strong id="l-open">${need.length - done}</strong><small>Artikel offen · <span id="l-done">${done}</span> im Wagen</small><div class="track"><i id="l-bar" style="width:${need.length ? Math.round(done / need.length * 100) : 0}%"></i></div></div>
+    ${need.length ? `<button class="btn sm ${ui.editList ? 'primary' : 'hero-btn'}" data-a="editList">${ui.editList ? 'Fertig' : 'Bearbeiten'}</button>` : ''}
+  </section>
   <section class="card list-head">
-    <div class="top"><span class="big-num" id="l-open">${need.length - done}</span><span class="muted"><span class="hide-sm-inline">offen · </span><span id="l-done">${done}</span> im Wagen</span><div class="bar" style="flex:1;min-width:80px"><i id="l-bar" style="width:${need.length ? Math.round(done / need.length * 100) : 0}%"></i></div>${need.length ? `<button class="btn sm ${ui.editList ? 'primary' : 'ghost'}" data-a="editList">${ui.editList ? 'Fertig' : 'Bearbeiten'}</button>` : ''}</div>
     ${ui.editList ? `<div class="edit-bar">${done ? `<button class="btn sm ghost" data-a="clearDone">Abgehakte entfernen (${done})</button>` : ''}${st.list.manual.length ? `<button class="btn sm ghost danger" data-a="delAllManual">Alle selbst ergänzten entfernen</button>` : ''}<span class="muted">Mülltonne = Artikel entfernen</span></div>` : ''}
     <div class="addrow"><div class="inp"><input id="l-add" placeholder="z. B. 2 Gurken" autocomplete="off" enterkeyhint="done"><button type="button" class="cat-hint" id="l-cat" data-a="catNew" hidden></button><div class="l-sugg" id="l-sugg" hidden></div></div><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>
     ${(() => { const f = FA.frequentItems(st); return f.length ? `<div class="freq"><button class="freq-edit" data-a="savedItems" aria-label="Häufig gekaufte Artikel bearbeiten">Häufig ✎</button>${f.map(n => `<button class="chip" data-a="addFreq" data-n="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>` : ''; })()}
@@ -515,9 +519,10 @@ const SHEETS = {
     return {
       head: `<div style="flex:1"><p class="eyebrow">Einstellungen</p><h3>Darstellung &amp; Daten</h3></div><button class="ibtn" data-a="close">${ic('x')}</button>`,
       body: `<div class="settings-row"><div><b>Haushalt</b><div class="muted">Für so viele Personen sind eure Gerichte gedacht</div></div><span class="stepper"><button data-a="household" data-n="-1" aria-label="weniger">−</button><span>${FA.household(s())} Pers.</span><button data-a="household" data-n="1" aria-label="mehr">+</button></span></div>
-        <div class="settings-row"><div><b>Darstellung</b><div class="muted">Gilt nur für dieses Gerät</div></div><div class="seg">${[['light', 'Hell'], ['dark', 'Dunkel'], ['auto', 'Wie Handy']].map(([k, l]) => `<button class="${getMode() === k ? 'on' : ''}" data-a="mode" data-m="${k}">${l}</button>`).join('')}</div></div>
-        <div class="settings-row"><div><b>Farbwelt</b><div class="muted">Limette · Zitrus · Lavendel</div></div>
-          <div class="swatches">${[['a', '#D4FF3A'], ['b', '#FFE45C'], ['c', '#C9C2FF']].map(([k, c]) => `<button class="swatch ${TH.palette === k ? 'on' : ''}" style="background:${c}" data-a="palette" data-p="${k}" aria-label="Farbwelt ${k}"></button>`).join('')}</div></div>
+        <div class="settings-block"><b>Farbwelt</b><div class="muted">Gilt nur für dieses Gerät</div>
+          <div class="palettes">${THEMES.map(([n, h, a, d, bg], i) => `<button class="palette ${getTheme() === i ? 'on' : ''}" data-a="setTheme" data-i="${i}" aria-pressed="${getTheme() === i}"><span class="colors"><i style="background:${h}"></i><i style="background:${a}"></i><i style="background:${d}"></i><i style="background:${bg}"></i></span><b>${esc(n)}</b></button>`).join('')}</div></div>
+        <div class="settings-row"><div><b>Farben</b><div class="muted">„Kräftig“ nutzt den großen Farbraum des iPhone-Displays</div></div><div class="seg">${[['0', 'Sanft'], ['1', 'Kräftig']].map(([k, l]) => `<button class="${getVivid() === k ? 'on' : ''}" data-a="vivid" data-v="${k}" aria-pressed="${getVivid() === k}">${l}</button>`).join('')}</div></div>
+        <div class="settings-row"><div><b>Darstellung</b><div class="muted">Gilt nur für dieses Gerät</div></div><div class="seg">${[['light', 'Hell'], ['dark', 'Dunkel'], ['system', 'System']].map(([k, l]) => `<button class="${getMode() === k ? 'on' : ''}" data-a="mode" data-m="${k}" aria-pressed="${getMode() === k}">${l}</button>`).join('')}</div></div>
         <div class="settings-row"><div><b>Gespeicherte Artikel</b><div class="muted">Vorschläge und „Häufig“ beim Einkauf</div></div><button class="btn sm" data-a="savedItems">Bearbeiten</button></div>
         <div class="settings-row"><div><b>Datensicherung</b><div class="muted">Alle Gerichte, Pläne und die Liste als Datei sichern</div></div><button class="btn sm" data-a="exportData">Exportieren</button></div>
         <div class="settings-row"><div><b>Sicherung laden</b><div class="muted">Ersetzt die aktuellen Daten durch eine Sicherungsdatei</div></div><label class="btn sm ghost" style="cursor:pointer">Importieren<input type="file" id="imp-file" accept="application/json,.json" hidden></label></div>
@@ -590,7 +595,9 @@ const A = {
   notEaten: d => { const st = s(); FA.unmarkEaten(st, d.id); const e = st.plan.find(x => x.id === d.id); if (e) e.status = 'skipped'; commit(); },
   range: () => openSheet({ t: 'range' }),
   zettel: () => openSheet({ t: 'zettel' }),
-  mode: d => { try { localStorage.setItem(MODE_KEY, d.m); } catch (e) { /* privat-Modus */ } applyTheme(); renderSheet(); },
+  mode: d => { lsSet(MODE_KEY, d.m); applyTheme(); renderSheet(); },
+  vivid: d => { lsSet(VIVID_KEY, d.v); applyTheme(); renderSheet(); },
+  setTheme: d => { lsSet(THEME_KEY, d.i); applyTheme(); renderSheet(); },
   cShowAll: () => { ui.sheet.showAll = true; renderSheet(); },
   fab: () => {
     if (ui.view === 'list') { const el = document.getElementById('l-add'); if (el) { el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return; }
@@ -696,7 +703,6 @@ const A = {
     const sn = snap(), st = s(); st.plan = []; st.history = []; st.list = { checked: {}, have: {}, manual: [] }; st.range = { start: FA.today(), days: 7 };
     closeSheet(); commit(); FA.toast('Geleert', () => restore(sn));
   },
-  palette: d => { TH.setPalette(d.p); renderSheet(); },
   reset: () => { if (confirm('Alle Änderungen verwerfen und Beispieldaten neu laden?')) { S.reset(); closeSheet(); render(true); } },
   // Composer
   cPick: d => { if (d.id === '__none') { const c = ui.sheet; c.kind = 'dish'; c.main = '__none'; c.opts = []; } else pickMain(d.id); renderSheet(); scrollToSides(); },

@@ -52,6 +52,14 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   Namensvarianten fallen zusammen (`canon`/`SYN`: Rinderhackfleisch = Rinderhack, Karotten = Möhren …), doppelte Einträge
   legt `mergeDuplicates` beim Rendern zusammen. Rinderhack ≠ Schweinehack bleibt getrennt.
   „Häufig ✎“ / Einstellungen → „Gespeicherte Artikel“ zum Löschen. Eingabe mit Kommas/„und“ (Spracheingabe) → mehrere Artikel.
+- 2.1: POWER-Design (Entwurf von ChatGPT, nur Optik): 8 Farbwelten (`css/themes.css`, `data-theme` 0–7, Standard 4
+  „Pistachio & Coral“) + `data-mode` light|dark am <html>, gesetzt per Inline-Skript in index.html vor dem ersten Zeichnen.
+  Pro Gerät gespeichert (`wew.theme.v1`, `wew.mode.v1`: light|dark|system). App-Farbnamen (--surface, --lime …) sind in app.css
+  auf die Farbwelt abgebildet. Systemschrift statt Figtree (kein Google Fonts mehr). Teller-Illustrationen `img/plates/*.svg`
+  über `plateOf`/`dishArt`. Woche: Markenkopf, WOCHENPLAN + KW, Heute-Karte, Tageszeilen, Einkaufskarte. Tippflächen ≥ 44 px.
+  Fehler im Entwurf korrigiert: `:root, [data-theme="4"]` überschrieb Paletten 0–3.
+  „Farben: Sanft / Kräftig“ (`data-vivid`, Schlüssel `wew.vivid.v1`, Standard Kräftig): `css/vivid.css` hebt Sättigung im
+  Display-P3-Farbraum (oklch, aus themes.css erzeugt). Farbmischungen in app.css daher `in oklab`, nicht `in srgb`.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

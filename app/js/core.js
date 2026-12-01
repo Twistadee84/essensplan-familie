@@ -1341,9 +1341,18 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     if (undo) el.querySelector('button').onclick = () => { undo(); el.classList.remove('show'); };
     clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 3600);
   }
+  /* Teller-Illustrationen (POWER-Design) für typische Gerichte; eigene Fotos haben Vorrang, sonst Symbol */
+  const PLATES = [['chicken', 'hähnchen hühnchen huhn chicken pute wings nuggets geflügel'], ['fish', 'fisch lachs forelle seelachs kabeljau fischstäbchen scholle thunfisch'],
+    ['burger', 'burger cheeseburger hamburger'], ['pizza', 'pizza flammkuchen calzone'], ['lasagne', 'lasagne auflauf gratin moussaka cannelloni'],
+    ['curry', 'curry dal dhal chili'], ['schnitzel', 'schnitzel cordon kotelett'], ['wrap', 'wrap wraps burrito döner gyros tortilla quesadilla']]
+    .flatMap(([f, w]) => w.split(' ').map(k => [k, f]));
+  const plateOf = d => d && d.type !== 'side' ? bestMatch(d.name, PLATES) : null;
   function dishArt(d, cls = '') {
     if (!d) return '';
-    return d.photo ? `<span class="art ${cls}" style="--tint:${d.tint};background-image:url(${d.photo})"></span>` : `<span class="art ${cls}" style="--tint:${d.tint}">${d.emoji}</span>`;
+    if (d.photo) return `<span class="art ${cls}" style="--tint:${d.tint};background-image:url(${d.photo})"></span>`;
+    const pl = plateOf(d);
+    if (pl) return `<span class="art plate ${cls}" style="--tint:${d.tint}"><img src="img/plates/${pl}.svg" alt="" loading="lazy"></span>`;
+    return `<span class="art ${cls}" style="--tint:${d.tint}">${d.emoji}</span>`;
   }
   function theme(prefKey, store) {
     const s = store.state;
@@ -1370,6 +1379,6 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     rangeDays, entryOn, flexEntries, pastOpen, setDay, moveEntry, removeEntry, markEaten, unmarkEaten, nextFreeDay, freeDays, entryParts, optLabels, joinAnd,
     lastEaten, daysSince, timesEaten, suggestions,
     shopping, adjustItem, mergeDuplicates, canon, packOf, groupByCat, addManual, parseItem, guessCat, setCategory, learnedCat, plannedDays, toggleCheck, toggleHave, removeManual, clearChecked, print,
-    aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, suggestItems, savedItems, shareText, mountIngEditor, mountDishForm, toast, dishArt, theme,
+    aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, suggestItems, savedItems, shareText, mountIngEditor, mountDishForm, toast, dishArt, plateOf, theme,
   };
 })(window);

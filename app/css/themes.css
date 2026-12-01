@@ -1,0 +1,209 @@
+/* Farbwelten aus dem POWER-Entwurf: data-theme 0–7 (Reihenfolge der Paletten), data-mode light|dark am <html>. */
+/* Korrektur gegenüber dem Entwurf: dort stand ":root, [data-theme=\"4\"]" – das überschrieb wegen der Reihenfolge die Paletten 0–3. Standard 4 setzt jetzt das Attribut im <html>. */
+[data-theme="0"] {
+  --bg: #F1F4E7;
+  --ink: #243B29;
+  --hero: #C8E879;
+  --accent: #F6A46B;
+  --dock: #293E2C;
+  --on: #FFFFFF;
+  --paper: #FCFDF7;
+  --muted: #243B29;
+  --line: #243B2942;
+  --onHero: #243B29;
+  --tile0: #DCE8AD;
+  --tile1: #D0E5DD;
+  --tile2: #F5CF9E;
+  --tile3: #EBC2A7;
+}
+[data-theme="0"][data-mode="dark"] {
+  --bg: #172119;
+  --ink: #FCFDF7;
+  --paper: #293E2C;
+  --dock: #C8E879;
+  --on: #243B29;
+  --muted: #F1F4E7;
+  --line: #F1F4E755;
+}
+
+[data-theme="1"] {
+  --bg: #FFF0E8;
+  --ink: #4C2532;
+  --hero: #FFAB87;
+  --accent: #E6ED9C;
+  --dock: #542E3A;
+  --on: #FFFFFF;
+  --paper: #FFFAF5;
+  --muted: #4C2532;
+  --line: #4C253242;
+  --onHero: #4C2532;
+  --tile0: #FFD1A3;
+  --tile1: #C6E2D9;
+  --tile2: #F7B9C1;
+  --tile3: #DFD1F3;
+}
+[data-theme="1"][data-mode="dark"] {
+  --bg: #27191d;
+  --ink: #FFFAF5;
+  --paper: #542E3A;
+  --dock: #FFAB87;
+  --on: #4C2532;
+  --muted: #FFF0E8;
+  --line: #FFF0E855;
+}
+
+[data-theme="2"] {
+  --bg: #FFFDF0;
+  --ink: #292D21;
+  --hero: #F5DE54;
+  --accent: #A7D5B6;
+  --dock: #303D2C;
+  --on: #FFFFFF;
+  --paper: #FFFFFF;
+  --muted: #292D21;
+  --line: #292D2142;
+  --onHero: #292D21;
+  --tile0: #F9DB86;
+  --tile1: #C9E2D4;
+  --tile2: #F8B5A0;
+  --tile3: #D8C8EE;
+}
+[data-theme="2"][data-mode="dark"] {
+  --bg: #1c2016;
+  --ink: #FFFFFF;
+  --paper: #303D2C;
+  --dock: #F5DE54;
+  --on: #292D21;
+  --muted: #FFFDF0;
+  --line: #FFFDF055;
+}
+
+[data-theme="3"] {
+  --bg: #F1EBFA;
+  --ink: #392750;
+  --hero: #D5BFF5;
+  --accent: #DDF18A;
+  --dock: #47335E;
+  --on: #FFFFFF;
+  --paper: #FFFCFF;
+  --muted: #392750;
+  --line: #39275042;
+  --onHero: #392750;
+  --tile0: #F6D38E;
+  --tile1: #BCDDE5;
+  --tile2: #FFC6A7;
+  --tile3: #E5C8F6;
+}
+[data-theme="3"][data-mode="dark"] {
+  --bg: #221d2d;
+  --ink: #FFFCFF;
+  --paper: #47335E;
+  --dock: #D5BFF5;
+  --on: #392750;
+  --muted: #F1EBFA;
+  --line: #F1EBFA55;
+}
+
+[data-theme="4"] {
+  --bg: #ECF5ED;
+  --ink: #194139;
+  --hero: #FFB298;
+  --accent: #BBE39B;
+  --dock: #214D44;
+  --on: #FFFFFF;
+  --paper: #F9FCF8;
+  --muted: #194139;
+  --line: #19413942;
+  --onHero: #194139;
+  --tile0: #F7D38F;
+  --tile1: #B8DCD6;
+  --tile2: #FFB9A5;
+  --tile3: #D4C9EE;
+}
+[data-theme="4"][data-mode="dark"] {
+  --bg: #14231f;
+  --ink: #F9FCF8;
+  --paper: #214D44;
+  --dock: #FFB298;
+  --on: #194139;
+  --muted: #ECF5ED;
+  --line: #ECF5ED55;
+}
+
+[data-theme="5"] {
+  --bg: #F9F1DF;
+  --ink: #432C20;
+  --hero: #FFC078;
+  --accent: #C5DB9D;
+  --dock: #49382B;
+  --on: #FFFFFF;
+  --paper: #FFFCF5;
+  --muted: #432C20;
+  --line: #432C2042;
+  --onHero: #432C20;
+  --tile0: #F5C988;
+  --tile1: #CDDCC5;
+  --tile2: #F2AF96;
+  --tile3: #E5C4B4;
+}
+[data-theme="5"][data-mode="dark"] {
+  --bg: #251f18;
+  --ink: #FFFCF5;
+  --paper: #49382B;
+  --dock: #FFC078;
+  --on: #432C20;
+  --muted: #F9F1DF;
+  --line: #F9F1DF55;
+}
+
+[data-theme="6"] {
+  --bg: #EAF2F5;
+  --ink: #203747;
+  --hero: #D5ED86;
+  --accent: #F7B996;
+  --dock: #254354;
+  --on: #FFFFFF;
+  --paper: #FFFFFF;
+  --muted: #203747;
+  --line: #20374742;
+  --onHero: #203747;
+  --tile0: #F5CD83;
+  --tile1: #B9DEEA;
+  --tile2: #F9B8A0;
+  --tile3: #D8C9EC;
+}
+[data-theme="6"][data-mode="dark"] {
+  --bg: #16222a;
+  --ink: #FFFFFF;
+  --paper: #254354;
+  --dock: #D5ED86;
+  --on: #203747;
+  --muted: #EAF2F5;
+  --line: #EAF2F555;
+}
+
+[data-theme="7"] {
+  --bg: #F7F6F0;
+  --ink: #262725;
+  --hero: #FFAA8E;
+  --accent: #E0ED86;
+  --dock: #292B27;
+  --on: #FFFFFF;
+  --paper: #FFFFFF;
+  --muted: #262725;
+  --line: #26272542;
+  --onHero: #262725;
+  --tile0: #F5D18B;
+  --tile1: #C6E1D2;
+  --tile2: #F6B2A6;
+  --tile3: #D9C9E9;
+}
+[data-theme="7"][data-mode="dark"] {
+  --bg: #20221e;
+  --ink: #FFFFFF;
+  --paper: #292B27;
+  --dock: #FFAA8E;
+  --on: #262725;
+  --muted: #F7F6F0;
+  --line: #F7F6F055;
+}
