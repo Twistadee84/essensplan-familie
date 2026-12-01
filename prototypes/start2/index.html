@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vorschau: Startseite – 4 Varianten</title>
+<!-- Vier Varianten der Startseite (Beispieldaten). Farbflächen = Platzhalter für spätere KI-Fotos.
+     Ziel: alle 7 Tage ohne Scrollen sichtbar. Stile vom App-Testserver (Port 4175). -->
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..900&family=Fraunces:opsz,wght@9..144,500..800&display=swap" rel="stylesheet">
+<script>
+  for (const f of ['widgets', 'app']) document.write(`<link rel="stylesheet" href="${location.protocol}//${location.hostname}:4175/css/${f}.css?v=pre4">`);
+</script>
+<style>
+  .mock-nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;align-items:center;gap:6px;padding:7px 10px;background:#FFE9A8;border-bottom:1px solid #E8C96A;font:800 12px Figtree,sans-serif;color:#5C4500}
+  .mock-nav button{border:0;border-radius:99px;padding:6px 11px;font:inherit;background:#fff;color:#5C4500;cursor:pointer}
+  .mock-nav button.on{background:#5C4500;color:#fff}
+  .mock-nav .sp{flex:1}
+  main{padding-top:calc(env(safe-area-inset-top) + 50px)!important}
+  .tabbar{grid-template-columns:repeat(3,1fr)!important}
+  .wrap{animation:fade .35s ease both} @keyframes fade{from{opacity:0;transform:translateY(6px)}}
+  .rise{animation:rise .5s cubic-bezier(.2,.9,.25,1) backwards} @keyframes rise{from{opacity:0;transform:translateY(10px)}}
+
+  /* Foto-Platzhalter: später echte KI-Fotos (Food-Fotografie, von oben, warmes Licht) */
+  .ph{position:relative;overflow:hidden;background:var(--ph);display:grid;place-items:center}
+  .ph::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),transparent 55%)}
+  .ph .em{font-size:var(--es,26px);filter:drop-shadow(0 4px 8px rgba(0,0,0,.18));position:relative;z-index:1}
+  .p1{--ph:linear-gradient(135deg,#F7D9A6,#D98C4A)} .p2{--ph:linear-gradient(135deg,#F6C99B,#B8643A)} .p3{--ph:linear-gradient(135deg,#CFE6F2,#6E9FBF)}
+  .p4{--ph:linear-gradient(135deg,#EEE3CC,#B39B70)} .p5{--ph:linear-gradient(135deg,#F7C2B0,#C2553A)} .p6{--ph:linear-gradient(135deg,#E2DBF7,#8F7FD0)}
+  .p7{--ph:linear-gradient(135deg,#DCEFC8,#7FAF52)} .p8{--ph:linear-gradient(135deg,#FBE7A6,#D9A62C)}
+  .open-ph{background:transparent;border:1.5px dashed color-mix(in srgb,var(--muted) 45%,transparent);color:var(--muted)}
+
+  /* gemeinsamer Kopf */
+  .hd{display:flex;align-items:flex-end;justify-content:space-between;margin:2px 2px 14px}
+  .hd .k{font-size:13px;font-weight:700;color:var(--muted);margin:0}
+  .hd h1{margin:2px 0 0;font-size:26px;font-weight:900;letter-spacing:-.025em;line-height:1.05}
+  .ring{position:relative;width:46px;height:46px;flex:none}
+  .ring svg{width:46px;height:46px;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:4.5}
+  .ring .bg{stroke:var(--line)} .ring .fg{stroke:var(--lime-line);stroke-linecap:round}
+  .ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:900}
+
+  /* ===== A · Menükarte (elegant, Serifen) ===== */
+  .A .hd h1{font-family:Fraunces,serif;font-weight:700;font-size:30px;letter-spacing:-.01em}
+  .A .card{background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:4px 14px}
+  .A .row{display:flex;align-items:center;gap:14px;min-height:64px;border-bottom:1px solid var(--line);cursor:pointer}
+  .A .row:last-child{border-bottom:0}
+  .A .dt{width:34px;text-align:center;flex:none}
+  .A .dt b{display:block;font-family:Fraunces,serif;font-size:22px;font-weight:600;line-height:1}
+  .A .dt small{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .A .nm{flex:1;min-width:0}
+  .A .nm b{display:block;font-family:Fraunces,serif;font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .A .nm small{color:var(--muted);font-size:12.5px}
+  .A .pic{width:46px;height:46px;border-radius:50%;flex:none;--es:22px}
+  .A .row.today .dt b{color:var(--lime-text)}
+  .A .row.today .nm::before{content:"Heute";display:inline-block;font:800 10px Figtree;letter-spacing:.08em;text-transform:uppercase;background:var(--lime);color:#1C2118;padding:2px 7px;border-radius:99px;margin-bottom:3px}
+  .A .row.open .nm b{font-family:Figtree;font-size:15px;font-weight:700;color:var(--lime-text)}
+
+  /* ===== B · Fotoliste (klar, modern) ===== */
+  .B .hd h1{font-size:28px}
+  .B .list{display:flex;flex-direction:column;gap:7px}
+  .B .row{display:flex;align-items:center;gap:12px;padding:6px 10px 6px 6px;border-radius:20px;background:var(--surface);border:1px solid var(--line);cursor:pointer}
+  .B .pic{width:58px;height:58px;border-radius:15px;flex:none;--es:26px}
+  .B .nm{flex:1;min-width:0}
+  .B .nm .w{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+  .B .nm b{display:block;font-size:16.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .B .nm small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .B .row.today{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .B .row.today .w,.B .row.today small{color:color-mix(in srgb,var(--bg) 65%,transparent)}
+  .B .row.today .tag{font-size:11px;font-weight:900;background:var(--lime);color:#1C2118;padding:4px 9px;border-radius:99px}
+  .B .row.open{background:transparent;border-style:dashed}
+  .B .row.open b{color:var(--lime-text)}
+
+  /* ===== C · Foto-Kacheln (bildstark) ===== */
+  .C .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .C .ctile{position:relative;height:104px;border-radius:20px;cursor:pointer;color:#fff;--es:34px}
+  .C .ctile .em{position:absolute;right:12px;top:10px}
+  .C .ctile.today{grid-column:1/-1;height:118px;--es:46px}
+  .C .ctile .sh{position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.55));z-index:1}
+  .C .ctile .tx{position:absolute;left:12px;right:10px;bottom:9px;z-index:2}
+  .C .ctile .w{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+  .C .ctile b{display:block;font-size:15.5px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .C .ctile.today b{font-size:21px}
+  .C .ctile.today .w::after{content:" · Heute";color:var(--lime)}
+  .C .ctile.open{color:var(--ink);border-radius:20px}
+  .C .ctile.open .sh{display:none}
+  .C .ctile.open b{color:var(--lime-text)}
+  .C .ctile.open .em{font-size:26px;color:var(--lime-text);right:auto;left:12px;top:12px}
+
+  /* ===== D · Zeitstrahl (ruhig, besonders) ===== */
+  .D .tl{position:relative;padding-left:4px}
+  .D .tl::before{content:"";position:absolute;left:31px;top:30px;bottom:30px;width:2px;background:linear-gradient(var(--lime-line),var(--line))}
+  .D .row{position:relative;display:flex;align-items:center;gap:14px;min-height:66px;cursor:pointer}
+  .D .pic{width:54px;height:54px;border-radius:50%;flex:none;--es:24px;box-shadow:0 0 0 4px var(--bg)}
+  .D .nm{flex:1;min-width:0;padding:9px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+  .D .nm .w{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+  .D .nm b{display:block;font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .D .row.today .pic{box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--lime-line)}
+  .D .row.today .nm{border-color:var(--lime-line);background:var(--lime-soft)}
+  .D .row.open .pic{background:var(--bg)}
+  .D .row.open .nm{border-style:dashed;background:transparent}
+  .D .row.open b{color:var(--lime-text)}
+
+  [data-theme=dark]{--bg:#111410;--surface:#1A1E17;--surface-2:#22271F;--ink:#F1F4EC;--muted:#AEB7A3;--line:#2E3529;--lime-soft:color-mix(in srgb,var(--lime) 15%,#1A1E17);--lime-text:var(--lime);color-scheme:dark}
+  [data-theme=dark] .tabbar{background:rgba(26,30,23,.92)}
+  [data-theme=dark] .ph::after{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.15),transparent 55%)}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="mock-nav"><button data-v="A" class="on">A</button><button data-v="B">B</button><button data-v="C">C</button><button data-v="D">D</button><span class="sp"></span><button id="mode">🌙</button></div>
+<div class="app">
+  <main id="main"></main>
+  <nav class="tabbar"><button class="tab on"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Woche</button><button class="tab"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 7.5c0-1.5 1-2 1-3.5M12 7.5c0-1.5 1-2 1-3.5M16 7.5c0-1.5 1-2 1-3.5"/></svg>Gerichte</button><button class="tab"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Einkauf<span class="badge">23</span></button></nav>
+</div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const DAYS = [['Mo', 'Montag', 30, ['Ofen-Hähnchen', '🍗', 1, 'Reis, Ofengemüse']], ['Di', 'Dienstag', 1, ['Cheeseburger', '🍔', 2, 'Pommes']], ['Mi', 'Mittwoch', 2, null],
+  ['Do', 'Donnerstag', 3, ['Lachs mit Dill', '🐟', 3, 'Kartoffeln']], ['Fr', 'Freitag', 4, ['Lasagne', '🫕', 5, 'Gemischter Salat']], ['Sa', 'Samstag', 5, null], ['So', 'Sonntag', 6, ['Pizza bestellen', '🍕', 8, '']]];
+const free = DAYS.filter(d => !d[3]).length, planned = 7 - free;
+const hour = new Date().getHours(), hello = hour < 11 ? 'Guten Morgen' : hour < 17 ? 'Hallo' : 'Guten Abend';
+const ring = () => `<div class="ring"><svg viewBox="0 0 46 46"><circle class="bg" cx="23" cy="23" r="19"/><circle class="fg" cx="23" cy="23" r="19" stroke-dasharray="${2 * Math.PI * 19}" stroke-dashoffset="${2 * Math.PI * 19 * (1 - planned / 7)}"/></svg><span>${planned}/7</span></div>`;
+const head = title => `<div class="hd"><div><p class="k">${hello} · Mo 30.11. – So 6.12.</p><h1>${title}</h1></div>${ring()}</div>`;
+const V = {
+  A: () => head('Unsere Woche') + `<div class="card">${DAYS.map(([wd, , n, d], i) => `<div class="row rise ${i === 0 ? 'today' : ''} ${d ? '' : 'open'}" style="animation-delay:${i * 45}ms">
+      <span class="dt"><small>${wd}</small><b>${n}</b></span><span class="nm">${d ? `<b>${d[0]}</b><small>${d[3] ? 'mit ' + d[3] : 'Heute kocht niemand'}</small>` : `<b>Was gibt's? ›</b>`}</span>
+      <span class="pic ph ${d ? 'p' + d[2] : 'open-ph'}">${d ? `<span class="em">${d[1]}</span>` : '+'}</span></div>`).join('')}</div>`,
+  B: () => head(free ? `Noch ${free} Abende offen` : 'Die Woche steht') + `<div class="list">${DAYS.map(([wd, long, n, d], i) => `<div class="row rise ${i === 0 ? 'today' : ''} ${d ? '' : 'open'}" style="animation-delay:${i * 45}ms">
+      <span class="pic ph ${d ? 'p' + d[2] : 'open-ph'}">${d ? `<span class="em">${d[1]}</span>` : '+'}</span>
+      <span class="nm"><span class="w">${long} ${n}.</span><b>${d ? d[0] : "Was gibt's?"}</b>${d ? `<small>${d[3] || 'Heute kocht niemand'}</small>` : ''}</span>${i === 0 ? '<span class="tag">Heute</span>' : ''}</div>`).join('')}</div>`,
+  C: () => head('Diese Woche') + `<div class="grid">${DAYS.map(([wd, long, n, d], i) => `<div class="ctile ph rise ${i === 0 ? 'today' : ''} ${d ? 'p' + d[2] : 'open open-ph'}" style="animation-delay:${i * 50}ms">
+      ${d ? `<span class="em">${d[1]}</span><span class="sh"></span>` : '<span class="em">+</span>'}<span class="tx"><span class="w">${i === 0 ? long : wd + ' ' + n + '.'}</span><b>${d ? d[0] : "Was gibt's?"}</b></span></div>`).join('')}</div>`,
+  D: () => head('Unsere Woche') + `<div class="tl">${DAYS.map(([wd, long, n, d], i) => `<div class="row rise ${i === 0 ? 'today' : ''} ${d ? '' : 'open'}" style="animation-delay:${i * 50}ms">
+      <span class="pic ph ${d ? 'p' + d[2] : 'open-ph'}">${d ? `<span class="em">${d[1]}</span>` : '+'}</span>
+      <span class="nm"><span class="w">${i === 0 ? 'Heute · ' : ''}${long} ${n}.</span><b>${d ? d[0] : "Was gibt's? ›"}</b></span></div>`).join('')}</div>`,
+};
+let v = (location.hash.slice(1) || 'A').toUpperCase(); if (!V[v]) v = 'A';
+function render() { $('#main').innerHTML = `<div class="wrap ${v}">${V[v]()}</div>`; document.querySelectorAll('.mock-nav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+document.querySelectorAll('.mock-nav [data-v]').forEach(b => b.onclick = () => { v = b.dataset.v; location.hash = v; render(); });
+$('#mode').onclick = () => { const r = document.documentElement, dark = r.dataset.theme !== 'dark'; r.dataset.theme = dark ? 'dark' : 'light'; $('#mode').textContent = dark ? '☀️' : '🌙'; };
+render();
+</script>
+</body>
+</html>

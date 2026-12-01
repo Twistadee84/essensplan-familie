@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vorschau: Menge ändern</title>
+<!-- Bedienbare Vorschau (Beispieldaten): Mengen auf dem Einkaufszettel wie im Warenkorb ändern. Stile vom App-Testserver (Port 4175). -->
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&display=swap" rel="stylesheet">
+<script>
+  for (const f of ['widgets', 'app']) document.write(`<link rel="stylesheet" href="${location.protocol}//${location.hostname}:4175/css/${f}.css?v=pre2">`);
+</script>
+<style>
+  .mock-nav{position:fixed;top:0;left:0;right:0;z-index:300;padding:9px 12px;background:#FFE9A8;border-bottom:1px solid #E8C96A;font:700 12.5px Figtree,sans-serif;color:#5C4500;text-align:center}
+  main{padding-top:calc(env(safe-area-inset-top) + 52px)!important}
+  .item{gap:10px}
+  .item .txt{flex:1;min-width:0}
+  .item .src .plus{color:var(--lime-text);font-weight:800}
+  .item .src .minus{color:#B3261E;font-weight:800}
+  .qty-btn{flex:none;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);font:inherit;font-size:14.5px;font-weight:800;color:var(--ink);cursor:pointer;white-space:nowrap}
+  .qty-btn .car{font-size:10px;color:var(--muted)}
+  .qty-btn.changed{border-color:var(--lime-line);background:var(--lime-soft);color:var(--lime-ink)}
+  .qty-btn.none{color:var(--muted);font-weight:700}
+  .item.have .nm{color:var(--muted);text-decoration:line-through}
+  .stepper-big{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface-2);border-radius:22px;padding:10px;margin:4px 0 10px}
+  .stepper-big button{width:64px;height:60px;border-radius:18px;border:0;background:var(--surface);font:inherit;font-size:30px;font-weight:700;color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .stepper-big button:active{transform:scale(.95)}
+  .stepper-big .val{text-align:center}
+  .stepper-big .val b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+  .stepper-big .val small{font-size:13px;color:var(--muted);font-weight:700}
+  .breakdown{border-radius:16px;background:var(--surface-2);padding:4px 14px;margin-bottom:12px}
+  .breakdown div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .breakdown div:last-child{border-bottom:0}
+  .breakdown span{color:var(--muted);font-weight:700;white-space:nowrap}
+  .breakdown .tot{font-weight:800}
+  .breakdown .tot span{color:var(--ink)}
+  .reset{border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:700;color:var(--lime-text);cursor:pointer;padding:4px 0;margin:-4px 0 10px}
+  .act .chev{margin-left:auto}
+</style>
+</head>
+<body>
+<div class="mock-nav">Vorschau · Tipp auf die Menge rechts (z. B. „3 Stk ▾“)</div>
+<div class="app"><main id="main"></main></div>
+<div id="sheet"><div class="backdrop" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="sheet-head" id="sh-head"></div><div class="sheet-body" id="sh-body"></div><div class="sheet-foot" id="sh-foot"></div></div></div>
+<div class="fa-toast" id="toast"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const X = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const CHECK = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const CATS = { obst: ['🥦', 'Obst & Gemüse'], fleisch: ['🥩', 'Fleisch & Fisch'], molkerei: ['🧀', 'Milch, Käse & Eier'], back: ['🥖', 'Brot & Backwaren'] };
+// base = Menge für die Gerichte, extra = selbst dazu (+) oder „haben wir“ (−)
+let items = [
+  { id: 1, name: 'Gurke', cat: 'obst', unit: 'Stk', base: 3, extra: 0, src: [['Mi', 'Gurkensalat', 2], ['Fr', 'Lasagne', 1]] },
+  { id: 2, name: 'Tomaten', cat: 'obst', unit: 'g', base: 500, extra: 0, src: [['Mi', 'Gurkensalat', 500]] },
+  { id: 3, name: 'Paprika', cat: 'obst', unit: 'Stk', base: 2, extra: 0, src: [['Do', 'Hähnchen-Curry', 2]] },
+  { id: 4, name: 'Hackfleisch', cat: 'fleisch', unit: 'g', base: 500, extra: 0, src: [['Fr', 'Lasagne', 500]] },
+  { id: 5, name: 'Milch', cat: 'molkerei', unit: 'l', base: 0, extra: 1, src: [] },
+  { id: 6, name: 'Brot', cat: 'back', unit: '', base: 0, extra: 0, src: [], manual: true },
+];
+let open = null, done = new Set();
+const fmt = (n, u) => (Math.round(n * 100) / 100).toLocaleString('de-DE') + (u ? ' ' + u : '');
+const step = it => it.unit === 'g' || it.unit === 'ml' ? (total(it) >= 500 ? 100 : 50) : it.unit === 'l' || it.unit === 'kg' ? 0.5 : 1;
+const total = it => Math.max(0, it.base + it.extra);
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2600); }
+
+function row(it) {
+  const tot = total(it), has = tot === 0 && it.base > 0;
+  const src = it.src.map(([d, n]) => `${d} · ${esc(n)}`).join(', ') || 'selbst hinzugefügt';
+  const ex = it.base && it.extra > 0 ? ` <span class="plus">+${fmt(it.extra, it.unit)} extra</span>` : it.base && it.extra < 0 && !has ? ` <span class="minus">−${fmt(-it.extra, it.unit)} haben wir</span>` : '';
+  const chip = !it.unit ? `<button class="qty-btn none" data-a="open" data-id="${it.id}">Menge <span class="car">▾</span></button>`
+    : `<button class="qty-btn ${it.base && it.extra ? 'changed' : ''}" data-a="open" data-id="${it.id}">${has ? 'haben wir' : fmt(tot, it.unit)} <span class="car">▾</span></button>`;
+  return `<div class="item ${done.has(it.id) ? 'done' : ''} ${has ? 'have' : ''}" data-a="check" data-id="${it.id}"><span class="cbox">${CHECK}</span><span class="txt"><span class="nm">${esc(it.name)}</span><span class="src">${src}${ex}</span></span>${chip}</div>`;
+}
+function render() {
+  const groups = {}; items.forEach(it => (groups[it.cat] = groups[it.cat] || []).push(it));
+  $('#main').innerHTML = `<div class="home-head"><div><p class="eyebrow">Für Mo 30.11. – So 6.12.</p><h1>Einkauf</h1></div></div>
+    ${Object.entries(groups).map(([c, its]) => `<section class="group"><h3><span class="e">${CATS[c][0]}</span>${CATS[c][1]}<span class="n">${its.length}</span></h3>${its.map(row).join('')}</section>`).join('')}
+    <p class="muted" style="font-size:13px;text-align:center;margin:16px 10px 40px">Antippen der Zeile hakt ab wie bisher. Nur die Menge rechts öffnet das Fenster.</p>`;
+}
+function sheet() {
+  const it = items.find(x => x.id === open); if (!it) return;
+  const tot = total(it), u = it.unit || 'Stk';
+  if (!it.unit) it.unit = 'Stk';
+  $('#sh-head').innerHTML = `<div style="flex:1"><p class="eyebrow">${CATS[it.cat][0]} ${CATS[it.cat][1]}</p><h3>${esc(it.name)}</h3></div><button class="ibtn" data-a="close" aria-label="Schließen">${X}</button>`;
+  $('#sh-body').innerHTML = `
+    <div class="stepper-big"><button data-a="minus" aria-label="weniger">−</button><div class="val"><b>${fmt(tot, '')}</b><small>${esc(u)} kaufen</small></div><button data-a="plus" aria-label="mehr">+</button></div>
+    ${it.base ? `<div class="breakdown">
+      ${it.src.map(([d, n, q]) => `<div>${d} · ${esc(n)}<span>${fmt(q, it.unit)}</span></div>`).join('')}
+      ${it.extra > 0 ? `<div>Extra dazu<span style="color:var(--lime-text)">+${fmt(it.extra, it.unit)}</span></div>` : ''}
+      ${it.extra < 0 ? `<div>Haben wir schon<span style="color:#B3261E">−${fmt(Math.min(-it.extra, it.base), it.unit)}</span></div>` : ''}
+      <div class="tot">Zu kaufen<span>${tot ? fmt(tot, it.unit) : 'nichts'}</span></div></div>
+      ${it.extra ? `<button class="reset" data-a="reset">Zurück auf ${fmt(it.base, it.unit)} für die Gerichte</button>` : ''}` : ''}
+    <div class="acts-list">
+      <button class="act" data-a="cat"><span class="e">${CATS[it.cat][0]}</span><span>Kategorie<small>${CATS[it.cat][1]}</small></span><span class="chev">›</span></button>
+      ${it.base ? `<button class="act" data-a="have"><span class="e">🏠</span><span>Haben wir schon<small>nichts davon kaufen</small></span></button>`
+        : `<button class="act danger" data-a="del"><span class="e">🗑</span><span>Von der Liste entfernen</span></button>`}
+    </div>`;
+  $('#sh-foot').innerHTML = `<span class="sum"></span><button class="btn primary" data-a="close">Fertig</button>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  e.stopPropagation();
+  const a = b.dataset.a, it = items.find(x => x.id === (open || +b.dataset.id));
+  if (a === 'open') { open = +b.dataset.id; sheet(); $('#sheet').classList.add('open'); return; }
+  if (a === 'check') { const id = +b.dataset.id; done.has(id) ? done.delete(id) : done.add(id); render(); return; }
+  if (a === 'close') { $('#sheet').classList.remove('open'); open = null; render(); return; }
+  if (a === 'plus') { it.extra = Math.round((it.extra + step(it)) * 100) / 100; }
+  if (a === 'minus') { if (total(it) <= 0) return; it.extra = Math.round((it.extra - Math.min(step(it), total(it))) * 100) / 100; if (!it.base && total(it) === 0) { toast('Bei 0 wird der Artikel entfernt (in der App mit „Rückgängig“)'); } }
+  if (a === 'reset') it.extra = 0;
+  if (a === 'have') { it.extra = -it.base; }
+  if (a === 'del') { items = items.filter(x => x !== it); $('#sheet').classList.remove('open'); open = null; render(); toast('Entfernt – mit „Rückgängig“'); return; }
+  if (a === 'cat') { toast('Öffnet die Kategorie-Auswahl (wie jetzt bei „Ändern“)'); return; }
+  sheet(); render();
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vorschau: Startseite</title>
+<!-- Bedienbare Vorschau (Beispieldaten): stylische Startseite mit Foto-Platzhaltern (später KI-Fotos) und Animationen.
+     Stile vom App-Testserver (Port 4175). -->
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..900&display=swap" rel="stylesheet">
+<script>
+  for (const f of ['widgets', 'app']) document.write(`<link rel="stylesheet" href="${location.protocol}//${location.hostname}:4175/css/${f}.css?v=pre3">`);
+</script>
+<style>
+  .mock-nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#FFE9A8;border-bottom:1px solid #E8C96A;font:700 12px Figtree,sans-serif;color:#5C4500}
+  .mock-nav span{flex:1}
+  .mock-nav button{border:0;border-radius:99px;padding:6px 12px;font:inherit;background:#fff;color:#5C4500;cursor:pointer}
+  main{padding-top:calc(env(safe-area-inset-top) + 50px)!important}
+  .tabbar{grid-template-columns:repeat(3,1fr)!important}
+
+  /* ---- Kopf ---- */
+  .hero-head{position:relative;margin:0 -16px 18px;padding:18px 16px 4px;overflow:hidden}
+  .hero-head::before{content:"";position:absolute;width:320px;height:320px;right:-110px;top:-170px;border-radius:50%;background:radial-gradient(circle,var(--lime) 0%,transparent 68%);opacity:.55;animation:float 9s ease-in-out infinite alternate}
+  .hero-head::after{content:"";position:absolute;width:220px;height:220px;left:-90px;top:-60px;border-radius:50%;background:radial-gradient(circle,#FFD6B8 0%,transparent 70%);opacity:.5;animation:float 11s ease-in-out infinite alternate-reverse}
+  @keyframes float{to{transform:translate(-24px,18px) scale(1.08)}}
+  .hero-head>*{position:relative;z-index:1}
+  .greet{font-size:14px;font-weight:700;color:var(--muted);margin:0}
+  .greet-big{font-size:30px;font-weight:900;letter-spacing:-.03em;line-height:1.08;margin:4px 0 0}
+  .greet-big em{font-style:normal;color:var(--lime-text)}
+  .gear{position:absolute;right:16px;top:16px;z-index:2}
+
+  /* Wochen-Streifen */
+  .strip{display:flex;justify-content:space-between;margin:16px 0 4px;padding:10px 6px;border-radius:22px;background:color-mix(in srgb,var(--surface) 75%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line)}
+  .strip .d{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:800;color:var(--muted);width:42px}
+  .strip .dot{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:var(--ph,var(--surface-2));transition:transform .2s}
+  .strip .dot.photo{background-size:cover;background-position:center}
+  .strip .open .dot{background:transparent;border:2px dashed var(--line);color:var(--muted);font-size:16px}
+  .strip .today{color:var(--ink)}
+  .strip .today .dot{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--lime-line)}
+
+  /* Heute-Karte */
+  .tonight{position:relative;border-radius:28px;overflow:hidden;margin:6px 0 18px;min-height:220px;display:flex;align-items:flex-end;color:#fff;cursor:pointer;box-shadow:0 18px 40px -22px rgba(0,0,0,.5)}
+  .tonight .img{position:absolute;inset:0;background:var(--ph);animation:kenburns 18s ease-in-out infinite alternate}
+  @keyframes kenburns{to{transform:scale(1.12) translate(-2%,-2%)}}
+  .tonight .img .emo{position:absolute;right:18px;top:14px;font-size:96px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.25));animation:bob 4s ease-in-out infinite alternate}
+  @keyframes bob{to{transform:translateY(-6px) rotate(-4deg)}}
+  .tonight .shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(0,0,0,.62))}
+  .tonight .txt{position:relative;padding:18px 20px}
+  .tonight .lbl{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--lime);color:#1C2118;padding:4px 10px;border-radius:99px}
+  .tonight h2{font-size:28px;font-weight:900;margin:8px 0 2px;letter-spacing:-.02em;line-height:1.05}
+  .tonight p{margin:0;font-size:14.5px;opacity:.9}
+  .ai-tag{position:absolute;left:14px;top:14px;z-index:2;font-size:11px;font-weight:800;background:rgba(0,0,0,.35);color:#fff;padding:4px 9px;border-radius:99px;backdrop-filter:blur(6px)}
+
+  /* Wochenliste */
+  .sec-t{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 10px}
+  .sec-t b{font-size:19px;font-weight:900;letter-spacing:-.01em}
+  .sec-t a{font-size:14px;font-weight:800;color:var(--lime-text);text-decoration:none;cursor:pointer}
+  .days{display:flex;flex-direction:column;gap:10px}
+  .day{display:flex;align-items:center;gap:14px;padding:10px 12px 10px 10px;border-radius:22px;background:color-mix(in srgb,var(--tint) 22%,var(--surface));border:1px solid color-mix(in srgb,var(--tint) 45%,var(--line));cursor:pointer;animation:rise .5s cubic-bezier(.2,.9,.25,1) backwards;transition:transform .15s}
+  .day:active{transform:scale(.985)}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+  .day .pic{width:64px;height:64px;border-radius:18px;flex:none;display:grid;place-items:center;font-size:34px;background:var(--ph);box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
+  .day .when{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .day .t{flex:1;min-width:0}
+  .day b{display:block;font-size:17px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .day small{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .day .chev{color:var(--muted);font-size:20px}
+  .day.open{background:transparent;border:2px dashed var(--line)}
+  .day.open .pic{background:var(--surface-2);color:var(--lime-text);font-size:28px;font-weight:300}
+  .day.open b{color:var(--lime-text)}
+  .day.today{border-color:var(--lime-line);box-shadow:0 0 0 2px var(--lime-soft)}
+
+  /* Foto-Platzhalter (später KI-Fotos) */
+  .ph-1{--ph:radial-gradient(circle at 30% 30%,#FFE0A8,#F3A75C 60%,#C96A2B)} .ph-2{--ph:radial-gradient(circle at 30% 30%,#FFD9B0,#E9894C 60%,#9B4D24)}
+  .ph-3{--ph:radial-gradient(circle at 30% 30%,#D7F0FF,#7FB8DB 60%,#3E7398)} .ph-4{--ph:radial-gradient(circle at 30% 30%,#F3EAD6,#C9B48C 60%,#8C7550)}
+  .ph-5{--ph:radial-gradient(circle at 30% 30%,#FFD0C2,#E2694B 60%,#9E3421)} .ph-6{--ph:radial-gradient(circle at 30% 30%,#E7E0FF,#A99BE8 60%,#6656B8)}
+  .ph-7{--ph:radial-gradient(circle at 30% 30%,#E5F5D4,#9ACB6A 60%,#5E8A33)} .ph-8{--ph:radial-gradient(circle at 30% 30%,#FFF0B8,#F2C64B 60%,#B3871A)}
+
+  /* Ideen im Auswahlfenster */
+  .ideas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 16px}
+  .idea{border:0;background:transparent;font:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;animation:rise .45s cubic-bezier(.2,.9,.25,1) backwards}
+  .idea .plate{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:46px;background:var(--ph);box-shadow:0 12px 24px -14px rgba(0,0,0,.45),inset 0 0 0 4px rgba(255,255,255,.6);transition:transform .2s}
+  .idea:active .plate{transform:scale(.94)}
+  .idea b{font-size:14px;font-weight:800;line-height:1.15}
+  .idea small{font-size:11.5px;color:var(--muted);font-weight:700}
+  .c-h2{font-size:13px;font-weight:800;color:var(--muted);margin:4px 2px 10px;text-transform:uppercase;letter-spacing:.05em}
+  .prow-mini{display:flex;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+  .prow-mini .pic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:var(--ph)}
+  .prow-mini b{flex:1;font-weight:700}
+  .prow-mini small{color:var(--muted);font-weight:700;font-size:12.5px}
+
+  /* Dunkelmodus */
+  [data-theme=dark]{--bg:#111410;--surface:#1A1E17;--surface-2:#22271F;--ink:#F1F4EC;--muted:#AEB7A3;--line:#2E3529;--lime-soft:color-mix(in srgb,var(--lime) 15%,#1A1E17);--lime-text:var(--lime);color-scheme:dark}
+  [data-theme=dark] .tabbar{background:rgba(26,30,23,.92)}
+  [data-theme=dark] .day{background:color-mix(in srgb,var(--tint) 12%,var(--surface));border-color:color-mix(in srgb,var(--tint) 25%,var(--line))}
+  [data-theme=dark] .hero-head::after{opacity:.18}
+  [data-theme=dark] .hero-head::before{opacity:.25}
+  [data-theme=dark] .fa-toast{background:#2E3529;color:#F1F4EC}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="mock-nav"><span>Vorschau · Farbflächen = Platzhalter für KI-Fotos</span><button id="mode">🌙 Dunkel</button></div>
+<div class="app">
+  <main id="main"></main>
+  <nav class="tabbar"><button class="tab on"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Woche</button><button class="tab"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 7.5c0-1.5 1-2 1-3.5M12 7.5c0-1.5 1-2 1-3.5M16 7.5c0-1.5 1-2 1-3.5"/></svg>Gerichte</button><button class="tab"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Einkauf<span class="badge">23</span></button></nav>
+</div>
+<div id="sheet"><div class="backdrop" data-a="close"></div><div class="sheet" role="dialog"><div class="grab"></div><div class="sheet-head" id="sh-head"></div><div class="sheet-body" id="sh-body"></div></div></div>
+<div class="fa-toast" id="toast"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const D = { haehnchen: ['Ofen-Hähnchen', '🍗', 1, '#F6D58E', 'Reis, Ofengemüse'], burger: ['Cheeseburger', '🍔', 2, '#F5C48B', 'Pommes'], fisch: ['Lachs mit Kartoffeln', '🐟', 3, '#BFE3F0', 'Kartoffeln, Dill'],
+  reste: ['Resteessen', '🍲', 4, '#E3DCCF', 'Kein Einkauf nötig'], lasagne: ['Lasagne', '🫕', 5, '#F4B8A0', 'Gemischter Salat'], pizza: ['Pizza bestellen', '🛵', 6, '#D9D0F5', 'Heute kocht niemand'],
+  curry: ['Gemüsecurry', '🍛', 8, '#F3D27C', 'Reis'], salat: ['Bunter Salat', '🥗', 7, '#CFE8C0', 'Baguette'], ribs: ['Spare Ribs', '🍖', 2, '#F4B8A0', 'Pommes, Krautsalat'], tacos: ['Tacos', '🌮', 8, '#F6D58E', 'Guacamole'] };
+const DAYS = [['Mo', 'Montag', 30], ['Di', 'Dienstag', 1], ['Mi', 'Mittwoch', 2], ['Do', 'Donnerstag', 3], ['Fr', 'Freitag', 4], ['Sa', 'Samstag', 5], ['So', 'Sonntag', 6]];
+let plan = ['haehnchen', 'burger', null, 'reste', 'lasagne', null, 'pizza'];
+const hour = new Date().getHours(), hello = hour < 11 ? 'Guten Morgen' : hour < 17 ? 'Hallo' : 'Guten Abend';
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2600); }
+function render() {
+  const t = plan[0] ? D[plan[0]] : null, free = plan.filter(x => !x).length;
+  $('#main').innerHTML = `
+    <div class="hero-head">
+      <button class="ibtn gear" aria-label="Einstellungen">⚙︎</button>
+      <p class="greet">${hello}, Familie 👋</p>
+      <h1 class="greet-big">${free ? `Noch <em>${free} Abende</em><br>offen diese Woche` : 'Die Woche <em>steht</em>!'}</h1>
+      <div class="strip">${DAYS.map(([wd], i) => { const d = plan[i] && D[plan[i]]; return `<div class="d ${i === 0 ? 'today' : ''} ${d ? '' : 'open'}"><span class="dot ${d ? 'ph-' + d[2] : ''}">${d ? d[1] : '+'}</span>${wd}</div>`; }).join('')}</div>
+    </div>
+    ${t ? `<div class="tonight ph-${t[2]}" data-a="pick" data-i="0"><div class="img"><span class="emo">${t[1]}</span></div><div class="shade"></div><span class="ai-tag">✨ KI-Foto</span>
+      <div class="txt"><span class="lbl">Heute Abend</span><h2>${t[0]}</h2><p>mit ${t[4]} · 4 Personen</p></div></div>` : ''}
+    <div class="sec-t"><b>Diese Woche</b><a>Mo 30.11. – So 6.12. ›</a></div>
+    <div class="days">${plan.map((id, i) => {
+      if (i === 0 && id) return '';
+      const [wd, long, n] = DAYS[i], d = id && D[id];
+      if (!d) return `<div class="day open" style="animation-delay:${i * 60}ms" data-a="pick" data-i="${i}"><span class="pic">+</span><span class="t"><span class="when">${long} · ${n}.</span><b>Was gibt's?</b></span><span class="chev">›</span></div>`;
+      return `<div class="day ph-${d[2]}" style="--tint:${d[3]};animation-delay:${i * 60}ms" data-a="pick" data-i="${i}"><span class="pic">${d[1]}</span><span class="t"><span class="when">${long} · ${n}.</span><b>${d[0]}</b><small>${d[4]}</small></span><span class="chev">›</span></div>`;
+    }).join('')}</div>
+    <div style="height:120px"></div>`;
+}
+function openPick(i) {
+  const used = new Set(plan.filter(Boolean)), pool = Object.keys(D).filter(k => !used.has(k) && !['reste', 'pizza'].includes(k));
+  const ideas = [[pool[0], 'lange nicht'], [pool[1], '♥ Favorit'], [pool[2], 'passt gut']].filter(x => x[0]);
+  $('#sh-head').innerHTML = `<div style="flex:1"><p class="eyebrow">${DAYS[i][1]}, ${DAYS[i][2]}.</p><h3>Was gibt's?</h3></div><button class="ibtn" data-a="close" aria-label="Schließen">✕</button>`;
+  $('#sh-body').innerHTML = `<p class="c-h2">Ideen für ${DAYS[i][1]}</p>
+    <div class="ideas">${ideas.map(([k, why], j) => { const d = D[k]; return `<button class="idea" style="animation-delay:${j * 80}ms" data-a="choose" data-i="${i}" data-k="${k}"><span class="plate ph-${d[2]}">${d[1]}</span><b>${d[0]}</b><small>${why}</small></button>`; }).join('')}</div>
+    <p class="c-h2">Alle Gerichte</p>
+    ${Object.keys(D).filter(k => !used.has(k)).map(k => { const d = D[k]; return `<div class="prow-mini" data-a="choose" data-i="${i}" data-k="${k}"><span class="pic ph-${d[2]}">${d[1]}</span><b>${d[0]}</b><small>vor 3 Wochen</small></div>`; }).join('')}`;
+  $('#sheet').classList.add('open');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'pick') openPick(+b.dataset.i);
+  if (a === 'close') $('#sheet').classList.remove('open');
+  if (a === 'choose') { plan[+b.dataset.i] = b.dataset.k; $('#sheet').classList.remove('open'); render(); toast(`${DAYS[+b.dataset.i][1]}: ${D[b.dataset.k][0]}`); }
+});
+$('#mode').onclick = () => { const r = document.documentElement, dark = r.dataset.theme !== 'dark'; r.dataset.theme = dark ? 'dark' : 'light'; $('#mode').textContent = dark ? '☀️ Hell' : '🌙 Dunkel'; };
+render();
+</script>
+</body>
+</html>
