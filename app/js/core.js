@@ -6,21 +6,30 @@
 (function (G) {
   'use strict';
 
-  const VERSION = 4;
+  const VERSION = 6;
 
   /* ---------- Kategorien (Reihenfolge ≈ Weg durch den Supermarkt) ---------- */
+  /* Abteilungen in grober Laufreihenfolge durch den Supermarkt (Lidl/Aldi/REWE ähnlich) */
   const CATS = [
     { id: 'obst', name: 'Obst & Gemüse', emoji: '🥦' },
-    { id: 'back', name: 'Backwaren', emoji: '🥖' },
+    { id: 'back', name: 'Brot & Backwaren', emoji: '🥖' },
     { id: 'fleisch', name: 'Fleisch & Fisch', emoji: '🥩' },
-    { id: 'kuehl', name: 'Kühlregal', emoji: '🧊' },
-    { id: 'molkerei', name: 'Molkereiprodukte', emoji: '🧀' },
-    { id: 'trocken', name: 'Nudeln, Reis & Co.', emoji: '🍝' },
-    { id: 'konserven', name: 'Konserven & Saucen', emoji: '🥫' },
+    { id: 'kuehl', name: 'Wurst & Kühlregal', emoji: '🥓' },
+    { id: 'molkerei', name: 'Milch, Käse & Eier', emoji: '🧀' },
+    { id: 'fruehstueck', name: 'Frühstück', emoji: '🥣' },
+    { id: 'trocken', name: 'Nudeln, Reis & Backen', emoji: '🍝' },
+    { id: 'konserven', name: 'Konserven & Fertiges', emoji: '🥫' },
+    { id: 'gewuerze', name: 'Gewürze, Öl & Saucen', emoji: '🧂' },
+    { id: 'suess', name: 'Süßes & Snacks', emoji: '🍫' },
     { id: 'tk', name: 'Tiefkühl', emoji: '❄️' },
     { id: 'getraenke', name: 'Getränke', emoji: '🧃' },
+    { id: 'drogerie', name: 'Drogerie & Baby', emoji: '🧴' },
+    { id: 'haushalt', name: 'Haushalt', emoji: '🧽' },
+    { id: 'tier', name: 'Tierbedarf', emoji: '🐾' },
     { id: 'sonst', name: 'Sonstiges', emoji: '🛒' },
   ];
+  /* Unbekannte Kategorie (z. B. von einer neueren App-Version) → Sonstiges statt Absturz */
+  const catOf = id => CATS.find(c => c.id === id) || CATS[CATS.length - 1];
   const UNITS = ['g', 'kg', 'ml', 'l', 'Stk', 'Pck', 'Dose', 'Glas', 'Bund', 'Becher', 'Flasche', 'EL', 'TL'];
   const UNIT_BASE = { g: ['g', 1], kg: ['g', 1000], ml: ['ml', 1], l: ['ml', 1000] };
 
@@ -188,14 +197,32 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       { id: uid(), name: 'Mineralwasser', cat: 'getraenke' },
       { id: uid(), name: 'Spülmaschinentabs', cat: 'sonst' },
     ];
-    return s;
+    return recat(s);
   }
 
   /* ---------- Migrationen: alten Datenstand schrittweise auf VERSION bringen ----------
      Bei jeder Änderung am Datenformat: VERSION erhöhen und hier einen Schritt ergänzen,
      z. B. MIGRATIONS[5] = s => { s.neuesFeld = s.neuesFeld || []; };
      Niemals Daten verwerfen. */
-  const MIGRATIONS = {};
+  const MIGRATIONS = {
+    5: s => { s.list = s.list || {}; s.list.catLearn = s.list.catLearn || {}; },  // gelernte Kategorien
+    6: s => recat(s),  // neue Abteilungen (Frühstück, Gewürze, Süßes, Drogerie, Haushalt, Tier)
+  };
+  /* Einmalig neu einsortieren: nur in die neuen Abteilungen bzw. raus aus „Sonstiges“.
+     Was der Haushalt selbst festgelegt hat (catLearn), bleibt unangetastet. */
+  const NEW_CATS = ['fruehstueck', 'gewuerze', 'suess', 'drogerie', 'haushalt', 'tier'];
+  function recat(s) {
+    const learn = (s.list && s.list.catLearn) || {};
+    const fix = o => {
+      if (!o || !o.name || learn[norm(o.name)]) return;
+      const k = kwCat(o.name);
+      if (!CATS.some(c => c.id === o.cat)) o.cat = k;
+      else if (k !== o.cat && (NEW_CATS.includes(k) || (o.cat === 'sonst' && k !== 'sonst'))) o.cat = k;
+    };
+    Object.values(s.ings || {}).forEach(fix);
+    ((s.list && s.list.manual) || []).forEach(fix);
+    return s;
+  }
   function migrate(s) {
     let v = Number(s.v) || 0;
     if (v > VERSION) return s;  // Daten von einer neueren App-Version: unverändert lassen
@@ -204,7 +231,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     // Fehlende Grundstruktur ergänzen (schützt vor Abstürzen bei unvollständigen Daten)
     s.ings = s.ings || {}; s.dishes = s.dishes || {}; s.plan = s.plan || []; s.history = s.history || [];
     s.range = s.range || { start: today(), days: 7 }; s.prefs = s.prefs || {};
-    s.list = Object.assign({ checked: {}, have: {}, manual: [] }, s.list || {});
+    s.list = Object.assign({ checked: {}, have: {}, manual: [], catLearn: {} }, s.list || {});
     return s;
   }
 
@@ -229,33 +256,134 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   }
 
   /* ---------- Kategorisierung ---------- */
-  const KW = {
-    obst: ['apfel', 'äpfel', 'banane', 'birne', 'tomate', 'gurke', 'salat', 'zwiebel', 'knoblauch', 'paprika', 'zucchini', 'möhre', 'karotte', 'kartoffel', 'pilz', 'champignon', 'zitrone', 'limette', 'avocado', 'kräuter', 'petersilie', 'schnittlauch', 'basilikum', 'beere', 'traube', 'orange', 'mandarine', 'lauch', 'porree', 'spinat', 'brokkoli', 'blumenkohl', 'radieschen', 'ingwer', 'obst', 'gemüse', 'mango', 'kiwi', 'kürbis', 'aubergine', 'rucola', 'süßkartoffel', 'koriander', 'minze', 'rosmarin', 'thymian', 'dill', 'salbei'],
-    fleisch: ['hack', 'hähnchen', 'huhn', 'pute', 'rind', 'schwein', 'schnitzel', 'bratwurst', 'würstchen', 'lachs', 'fisch', 'steak', 'gulasch', 'garnelen', 'filet', 'frikadelle'],
-    kuehl: ['bacon', 'speck', 'schinken', 'salami', 'aufschnitt', 'tofu', 'pizzateig', 'blätterteig', 'gnocchi', 'hummus', 'tortellini', 'flammkuchenteig'],
-    molkerei: ['milch', 'käse', 'joghurt', 'quark', 'sahne', 'butter', 'schmand', 'frischkäse', 'mozzarella', 'parmesan', 'cheddar', 'gouda', 'feta', 'eier', 'crème fraîche', 'creme fraiche', 'skyr'],
-    back: ['brot', 'brötchen', 'toast', 'baguette', 'wrap', 'tortilla', 'croissant', 'brezel', 'ciabatta', 'fladenbrot'],
-    tk: ['tk ', 'tiefkühl', 'pommes', 'eis', 'kroketten', 'fischstäbchen', 'erbsen', 'spinat tk', 'rahmspinat'],
-    konserven: ['dose', 'passiert', 'tomatenmark', 'mais', 'bohnen', 'kokosmilch', 'ketchup', 'senf', 'mayo', 'soße', 'sauce', 'pesto', 'gewürzgurke', 'brühe', 'currypaste', 'dressing', 'öl', 'essig', 'kichererbsen', 'thunfisch'],
-    trocken: ['nudel', 'spaghetti', 'penne', 'reis', 'mehl', 'zucker', 'haferflocken', 'müsli', 'linsen', 'couscous', 'lasagne', 'paniermehl', 'gewürz', 'salz', 'pfeffer', 'bulgur', 'backpulver', 'hefe', 'paprikapulver', 'currypulver', 'chilipulver', 'gewürzmischung', 'brühe'],
-    getraenke: ['wasser', 'saft', 'apfelsaft', 'orangensaft', 'traubensaft', 'multivitaminsaft', 'apfelschorle', 'cola', 'bier', 'wein', 'limo', 'sprudel', 'tee', 'kaffee', 'schorle', 'sirup'],
-    sonst: ['spülmittel', 'tabs', 'küchenrolle', 'klopapier', 'toilettenpapier', 'müllbeutel', 'waschmittel', 'zahnpasta', 'alufolie', 'backpapier', 'windeln', 'schokolade', 'chips', 'kekse', 'gummibärchen', 'taschentücher', 'batterien'],
+  /* Wörterbuch: typische deutsche Einkaufsbegriffe je Abteilung (klein geschrieben, Mehrzahl wird automatisch erkannt).
+     Ergänzen: einfach Wörter an die passende Zeile hängen. */
+  const KW_SRC = {
+    obst: `apfel,äpfel,banane,birne,tomate,cocktailtomate,rispentomate,cherrytomate,strauchtomate,gurke,salatgurke,minigurke,salat,kopfsalat,eisbergsalat,eisberg,feldsalat,rucola,romana,
+      lollo,endivie,chicorée,radicchio,babyspinat,zwiebel,rote zwiebel,gemüsezwiebel,frühlingszwiebel,lauchzwiebel,schalotte,knoblauch,paprika,spitzpaprika,zucchini,möhre,möhren,karotte,
+      bundmöhre,kartoffel,frühkartoffel,süßkartoffel,drilling,pilz,champignon,steinpilz,pfifferling,kräuterseitling,shiitake,zitrone,limette,avocado,kräuter,petersilie,schnittlauch,basilikum,
+      dill,koriander,minze,rosmarin,thymian,salbei,ingwer,chili,peperoni,jalapeño,lauch,porree,sellerie,staudensellerie,knollensellerie,brokkoli,broccoli,blumenkohl,kohl,weißkohl,rotkohl,
+      wirsing,spitzkohl,grünkohl,rosenkohl,pak choi,chinakohl,spinat,mangold,radieschen,rettich,kohlrabi,aubergine,kürbis,hokkaido,butternut,spargel,fenchel,maiskolben,rote bete,
+      bohnen grün,grüne bohnen,buschbohnen,zuckerschote,erbsenschote,okra,artischocke,pastinake,petersilienwurzel,schwarzwurzel,topinambur,rhabarber,erdbeere,himbeere,heidelbeere,
+      blaubeere,brombeere,johannisbeere,stachelbeere,beere,traube,weintraube,kiwi,mango,ananas,melone,wassermelone,honigmelone,orange,blutorange,mandarine,clementine,grapefruit,pomelo,
+      pfirsich,nektarine,pflaume,zwetschge,kirsche,aprikose,granatapfel,feige,dattel frisch,papaya,maracuja,passionsfrucht,litschi,physalis,kaki,quitte,kokosnuss,obst,gemüse,kresse,
+      sprossen,keimlinge,suppengrün,salatmischung,salatherz,obstsalat,smoothie-mix`,
+    back: `brot,brötchen,semmel,schrippe,weckle,toast,toastbrot,vollkorntoast,sandwichtoast,baguette,ciabatta,fladenbrot,pide,naan,pita,wrap,tortilla,tortillas,croissant,brezel,laugenbrezel,
+      laugenstange,laugenbrötchen,vollkornbrot,roggenbrot,mischbrot,dinkelbrot,sauerteigbrot,bauernbrot,körnerbrot,pumpernickel,knäckebrot,zwieback,kuchen,blechkuchen,muffin,donut,
+      berliner,krapfen,hörnchen,stuten,hefezopf,rosinenbrötchen,burgerbrötchen,hotdog-brötchen,buns,aufbackbrötchen,aufbackbaguette,brioche,bagel,panini,focaccia,tortenboden,
+      biskuitboden,mürbeteigboden,waffelbrot,pumpkin brot,backwaren,brötchentüte`,
+    fleisch: `hack,hackfleisch,rinderhack,gemischtes hack,schweinehack,hähnchen,hühnchen,huhn,hähnchenbrust,hähnchenschenkel,hähnchenkeule,chicken wings,hähnchenflügel,pute,putenbrust,
+      putenschnitzel,putengeschnetzeltes,rind,rindfleisch,rinderfilet,rinderbraten,rinderrouladen,roulade,suppenfleisch,beinscheibe,schwein,schweinefleisch,schweinefilet,schweinenacken,
+      schweinebauch,schweinebraten,schnitzel,kotelett,nackensteak,steak,rumpsteak,hüftsteak,entrecote,filet,braten,gulasch,geschnetzeltes,gyros,spare ribs,rippchen,ribs,haxe,eisbein,
+      kassler,kasseler,leber,ente,entenbrust,gans,lamm,lammkeule,lammkotelett,kalb,kalbfleisch,wild,reh,hirsch,bratwurst,grillwurst,rostbratwurst,cevapcici,frikadelle,bulette,mett,
+      fisch,lachs,lachsfilet,forelle,kabeljau,seelachs,alaska-seelachs,scholle,dorade,wolfsbarsch,zander,pangasius,thunfischsteak,garnele,garnelen,scampi,shrimps,muscheln,miesmuscheln,
+      tintenfisch,calamari,fleisch,grillfleisch,marinade fleisch`,
+    kuehl: `bacon,speck,frühstücksspeck,schinkenwürfel,speckwürfel,schinken,kochschinken,katenschinken,serrano,parmaschinken,salami,aufschnitt,wurst,wurstaufschnitt,fleischwurst,lyoner,
+      mortadella,leberwurst,teewurst,mettwurst,cabanossi,chorizo,leberkäse,wiener,würstchen,wienerle,frankfurter,weißwurst,geflügelwurst,putenaufschnitt,sülze,räucherlachs,matjes,
+      hering,bismarckhering,fischsalat,tofu,räuchertofu,tempeh,seitan,vegane wurst,veggie,pizzateig,blätterteig,flammkuchenteig,quicheteig,strudelteig,hefeteig,teig,croissantteig,
+      gnocchi,schupfnudeln,maultaschen,spätzle,frische nudeln,tortellini,ravioli,hummus,tzatziki,kräuterquark,aufstrich,brotaufstrich,feinkostsalat,kartoffelsalat,nudelsalat,
+      krautsalat,coleslaw,eiersalat,fleischsalat,pesto frisch,guacamole,salsa frisch,antipasti,oliven frisch,feinkost,quiche,fertigsalat,sushi,sandwich fertig`,
+    molkerei: `milch,vollmilch,frischmilch,h-milch,fettarme milch,laktosefrei,buttermilch,kefir,ayran,joghurt,jogurt,naturjoghurt,griechischer joghurt,fruchtjoghurt,trinkjoghurt,skyr,quark,
+      magerquark,speisequark,sahne,schlagsahne,kochsahne,sprühsahne,saure sahne,sauerrahm,schmand,crème fraîche,creme fraiche,butter,süßrahmbutter,kräuterbutter,margarine,
+      frischkäse,käse,reibekäse,streukäse,gouda,emmentaler,edamer,tilsiter,bergkäse,butterkäse,cheddar,mozzarella,burrata,parmesan,grana padano,pecorino,feta,hirtenkäse,schafskäse,
+      halloumi,grillkäse,camembert,brie,gorgonzola,ziegenkäse,mascarpone,ricotta,hüttenkäse,körniger frischkäse,scheibenkäse,käsescheiben,raclettekäse,eier,ei,freilandeier,bio-eier,
+      pudding,grießpudding,milchreis,dessert,hafermilch,haferdrink,sojamilch,sojadrink,mandelmilch,mandeldrink,reisdrink,kokosdrink,drink,milchdrink,kakaodrink,eiskaffee,
+      milchschnitte,quarkspeise,joghurtdrink`,
+    fruehstueck: `müsli,knuspermüsli,cornflakes,haferflocken,porridge,granola,cerealien,schoko-müsli,frühstücksflocken,marmelade,konfitüre,gelee,fruchtaufstrich,honig,nutella,nussnougatcreme,
+      schokocreme,erdnussbutter,mandelmus,cashewmus,ahornsirup,agavendicksaft,rübenkraut,kaffee,kaffeebohnen,kaffeepulver,espresso,espressobohnen,instantkaffee,löslicher kaffee,
+      kaffeepads,pads,kaffeekapseln,kapseln,cappuccino,tee,schwarztee,grüntee,früchtetee,kräutertee,pfefferminztee,kamillentee,rooibos,chai,teebeutel,kakao,kakaopulver,trinkschokolade,
+      kaba,nesquik,zwieback frühstück,toastaufstrich,brotbelag süß,frühstück`,
+    trocken: `nudel,nudeln,pasta,spaghetti,spaghettini,linguine,penne,fusilli,farfalle,rigatoni,tagliatelle,bandnudeln,makkaroni,maccheroni,hörnchennudeln,spirelli,lasagne,lasagneplatten,
+      cannelloni,suppennudeln,eiernudeln,vollkornnudeln,reisnudeln,glasnudeln,mie nudeln,mie,udon,soba,reis,basmati,basmatireis,jasminreis,langkornreis,risottoreis,milchreis trocken,
+      wildreis,vollkornreis,couscous,bulgur,quinoa,hirse,polenta,grieß,hartweizengrieß,linsen,rote linsen,berglinsen,kichererbsen trocken,mehl,weizenmehl,dinkelmehl,vollkornmehl,
+      speisestärke,stärke,maisstärke,zucker,rohrzucker,puderzucker,vanillezucker,brauner zucker,gelierzucker,backpulver,natron,hefe,trockenhefe,vanille,vanilleschote,backaroma,
+      schokotropfen,kuvertüre,zartbitter kuvertüre,streusel,zuckerstreusel,mandeln,gemahlene mandeln,mandelblättchen,haselnüsse,walnüsse,cashew,cashewkerne,pinienkerne,sonnenblumenkerne,
+      kürbiskerne,leinsamen,chiasamen,sesam,kerne,nüsse,nuss,rosinen,cranberries,datteln,getrocknete aprikosen,trockenobst,trockenfrüchte,kokosraspel,paniermehl,semmelbrösel,
+      panko,kartoffelpüree pulver,kartoffelpüree,püreepulver,knödel pulver,kloßmehl,instant,tortilla chips backen,backmischung,puddingpulver,götterspeise,tortenguss,gelatine,agar`,
+    konserven: `dose,dosen,konserve,passierte tomaten,passiert,passierte,stückige tomaten,gehackte tomaten,pizzatomaten,geschälte tomaten,tomaten dose,tomatenmark,mais,mais dose,bohnen,
+      kidneybohnen,weiße bohnen,baked beans,kichererbsen,linsen dose,erbsen dose,erbsen und möhren,champignons dose,sauerkraut,rotkohl glas,gewürzgurke,cornichons,silberzwiebeln,
+      rote bete glas,oliven,kapern,peperoni glas,jalapeños glas,artischockenherzen,getrocknete tomaten,thunfisch,thunfisch dose,sardinen,makrele dose,hering dose,kokosmilch,
+      kokoscreme,apfelmus,mus,pfirsiche dose,ananas dose,mandarinen dose,obstkonserve,fertigsuppe,suppe,tütensuppe,eintopf dose,ravioli dose,fertiggericht,instantnudeln,
+      5-minuten-terrine,fix,würzmischung fix,fix für,gemüsebrühe glas,ajvar,antipasti glas,babynahrung glas,glas`,
+    gewuerze: `salz,meersalz,jodsalz,kräutersalz,pfeffer,pfefferkörner,gewürz,gewürze,paprikapulver,edelsüß,rosenscharf,currypulver,curry,chilipulver,chiliflocken,cayenne,kreuzkümmel,
+      kümmel,zimt,muskat,muskatnuss,oregano,majoran,lorbeer,lorbeerblätter,nelken,piment,kurkuma,ingwerpulver,knoblauchpulver,zwiebelpulver,italienische kräuter,kräuter der provence,
+      tk-kräuter getrocknet,gyrosgewürz,grillgewürz,hähnchengewürz,steakgewürz,brühe,gemüsebrühe,hühnerbrühe,rinderbrühe,brühwürfel,fond,bratenfond,öl,olivenöl,rapsöl,sonnenblumenöl,
+      sesamöl,kokosöl,bratöl,essig,balsamico,apfelessig,weißweinessig,kräuteressig,ketchup,curryketchup,senf,mittelscharfer senf,dijonsenf,süßer senf,mayo,mayonnaise,remoulade,
+      sauce,soße,sojasauce,sojasoße,teriyaki,worcestersauce,tabasco,sriracha,sambal,sambal oelek,chilisauce,süß-sauer,bbq,bbq-sauce,grillsauce,cocktailsauce,knoblauchsauce,
+      hollandaise,bratensoße,soßenbinder,pesto,pesto genovese,pesto rosso,currypaste,tomatensauce,pastasauce,dressing,salatdressing,salatkrönung,maggi,würze,flüssigwürze,
+      tahin,harissa,senfsauce,meerrettich,wasabi`,
+    suess: `schokolade,schoki,zartbitterschokolade,vollmilchschokolade,tafel schokolade,pralinen,schokoriegel,riegel,müsliriegel,kinderriegel,kinder schokolade,snickers,mars,twix,bounty,
+      kitkat,milka,ritter sport,lindt,merci,toffifee,raffaello,überraschungsei,kekse,butterkekse,cookies,keks,prinzenrolle,leibniz,oreo,waffeln,waffelröllchen,löffelbiskuit,
+      gummibärchen,haribo,fruchtgummi,weingummi,lakritz,bonbons,kaugummi,lutscher,marshmallows,chips,kartoffelchips,paprikachips,tortilla chips,nachos,erdnussflips,flips,
+      salzstangen,brezeln snack,cracker,salzcracker,popcorn,nüsse snack,erdnüsse,studentenfutter,nussmischung,süßigkeiten,süßes,snacks,knabberzeug,dominosteine,lebkuchen,
+      spekulatius,stollen,schokoweihnachtsmann,osterhase,mon cheri,eis am stiel`,
+    tk: `tk,tiefkühl,tiefgekühlt,gefroren,pommes,pommes frites,wedges,kroketten,rösti,röstinchen,kartoffeltaschen,fischstäbchen,backfisch,schlemmerfilet,tk-lachs,erbsen,tk-erbsen,
+      tk-spinat,rahmspinat,blattspinat,tk-gemüse,gemüsemischung,buttergemüse,kaisergemüse,brokkoli tk,beerenmischung,tk-beeren,tk-himbeeren,tiefkühlpizza,pizza,steinofenpizza,
+      flammkuchen tk,baguettes tk,lasagne tk,tk-kräuter,eis,eiscreme,speiseeis,vanilleeis,schokoeis,eiswürfel,magnum,cornetto,tk-hähnchen,chicken nuggets,nuggets,cordon bleu tk,
+      frühlingsrollen,gyoza,dumplings,tk-garnelen,blätterteig tk,kräuterbaguette`,
+    getraenke: `wasser,mineralwasser,sprudel,stilles wasser,medium,saft,apfelsaft,orangensaft,o-saft,traubensaft,multivitaminsaft,kirschsaft,ananassaft,tomatensaft,direktsaft,nektar,
+      schorle,apfelschorle,saftschorle,cola,cola zero,coca-cola,pepsi,fanta,sprite,mezzo mix,spezi,limo,limonade,eistee,ice tea,bionade,energy,energydrink,red bull,club mate,mate,
+      tonic,tonic water,ginger ale,bitter lemon,sirup,getränkesirup,bier,pils,weizen,weißbier,radler,alkoholfrei,malzbier,wein,rotwein,weißwein,rosé,sekt,prosecco,secco,
+      champagner,aperol,likör,schnaps,wodka,gin,rum,whisky,korn,glühwein,cider,getränk,getränke,kasten,leergut`,
+    drogerie: `zahnpasta,zahncreme,zahnbürste,zahnseide,mundspülung,shampoo,spülung,haarspülung,haarkur,duschgel,duschbad,seife,flüssigseife,handseife,deo,deodorant,deospray,creme,
+      handcreme,bodylotion,lotion,gesichtscreme,sonnencreme,sonnenspray,after sun,lippenpflege,labello,nivea,rasierer,rasierklingen,rasierschaum,rasiergel,wattepads,wattestäbchen,
+      tampons,binden,slipeinlagen,damenhygiene,inkontinenz,windeln,pampers,feuchttücher,babytücher,babyöl,babypuder,wundcreme,schnuller,babynahrung,babybrei,milchnahrung,
+      pflaster,verband,kopfschmerztabletten,tabletten,vitamine,nahrungsergänzung,taschentücher,tempo,papiertaschentücher,kosmetiktücher,toilettenpapier,klopapier,feuchtes toilettenpapier,
+      haargel,haarspray,haarfarbe,nagellack,make-up,schminke,abschminktücher,kontaktlinsenmittel,ohrstöpsel,kondome,drogerie,hygiene`,
+    haushalt: `spülmittel,spüli,handspülmittel,spülmaschinentabs,tabs,geschirrspültabs,klarspüler,regeneriersalz,spülmaschinensalz,waschmittel,colorwaschmittel,vollwaschmittel,flüssigwaschmittel,
+      weichspüler,persil,ariel,lenor,fleckentferner,gallseife,putzmittel,allzweckreiniger,reiniger,badreiniger,wc-reiniger,glasreiniger,entkalker,essigreiniger,scheuermilch,
+      backofenreiniger,schwamm,schwämme,spülschwamm,putzlappen,mikrofasertuch,spültuch,küchenrolle,küchenpapier,haushaltsrolle,servietten,alufolie,frischhaltefolie,backpapier,
+      gefrierbeutel,zipbeutel,müllbeutel,müllsäcke,biobeutel,brotdose,butterbrotpapier,kerzen,teelichter,streichhölzer,feuerzeug,batterien,akku,glühbirne,leuchtmittel,
+      grillkohle,anzünder,blumenerde,tüten,tragetasche,einkaufstasche,staubsaugerbeutel,handschuhe,gummihandschuhe,haushalt`,
+    tier: `katzenfutter,trockenfutter,nassfutter,katzenstreu,streu,hundefutter,leckerli,leckerlis,kauknochen,hundekotbeutel,vogelfutter,meisenknödel,fischfutter,kaninchenfutter,heu,
+      tierfutter,futter,whiskas,felix,sheba,tierbedarf`,
   };
+  const KW = Object.fromEntries(Object.entries(KW_SRC).map(([c, v]) => [c, v.split(',').map(w => w.trim()).filter(Boolean)]));
+  const norm = x => String(x == null ? '' : x).trim().toLowerCase();
+  const KW_LIST = Object.entries(KW).flatMap(([cat, ws]) => ws.map(w => [w.trim(), cat]));
+  const SUFFIX = ['', 'n', 'en', 's', 'e', 'er', 'es'];
+  /* Grundeinordnung ohne Vorwissen. Im Deutschen bestimmt das Wortende, was es ist:
+     Hafer|milch, Tomaten|soße, Preisel|beeren. Darum zählen Treffer am Wortende am meisten. */
+  function kwCat(name) {
+    const n = norm(name);
+    if (/^(tk|tiefkühl)[\s-]/.test(n)) return 'tk';
+    const words = n.split(/[^a-zäöüßàâçéèêëîïôûù]+/).filter(Boolean);
+    let best = null, score = 0;
+    const take = (sc, cat) => { if (sc > score) { score = sc; best = cat; } };
+    for (const [k, cat] of KW_LIST) {
+      if (k.includes(' ')) { if (n.includes(k)) take(300 + k.length, cat); continue; }
+      words.forEach((w, wi) => {
+        const last = wi === words.length - 1 ? 20 : 0;
+        if (SUFFIX.some(x => w === k + x)) take(200 + k.length + last, cat);
+        else if ((k.length >= 3 || k === 'öl') && SUFFIX.some(x => w.endsWith(k + x))) take(150 + k.length + last, cat);
+        else if (k.length >= 4 && w.startsWith(k)) take(60 + k.length + last, cat);
+        else if (k.length >= 5 && w.includes(k)) take(40 + k.length, cat);
+      });
+    }
+    return best || 'sonst';
+  }
+  /* Vom Haushalt gelernte Kategorien (z. B. „Hafermilch“ → Molkerei), werden mit synchronisiert */
+  const learnedCat = (s, name) => (s && s.list && s.list.catLearn && s.list.catLearn[norm(name)]) || null;
+  function setCategory(s, name, cat) {
+    if (!CATS.some(c => c.id === cat)) return;
+    s.list.catLearn = s.list.catLearn || {};
+    s.list.catLearn[norm(name)] = cat;
+    s.list.manual.forEach(m => { if (norm(m.name) === norm(name)) m.cat = cat; });
+    const ing = findIng(s, name); if (ing) ing.cat = cat;
+  }
   function findIng(s, name) {
     const n = name.trim().toLowerCase();
     return Object.values(s.ings).find(i => i.name.toLowerCase() === n) || null;
   }
   function categorize(name, s) {
+    const l = learnedCat(s, name); if (l) return l;
     if (s) { const f = findIng(s, name); if (f) return f.cat; }
-    const n = ' ' + name.toLowerCase() + ' ';
-    let best = 'sonst', len = 0;
-    for (const cat in KW) for (const k of KW[cat]) if (n.includes(k) && k.length > len) { best = cat; len = k.length; }
-    return best;
+    return kwCat(name);
   }
   function ensureIngredient(s, name, unit) {
     const f = findIng(s, name);
     if (f) return f.id;
-    const cat = categorize(name);
+    const cat = categorize(name, s);
     const id = 'x' + uid();
     s.ings[id] = { id, name: name.trim().replace(/^./, c => c.toUpperCase()), cat, unit: unit || (['fleisch', 'trocken'].includes(cat) ? 'g' : 'Stk') };
     return id;
@@ -433,7 +561,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     }).join(' + ');
   }
   function groupByCat(items) {
-    return CATS.map(c => ({ cat: c, items: items.filter(i => i.cat === c.id) })).filter(g => g.items.length);
+    return CATS.map(c => ({ cat: c, items: items.filter(i => catOf(i.cat).id === c.id) })).filter(g => g.items.length);
   }
   /* ---------- Freitext-Artikel verstehen: „2 Gurken“, „500 g Hack“, „Milch 2 l“ ---------- */
   const UNIT_WORDS = { g: 'g', gr: 'g', gramm: 'g', kg: 'kg', kilo: 'kg', ml: 'ml', l: 'l', liter: 'l', stk: 'Stk', 'stück': 'Stk', st: 'Stk', x: 'Stk',
@@ -484,11 +612,11 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       return { m, merged: 'plan', into: it.name };
     }
     const cat = findCatalog(s, p.name);
-    const m = { id: uid(), name: p.name, cat: cat ? cat.cat : categorize(p.name), n: p.n, unit: p.unit, qty: fmtQty(p.n, p.unit) };
+    const m = { id: uid(), name: p.name, cat: learnedCat(s, p.name) || (cat ? cat.cat : kwCat(p.name)), n: p.n, unit: p.unit, qty: fmtQty(p.n, p.unit) };
     s.list.manual.push(m);
     return { m, merged: null };
   }
-  const guessCat = (s, text) => { const p = parseItem(text), c = findCatalog(s, p.name); return c ? c.cat : categorize(p.name); };
+  const guessCat = (s, text) => { const p = parseItem(text), c = findCatalog(s, p.name); return learnedCat(s, p.name) || (c ? c.cat : kwCat(p.name)); };
   const STAPLES = ['Milch', 'Brot', 'Eier', 'Butter', 'Kaffee', 'Bananen', 'Joghurt', 'Käse', 'Äpfel', 'Toilettenpapier'];
   function frequentItems(s, n = 8) {
     const onList = new Set(shopping(s).map(i => i.name.toLowerCase()));
@@ -833,8 +961,8 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       if (!q) { sugg.hidden = true; return; }
       const res = searchIngredients(s, q, lines.map(l => l.ing));
       const exact = res.some(r => r.name.toLowerCase() === q.toLowerCase()) || findIng(s, q);
-      opts = res.map(r => ({ id: r.id, label: r.name, meta: CATS.find(c => c.id === r.cat).name }));
-      if (!exact) opts.push({ create: q, label: `„${q}“ neu anlegen`, meta: CATS.find(c => c.id === categorize(q)).name });
+      opts = res.map(r => ({ id: r.id, label: r.name, meta: catOf(r.cat).name }));
+      if (!exact) opts.push({ create: q, label: `„${q}“ neu anlegen`, meta: catOf(categorize(q, s)).name });
       hi = Math.min(hi, opts.length - 1);
       sugg.innerHTML = opts.map((o, i) => `<button type="button" class="ie-s ${i === hi ? 'is-hi' : ''}" data-k="${i}"><span>${esc(o.label)}</span><small>${esc(o.meta)}</small></button>`).join('');
       sugg.hidden = false;
@@ -1076,12 +1204,12 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   const st = document.createElement('style'); st.textContent = PRINT_CSS; document.head.appendChild(st);
 
   G.FA = {
-    VERSION, CATS, UNITS, EMOJIS, clone, uid, esc, iso, parse, today, addDays, diffDays, wd, wdLong, dm, dLong, rel, dayName, fmtSince, fmtNum,
+    VERSION, CATS, catOf, UNITS, EMOJIS, clone, uid, esc, iso, parse, today, addDays, diffDays, wd, wdLong, dm, dLong, rel, dayName, fmtSince, fmtNum,
     seed, store, migrate, printHtml, categorize, ensureIngredient, searchIngredients, popularIngredients, findIng,
     mains, sides, saveDish, deleteDish,
     rangeDays, entryOn, flexEntries, pastOpen, setDay, moveEntry, removeEntry, markEaten, unmarkEaten, nextFreeDay, freeDays, entryParts, optLabels, joinAnd,
     lastEaten, daysSince, timesEaten, suggestions,
-    shopping, groupByCat, addManual, parseItem, guessCat, plannedDays, toggleCheck, toggleHave, removeManual, clearChecked, print,
+    shopping, groupByCat, addManual, parseItem, guessCat, setCategory, learnedCat, plannedDays, toggleCheck, toggleHave, removeManual, clearChecked, print,
     aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, shareText, mountIngEditor, mountDishForm, toast, dishArt, theme,
   };
 })(window);

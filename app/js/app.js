@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '1.8';
+const APP_VERSION = '1.9';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 const TH = {
   get palette() { return (S.state.prefs.app || {}).palette || 'a'; },
@@ -184,7 +184,7 @@ function itemRow(i, P) {
     <button class="cbox" data-a="chk" data-k="${esc(i.key)}" aria-label="Abhaken">${ic('check')}</button>
     <div class="txt" data-a="chk" data-k="${esc(i.key)}"><span class="nm">${esc(i.name)}</span>${P.qty && i.qty ? `<span class="qt">${esc(i.qty)}</span>` : ''}
       ${P.src ? `<span class="src">${esc(src)}</span>` : ''}</div>
-    ${i.manual ? `<button class="have-btn" data-a="mdel" data-id="${i.id}">Entfernen</button>` : `<button class="have-btn" data-a="have" data-ing="${i.ing}">Haben wir</button>`}
+    ${i.manual ? `<button class="have-btn" data-a="itemEdit" data-id="${i.id}">Ändern</button>` : `<button class="have-btn" data-a="have" data-ing="${i.ing}">Haben wir</button>`}
   </div>`;
 }
 const listGroups = (st, items, P) => FA.listGroups(st, items, P);
@@ -200,7 +200,7 @@ function vList() {
     <div class="row-btns"><button class="btn lime" data-a="zettel">${ic('print')} Zettel</button></div></div></div>
   <section class="card list-head">
     <div class="top"><span class="big-num">${need.length - done}</span><span class="muted">offen · ${done} im Wagen</span><div class="bar" style="flex:1;min-width:120px"><i style="width:${need.length ? Math.round(done / need.length * 100) : 0}%"></i></div>${done ? `<button class="btn sm ghost" data-a="clearDone">Erledigte leeren</button>` : ''}</div>
-    <div class="addrow"><div class="inp"><input id="l-add" placeholder="z. B. 2 Gurken" autocomplete="off" enterkeyhint="done"><span class="cat-hint" id="l-cat" hidden></span></div><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>
+    <div class="addrow"><div class="inp"><input id="l-add" placeholder="z. B. 2 Gurken" autocomplete="off" enterkeyhint="done"><button type="button" class="cat-hint" id="l-cat" data-a="catNew" hidden></button></div><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>
     ${(() => { const f = FA.frequentItems(st); return f.length ? `<div class="freq"><span class="muted">Häufig:</span>${f.map(n => `<button class="chip" data-a="addFreq" data-n="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>` : ''; })()}
   </section>
   <div class="cols">${listGroups(st, shown, P).map(g => `<section class="group"><h3><span class="e">${g.emoji}</span>${esc(g.title)}<span class="n">${g.items.filter(i => !i.checked).length}</span></h3>${sortDone(g.items).map(i => itemRow(i, P)).join('')}</section>`).join('') || '<p class="muted">Nichts zu kaufen. Plane ein paar Abende oder schreib etwas dazu.</p>'}</div>
@@ -311,6 +311,16 @@ const SHEETS = {
         <div class="big-step"><button data-a="rangeLen" data-n="-1" aria-label="weniger">−</button><span>${st.range.days} Tage</span><button data-a="rangeLen" data-n="1" aria-label="mehr">+</button></div>
         <p class="muted" style="margin:14px 2px 0">${rangeText(days)}</p>`,
       foot: `<span class="sum"></span><button class="btn primary" data-a="close">Fertig</button>`,
+    };
+  },
+  cat() {
+    const st = s(), c = ui.sheet, m = c.id && st.list.manual.find(x => x.id === c.id);
+    const name = m ? m.name : c.name, cur = m ? m.cat : (ui.newCat || FA.guessCat(st, c.name));
+    return {
+      head: sheetHead(m ? 'Artikel' : 'Wird einsortiert unter …', esc(name)),
+      body: `<div class="c-h" style="margin-top:4px">Kategorie <small>wird für „${esc(name)}“ gemerkt</small></div>
+        <div class="cat-grid">${FA.CATS.map(k => `<button class="cat-tile ${k.id === cur ? 'on' : ''}" data-a="catSet" data-c="${k.id}"><span class="e">${k.emoji}</span>${esc(k.name)}</button>`).join('')}</div>
+        ${m ? `<div class="acts-list" style="margin-top:16px"><button class="act danger" data-a="mdel" data-id="${m.id}"><span class="e">🗑</span><span>Von der Liste entfernen</span></button></div>` : ''}`,
     };
   },
   zettel() {
@@ -461,7 +471,7 @@ const SHEETS = {
         ${c.rows.map((r, i) => `<div class="item" style="background:var(--surface-2);margin-bottom:5px;${r.status === 'dupe' ? 'opacity:.6' : ''}">
           <button class="cbox" style="${r.on ? 'background:var(--lime-line);border-color:var(--lime-line);color:#fff' : ''}" data-a="scanToggle" data-i="${i}" aria-label="Auswählen">${ic('check')}</button>
           <div class="txt"><input class="scan-name" data-i="${i}" value="${esc(r.name)}" style="width:100%;border:0;background:transparent;font:inherit;font-weight:700;font-size:16px;color:inherit;outline:none;padding:0">
-          <span class="src">${r.status === 'dupe' ? 'steht schon auf der Liste – wird übersprungen' : r.status === 'unsure' ? 'unsicher erkannt – bitte prüfen' : FA.CATS.find(x => x.id === FA.categorize(r.name, s())).name}</span></div></div>`).join('') || '<p class="muted">Keine neuen Einträge gefunden.</p>'}
+          <span class="src">${r.status === 'dupe' ? 'steht schon auf der Liste – wird übersprungen' : r.status === 'unsure' ? 'unsicher erkannt – bitte prüfen' : FA.catOf(FA.categorize(r.name, s())).name}</span></div></div>`).join('') || '<p class="muted">Keine neuen Einträge gefunden.</p>'}
         ${c.ticks.length ? `<div class="c-h">Auf dem Papier abgehakt</div>${c.ticks.map((t, i) => `<div class="item" style="background:var(--surface-2);margin-bottom:5px"><button class="cbox" style="${t.on ? 'background:var(--lime-line);border-color:var(--lime-line);color:#fff' : ''}" data-a="scanTick" data-i="${i}">${ic('check')}</button><div class="txt"><span class="nm">${esc(t.name)}</span><span class="src">als erledigt markieren</span></div></div>`).join('')}` : ''}`,
       foot: `<button class="btn ghost" data-a="close">Verwerfen</button><span class="sum"></span><button class="btn primary" data-a="scanApply" ${n ? '' : 'disabled style="opacity:.5"'}>${n} übernehmen</button>` };
   },
@@ -569,6 +579,19 @@ const A = {
     st.plan = st.plan.filter(e => !ids.has(e.id)); commit();
     FA.toast('Woche geleert', () => restore(sn));
   },
+  itemEdit: d => openSheet({ t: 'cat', id: d.id }),
+  catNew: () => { const el = document.getElementById('l-add'); const p = FA.parseItem(el ? el.value : ''); if (!p.name) return; openSheet({ t: 'cat', name: p.name }); },
+  catSet: d => {
+    const st = s(), c = ui.sheet, k = FA.catOf(d.c);
+    if (c.id) {
+      const m = st.list.manual.find(x => x.id === c.id); if (!m) return closeSheet();
+      const sn = snap(); FA.setCategory(st, m.name, d.c); closeSheet(); commit();
+      FA.toast(`„${m.name}“ → ${k.emoji} ${k.name} – wird gemerkt`, () => restore(sn));
+    } else {
+      ui.newCat = d.c; closeSheet(); showCatHint();
+      const el = document.getElementById('l-add'); if (el) el.focus();
+    }
+  },
   dEdit: () => { ui.sheet.edit = true; renderSheet(); },
   dFav: d => { const x = s().dishes[d.id]; x.fav = !x.fav; commit(); renderSheet(); },
   libType: d => { ui.libType = d.t; render(); },
@@ -579,7 +602,7 @@ const A = {
   newDish: d => { ui.sheet = { t: 'dish', id: null, type: d.type || 'main', ai: !!d.ai }; renderSheet(true); },
   chk: d => { FA.toggleCheck(s(), d.k); commit(); },
   have: d => { FA.toggleHave(s(), d.ing); commit(); },
-  mdel: d => { const sn = snap(); FA.removeManual(s(), d.id); commit(); FA.toast('Entfernt', () => restore(sn)); },
+  mdel: d => { const sn = snap(); FA.removeManual(s(), d.id); if (ui.sheet) closeSheet(); commit(); FA.toast('Entfernt', () => restore(sn)); },
   addItem: () => addItem(),
   clearDone: () => { const sn = snap(); FA.clearChecked(s()); commit(); FA.toast('Abgehakte zurückgesetzt', () => restore(sn)); },
   print: () => { if (ui.sheet) closeSheet(); const r = FA.print(s()); S.save(); if (r && !r.fits) FA.toast('Sehr lange Liste – passt auch verkleinert nicht ganz auf eine Seite.'); },
@@ -670,12 +693,19 @@ async function runRecipe(file) {
     ui.sheet = { t: 'dish', id: null, type: r.type || 'main', draft: FA.draftFromRecipe(s(), r), simulated: r.simulated }; renderSheet(true);
   } catch (e) { FA.toast(e.message); }
 }
+function showCatHint() {
+  const el = document.getElementById('l-add'), h = document.getElementById('l-cat'); if (!el || !h) return;
+  const v = el.value.trim(); h.hidden = !v; if (!v) return;
+  const c = FA.catOf(ui.newCat || FA.guessCat(s(), v));
+  h.innerHTML = `${c.emoji} ${esc(c.name)} <span class="chg">▾</span>`; h.classList.toggle('set', !!ui.newCat);
+}
 function addItem() {
   const el = document.getElementById('l-add'); if (!el) return;
   const v = el.value.trim(); if (!v) { el.focus(); return; }
   const sn = snap(), r = FA.addManual(s(), v); if (!r) return;
+  if (ui.newCat) { FA.setCategory(s(), r.m.name, ui.newCat); ui.newCat = null; }
   el.value = ''; commit();
-  const cat = FA.CATS.find(c => c.id === r.m.cat);
+  const cat = FA.catOf(r.m.cat);
   FA.toast(r.merged ? `„${r.into}“ stand schon drauf – ${r.m.qty ? 'Menge ergänzt' : 'nicht doppelt aufgeschrieben'}` : `„${r.m.name}“ ${r.m.qty ? r.m.qty + ' ' : ''}→ ${cat.emoji} ${cat.name}`, () => restore(sn));
   const n = document.getElementById('l-add'); n && n.focus();
 }
@@ -693,7 +723,7 @@ document.addEventListener('input', ev => {
   if (t.id === 'p-q') { ui.sheet.q = t.value; document.getElementById('p-list').innerHTML = pickList(); }
   if (t.id === 'c-q') { ui.sheet.q = t.value; document.getElementById('c-grid').innerHTML = composeGrid(); }
   if (t.id === 'c-note') ui.sheet.note = t.value;
-  if (t.id === 'l-add') { const h = document.getElementById('l-cat'); h.hidden = !t.value.trim(); if (t.value.trim()) { const c = FA.CATS.find(x => x.id === FA.guessCat(s(), t.value)); h.textContent = c.emoji + ' ' + c.name; } }
+  if (t.id === 'l-add') { if (!t.value.trim()) ui.newCat = null; showCatHint(); }
 });
 document.addEventListener('change', ev => {
   if (ev.target.id === 'lib-sort') { ui.libSort = ev.target.value; render(); }

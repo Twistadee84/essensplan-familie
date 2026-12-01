@@ -33,6 +33,12 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   Zutaten und Extras getrennt, „Häufig“ erst beim Tippen, Beilagen über „+ Beilage“, Löschen unten.
   Mülltonne an geplanten Tagen (ab morgen) und „Ohne festen Tag“, „Woche leeren“ unter der Liste (Gegessenes bleibt).
   Plus-Knopf unten rechts (nur Handy). Dunkelmodus pro Gerät (Einstellungen → Darstellung, localStorage `was-essen-wir:mode`), mehr Kontrast.
+- 1.9: Schlauere Einkaufs-Kategorien: Wortende zählt (Hafer|milch), viel größere Stichwortliste (`KW`/`kwCat` in core.js).
+  Kategorie änderbar (Hinweis unter dem Eingabefeld antippen, „Ändern“ an selbst ergänzten Artikeln); Korrekturen werden
+  pro Haushalt gemerkt (`s.list.catLearn`, Sync-Sammlung `catlearn`, Datenformat VERSION 5 mit Migration).
+  16 Abteilungen statt 10 (neu: Frühstück, Gewürze/Öl/Saucen, Süßes & Snacks, Drogerie & Baby, Haushalt, Tierbedarf),
+  Wörterbuch mit ~1.200 Begriffen (`KW_SRC`), einmalige Neueinsortierung `recat` (VERSION 6). Unbekannte Kategorie-IDs → `catOf` → Sonstiges.
+  Hinweis: Version 1.8 blendet Artikel mit neuen Kategorien aus – beide Handys zeitnah aktualisieren.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

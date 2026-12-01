@@ -489,3 +489,14 @@ div.wrow{cursor:pointer}
 .clear-week{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:20px 0 0;height:48px;border-radius:16px;border:1.5px dashed var(--line);background:transparent;font:inherit;font-size:15px;font-weight:700;color:#B3261E;cursor:pointer}
 .clear-week .i{width:18px;height:18px}
 [data-theme=dark] .clear-week{color:#FF9C92}
+/* Kategorien ändern (1.9) */
+.cat-hint{pointer-events:auto;border:1px solid var(--line);cursor:pointer;font:inherit;font-size:12.5px;font-weight:700;top:8px;padding:4px 10px;display:inline-flex;align-items:center;gap:4px}
+.cat-hint .chg{font-size:10px;opacity:.7}
+.cat-hint.set{background:var(--lime-soft);color:var(--lime-text);border-color:var(--lime-line)}
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cat-tile{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 12px;border-radius:16px;border:1.5px solid transparent;background:var(--surface-2);font:inherit;font-size:14.5px;font-weight:700;color:var(--ink);text-align:left;cursor:pointer;line-height:1.2}
+.cat-tile .e{font-size:22px;flex:none}
+.cat-tile.on{border-color:var(--lime-line);background:var(--lime-soft)}
+.list-head .addrow{align-items:flex-start}
+.list-head .cat-hint{position:static;margin:6px 0 0 4px}
+.list-head .addrow input{padding-right:18px}
