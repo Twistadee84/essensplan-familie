@@ -500,3 +500,78 @@ div.wrow{cursor:pointer}
 .list-head .addrow{align-items:flex-start}
 .list-head .cat-hint{position:static;margin:6px 0 0 4px}
 .list-head .addrow input{padding-right:18px}
+/* Mengen-Knopf und Artikel-Fenster (2.0) */
+.item .txt{flex:1;min-width:0}
+.qty-btn{flex:none;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);font:inherit;font-size:14.5px;font-weight:800;color:var(--ink);cursor:pointer;white-space:nowrap}
+.qty-btn .car{font-size:10px;color:var(--muted)}
+.qty-btn.changed{border-color:var(--lime-line);background:var(--lime-soft);color:var(--lime-ink)}
+.stepper-big{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface-2);border-radius:22px;padding:10px;margin:4px 0 12px}
+.stepper-big button{width:64px;height:60px;border-radius:18px;border:0;background:var(--surface);font:inherit;font-size:30px;font-weight:700;color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.stepper-big button:active{transform:scale(.95)}
+.stepper-big .val{text-align:center}
+.stepper-big .val b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.stepper-big .val small{font-size:13px;color:var(--muted);font-weight:700}
+.breakdown{border-radius:16px;background:var(--surface-2);padding:4px 14px;margin-bottom:10px}
+.breakdown div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.breakdown div:last-child{border-bottom:0}
+.breakdown span{color:var(--muted);font-weight:700;white-space:nowrap}
+.breakdown .tot{font-weight:800}
+.breakdown .tot span{color:var(--ink)}
+.breakdown .plus{color:var(--lime-text)} .breakdown .minus{color:#B3261E}
+.reset{border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:700;color:var(--lime-text);cursor:pointer;padding:4px 0;margin:0 0 10px}
+/* Vorschläge beim Tippen + gespeicherte Artikel (2.0) */
+.addrow .inp{position:relative}
+.l-sugg{position:absolute;left:0;right:0;top:50px;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 30px -14px rgba(0,0,0,.3);padding:6px;overflow:hidden}
+.sugg-row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 12px;border:0;border-radius:12px;background:transparent;font:inherit;font-size:16px;font-weight:700;color:var(--ink);text-align:left;cursor:pointer}
+.sugg-row:hover,.sugg-row:active{background:var(--surface-2)}
+.sugg-row .e{font-size:20px;width:26px;text-align:center;flex:none}
+.sugg-row .pt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sugg-row small{font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.freq-edit{border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;padding:0 4px 0 0;white-space:nowrap}
+.saved-list{display:flex;flex-direction:column}
+.saved-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 2px;border-bottom:1px solid var(--line)}
+.saved-row:last-child{border-bottom:0}
+.saved-row .e{font-size:20px;width:26px;text-align:center}
+.saved-row .pt{flex:1;min-width:0}
+.saved-row b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.saved-row small{color:var(--muted);font-size:12.5px}
+/* Bearbeiten-Modus der Einkaufsliste */
+.edit-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.edit-bar .muted{font-size:13px}
+.btn.danger{color:#B3261E}
+.row-del.del-red{color:#B3261E;background:#FCEDEC;margin:0}
+[data-theme=dark] .row-del.del-red{background:#3A1E1C;color:#FF9C92}
+[data-theme=dark] .btn.danger{color:#FF9C92}
+body.editing .fab{display:none}
+/* Ruhiges Abhaken (2.0) */
+.item{transition:background .12s}
+.item:active{background:var(--surface-2)}
+.item .nm{transition:color .2s}
+.item.pop .cbox{animation:chkpop .24s cubic-bezier(.2,.9,.3,1.5)}
+@keyframes chkpop{50%{transform:scale(1.25)}}
+.list-head .bar i{transition:width .35s ease}
+@media (prefers-reduced-motion: reduce){.item.pop .cbox{animation:none}.list-head .bar i{transition:none}}
+/* Kompakte Liste am Handy */
+@media (max-width:600px){
+  .list-head{padding:12px 12px;gap:10px;margin-bottom:10px}
+  .list-head .top{gap:10px;flex-wrap:nowrap}
+  .list-head .big-num{font-size:26px}
+  .list-head .top .muted{white-space:nowrap;font-size:14px}
+  .hide-sm-inline{display:none}
+  .list-head .freq{display:none}
+  .list-head.typing .freq{display:flex}
+  .cols .group{padding:2px 4px;margin-bottom:8px;border-radius:16px}
+  .cols .group h3{font-size:11.5px;margin:8px 10px 2px}
+  .cols .item{min-height:46px;padding:4px 6px;gap:10px}
+  .cols .item .cbox{width:24px;height:24px}
+  .item .src-auto{display:none}
+  .qty-btn{height:32px;padding:0 10px;font-size:14px}
+  .row-del.del-red{width:36px;height:36px}
+}
+/* Menge am Namen + Stift (2.0) */
+.item .qt{display:inline-block;vertical-align:1px;margin-left:8px;font-size:13.5px;font-weight:800;padding:2px 9px;border-radius:99px;background:var(--lime-soft);color:var(--lime-ink)}
+.item .qt.changed{box-shadow:inset 0 0 0 1.5px var(--lime-line)}
+.item.done .qt{opacity:.55}
+.edit-btn{flex:none;width:40px;height:40px;border:0;border-radius:12px;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.edit-btn .i{width:19px;height:19px}
+.edit-btn:hover,.edit-btn:active{background:var(--surface-2);color:var(--ink)}

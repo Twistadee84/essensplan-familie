@@ -329,10 +329,10 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       handcreme,bodylotion,lotion,gesichtscreme,sonnencreme,sonnenspray,after sun,lippenpflege,labello,nivea,rasierer,rasierklingen,rasierschaum,rasiergel,wattepads,wattestäbchen,
       tampons,binden,slipeinlagen,damenhygiene,inkontinenz,windeln,pampers,feuchttücher,babytücher,babyöl,babypuder,wundcreme,schnuller,babynahrung,babybrei,milchnahrung,
       pflaster,verband,kopfschmerztabletten,tabletten,vitamine,nahrungsergänzung,taschentücher,tempo,papiertaschentücher,kosmetiktücher,toilettenpapier,klopapier,feuchtes toilettenpapier,
-      haargel,haarspray,haarfarbe,nagellack,make-up,schminke,abschminktücher,kontaktlinsenmittel,ohrstöpsel,kondome,drogerie,hygiene`,
+      serum,hyaluron,balea,alverde,dm,rossmann,ebelin,isana,dove,colgate,elmex,odol,head & shoulders,always,o.b.,haargel,haarspray,haarfarbe,nagellack,make-up,schminke,abschminktücher,kontaktlinsenmittel,ohrstöpsel,kondome,drogerie,hygiene`,
     haushalt: `spülmittel,spüli,handspülmittel,spülmaschinentabs,tabs,geschirrspültabs,klarspüler,regeneriersalz,spülmaschinensalz,waschmittel,colorwaschmittel,vollwaschmittel,flüssigwaschmittel,
       weichspüler,persil,ariel,lenor,fleckentferner,gallseife,putzmittel,allzweckreiniger,reiniger,badreiniger,wc-reiniger,glasreiniger,entkalker,essigreiniger,scheuermilch,
-      backofenreiniger,schwamm,schwämme,spülschwamm,putzlappen,mikrofasertuch,spültuch,küchenrolle,küchenpapier,haushaltsrolle,servietten,alufolie,frischhaltefolie,backpapier,
+      backofenreiniger,schwamm,schwämme,spülschwamm,putzlappen,mikrofasertuch,spültuch,küchenrolle,küchenpapier,haushaltsrolle,zewa,somat,finish,frosch,pril,meister proper,domestos,sagrotan,swiffer,servietten,alufolie,frischhaltefolie,backpapier,
       gefrierbeutel,zipbeutel,müllbeutel,müllsäcke,biobeutel,brotdose,butterbrotpapier,kerzen,teelichter,streichhölzer,feuerzeug,batterien,akku,glühbirne,leuchtmittel,
       grillkohle,anzünder,blumenerde,tüten,tragetasche,einkaufstasche,staubsaugerbeutel,handschuhe,gummihandschuhe,haushalt`,
     tier: `katzenfutter,trockenfutter,nassfutter,katzenstreu,streu,hundefutter,leckerli,leckerlis,kauknochen,hundekotbeutel,vogelfutter,meisenknödel,fischfutter,kaninchenfutter,heu,
@@ -342,26 +342,53 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   const norm = x => String(x == null ? '' : x).trim().toLowerCase();
   const KW_LIST = Object.entries(KW).flatMap(([cat, ws]) => ws.map(w => [w.trim(), cat]));
   const SUFFIX = ['', 'n', 'en', 's', 'e', 'er', 'es'];
-  /* Grundeinordnung ohne Vorwissen. Im Deutschen bestimmt das Wortende, was es ist:
+  /* Bester Wörterbuch-Treffer für einen Namen. Im Deutschen bestimmt das Wortende, was es ist:
      Hafer|milch, Tomaten|soße, Preisel|beeren. Darum zählen Treffer am Wortende am meisten. */
-  function kwCat(name) {
+  function bestMatch(name, list) {
     const n = norm(name);
-    if (/^(tk|tiefkühl)[\s-]/.test(n)) return 'tk';
     const words = n.split(/[^a-zäöüßàâçéèêëîïôûù]+/).filter(Boolean);
     let best = null, score = 0;
-    const take = (sc, cat) => { if (sc > score) { score = sc; best = cat; } };
-    for (const [k, cat] of KW_LIST) {
-      if (k.includes(' ')) { if (n.includes(k)) take(300 + k.length, cat); continue; }
+    const take = (sc, v) => { if (sc > score) { score = sc; best = v; } };
+    for (const [k, v] of list) {
+      if (k.includes(' ')) { if (n.includes(k)) take(300 + k.length, v); continue; }
       words.forEach((w, wi) => {
         const last = wi === words.length - 1 ? 20 : 0;
-        if (SUFFIX.some(x => w === k + x)) take(200 + k.length + last, cat);
-        else if ((k.length >= 3 || k === 'öl') && SUFFIX.some(x => w.endsWith(k + x))) take(150 + k.length + last, cat);
-        else if (k.length >= 4 && w.startsWith(k)) take(60 + k.length + last, cat);
-        else if (k.length >= 5 && w.includes(k)) take(40 + k.length, cat);
+        if (SUFFIX.some(x => w === k + x)) take(200 + k.length + last, v);
+        else if ((k.length >= 3 || k === 'öl') && SUFFIX.some(x => w.endsWith(k + x))) take(150 + k.length + last, v);
+        else if (k.length >= 4 && w.startsWith(k)) take(60 + k.length + last, v);
+        else if (k.length >= 5 && w.includes(k)) take(40 + k.length, v);
       });
     }
-    return best || 'sonst';
+    return best;
   }
+  function kwCat(name) {
+    if (/^(tk|tiefkühl)[\s-]/.test(norm(name))) return 'tk';
+    return bestMatch(name, KW_LIST) || 'sonst';
+  }
+  /* Verkaufseinheiten: Was steckt üblicherweise in dem, was man einmal in den Wagen legt?
+     Nur zum Umrechnen von Rezeptmengen („300 g + 400 g Hack“ → 2×). g/ml = Inhalt, Stk = Stück pro Packung. */
+  const PACK_SRC = `hack,hackfleisch,rinderhack,schweinehack:g500|hähnchenbrust,hähnchenbrustfilet,hähnchenfilet,putenbrust,geschnetzeltes:g500|lachs,lachsfilet:g250|
+    speck,speckwürfel,schinkenwürfel,bacon:g150|schinken,kochschinken:g200|milch,hafermilch,haferdrink:ml1000|sahne,kochsahne,schlagsahne,schmand,saure sahne,sauerrahm,crème fraîche,creme fraiche:g200,ml200|
+    frischkäse:g200|quark,magerquark:g500|joghurt,naturjoghurt:g500|butter:g250|mozzarella:g125|feta,hirtenkäse,schafskäse:g200|reibekäse,streukäse,käse gerieben:g200|
+    parmesan,grana padano:g150|mascarpone,ricotta:g250|eier,ei:Stk10|nudeln,nudel,spaghetti,penne,fusilli,farfalle,tagliatelle,makkaroni,pasta:g500|lasagneplatten:g500,Stk20|
+    reis,basmati,basmatireis,jasminreis,risottoreis:g1000|mehl:g1000|zucker:g1000|haferflocken:g500|linsen,rote linsen,couscous,bulgur,quinoa:g500|
+    passierte tomaten,passierte,passiert:g500,ml500|stückige tomaten,gehackte tomaten,pizzatomaten,tomaten dose:g400|tomatenmark:g200|kokosmilch:ml400,g400|
+    kidneybohnen,weiße bohnen,kichererbsen:g400|mais:g300|olivenöl:ml500|öl,rapsöl,sonnenblumenöl:ml1000|essig,balsamico:ml500|sojasauce,sojasoße:ml150|ketchup:ml500,g500|
+    senf:g250|honig:g500|pesto:g190|currypaste:g100|brühe,gemüsebrühe,hühnerbrühe:ml5000|pommes:g750|erbsen:g750|spinat,rahmspinat,blattspinat:g450|kroketten:g600|
+    fischstäbchen:Stk15,g450|blätterteig,pizzateig,flammkuchenteig:Stk1,g400|gnocchi,schupfnudeln,spätzle,tortellini,maultaschen:g500|tortilla,tortillas,wrap,wraps:Stk8|
+    burgerbrötchen,buns:Stk4|toast,toastbrot:Stk20|zwiebel,zwiebeln:Stk8,g1000|kartoffel,kartoffeln:Stk12,g2000|möhre,möhren,karotte,karotten:Stk8,g1000|
+    tomate,tomaten,cocktailtomaten,rispentomaten:Stk6,g500|knoblauch:Stk10|champignons,champignon,pilze:g400|äpfel,apfel:Stk6,g1000|bananen,banane:Stk5|
+    paniermehl,semmelbrösel:g400|speisestärke:g400|cheddar:g200,Stk10|kartoffelpüree:g200`;
+  const PACK_LIST = PACK_SRC.split('|').map(x => x.trim()).filter(Boolean).flatMap(e => {
+    const [ws, sz] = e.split(':'); const size = {};
+    sz.split(',').forEach(p => { const m = p.match(/^(g|ml|Stk)(\d+)$/); if (m) size[m[1]] = +m[2]; });
+    return ws.split(',').map(w => [w.trim(), size]);
+  });
+  const packOf = name => bestMatch(name, PACK_LIST);
+  // Vorrat (Salz, Öl, Mehl …): ohne Mengenangabe höchstens 1× – egal wie viele Gerichte es brauchen
+  const VORRAT = new Set(['gewuerze']);
+  const VORRAT_WORDS = ['mehl', 'zucker', 'salz', 'pfeffer', 'öl', 'olivenöl', 'essig', 'brühe', 'backpulver', 'speisestärke', 'paniermehl', 'honig', 'senf', 'ketchup', 'reis', 'nudeln'];
+  const isVorrat = ing => VORRAT.has(ing.cat) || VORRAT_WORDS.includes(norm(ing.name));
   /* Vom Haushalt gelernte Kategorien (z. B. „Hafermilch“ → Molkerei), werden mit synchronisiert */
   const learnedCat = (s, name) => (s && s.list && s.list.catLearn && s.list.catLearn[norm(name)]) || null;
   function setCategory(s, name, cat) {
@@ -496,7 +523,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   }
 
   /* ---------- Einkaufsliste ---------- */
-  const LIST_DEFAULTS = { group: 'cat', days: 0, checked: 'end', qty: true, src: true, flex: true, pcols: 2, pblank: 8, pplan: true, psize: 'auto' };
+  const LIST_DEFAULTS = { group: 'cat', days: 0, checked: 'end', qty: true, src: 'auto', flex: true, pcols: 2, pblank: 8, pplan: true, psize: 'auto' };
   const listPrefs = s => Object.assign({}, LIST_DEFAULTS, s.list.prefs || {});
   const household = s => (s.prefs && s.prefs.people) || 4;
   // Gewichte/Volumen exakt skalieren, Stückzahlen/Packungen aufrunden
@@ -505,6 +532,15 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     if (UNIT_BASE[unit]) { const v = q * f; return unit === 'kg' || unit === 'l' ? Math.round(v * 10) / 10 : v >= 500 ? Math.round(v / 50) * 50 : v >= 100 ? Math.round(v / 10) * 10 : Math.round(v); }
     return Math.ceil(q * f - 1e-9);
   }
+  /* Einkaufsliste. Der Zettel zeigt Einkaufsmengen (Anzahl ×), nicht Kochmengen:
+     - Zutat ohne Menge: 1× pro Gericht (Vorrat wie Salz/Öl höchstens 1×)
+     - Stück/Gewicht mit bekannter Verkaufseinheit: aufrunden (300 g + 400 g Hack → 2×)
+     - Packung/Dose/Becher … im Rezept: direkt als Anzahl
+     - Personenzahl je Abend skaliert mit
+     Selbst ergänzte Zusatzmengen hängen als Einträge (unit 'x', auch negativ) an der Zutat. */
+  const COUNT_UNITS = ['x', 'Stk', 'Pck', 'Dose', 'Glas', 'Bund', 'Becher', 'Flasche', 'Netz', 'Beutel', 'Tafel'];
+  const isCountUnit = u => !u || COUNT_UNITS.includes(u);
+  const cntText = n => fmtNum(n) + '×';
   function shopping(s) {
     const t = today(), P = listPrefs(s), until = P.days ? addDays(t, P.days - 1) : null;
     const items = {};
@@ -512,13 +548,19 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     const add = (l, label, fac = 1) => {
       const ing = s.ings[l.ing];
       if (!ing) return;
-      const it = items[l.ing] || (items[l.ing] = { key: l.ing, ing: l.ing, name: ing.name, cat: ing.cat, amounts: {}, sources: [] });
-      if (l.qty != null && l.qty !== '') {
-        const u = l.unit || ing.unit;
-        const [k, f] = UNIT_BASE[u] || [u, 1];
-        it.amounts[k] = (it.amounts[k] || 0) + scaleQty(Number(l.qty), u, fac) * f;
+      const it = items[l.ing] || (items[l.ing] = { key: l.ing, ing: l.ing, name: ing.name, cat: ing.cat, perDish: 0, direct: 0, stk: 0, w: {}, small: false, cook: {}, sources: [], detail: [] });
+      const pack = packOf(ing.name) || {};
+      let note = '';
+      if (l.qty == null || l.qty === '') { it.perDish += fac; note = '1×'; }
+      else {
+        const q = Number(l.qty) * fac, u = l.unit || ing.unit || 'Stk';
+        if (u === 'EL' || u === 'TL') { it.small = true; note = fmtNum(Number(l.qty)) + ' ' + u; }
+        else if (u === 'Stk' && pack.Stk) { it.stk += q; note = fmtNum(q) + ' Stk'; }
+        else if (isCountUnit(u)) { it.direct += q; note = fmtNum(Math.ceil(q - 1e-9)) + '×'; }
+        else { const [k, f] = UNIT_BASE[u] || [u, 1]; it.w[k] = (it.w[k] || 0) + q * f; note = fmtAmounts({ [k]: q * f }); }
       }
       if (!it.sources.includes(label)) it.sources.push(label);
+      it.detail.push([label, note]);
     };
     s.plan.forEach(e => {
       if (e.kind !== 'dish' || e.status !== 'planned') return;
@@ -534,24 +576,96 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
         d.optional.forEach(l => { if (e.opts.includes(d.id + ':' + l.ing)) add(l, label, fac); });
       });
     });
+    // Anzahl für die Gerichte ausrechnen
+    Object.values(items).forEach(it => {
+      const ing = s.ings[it.ing], pack = packOf(it.name) || {};
+      let n = it.direct + (isVorrat(ing) ? Math.min(1, it.perDish) : it.perDish);
+      if (it.stk) n += pack.Stk ? it.stk / pack.Stk : it.stk;
+      const cook = [];
+      for (const k in it.w) {
+        cook.push(fmtAmounts({ [k]: it.w[k] }));
+        n += pack[k] ? it.w[k] / pack[k] : 1;  // unbekannte Packungsgröße: einmal kaufen
+      }
+      n = Math.ceil(n - 1e-9);
+      if (!n && it.small) n = 1;
+      it.base = Math.max(n, 1);
+      it.cookText = cook.join(' + ');
+    });
     const out = Object.values(items).map(it => ({
-      key: it.key, ing: it.ing, name: it.name, cat: it.cat, qty: fmtAmounts(it.amounts), sources: it.sources, manual: false,
-      checked: !!s.list.checked[it.key], have: !!s.list.have[it.ing],
+      key: it.key, ing: it.ing, name: it.name, cat: it.cat, base: it.base, extra: 0, count: it.base, qty: cntText(it.base), cook: it.cookText,
+      detail: it.detail, sources: it.sources, manual: false, checked: !!s.list.checked[it.key], have: !!s.list.have[it.ing],
     }));
     s.list.manual.forEach(m => {
-      // Selbst ergänzt, aber das gleiche wie ein Artikel aus dem Plan → in einer Zeile zusammenfassen
+      // Selbst ergänzt, aber das gleiche wie ein Artikel aus dem Plan → als Zusatzmenge in derselben Zeile
       const host = m.ing && out.find(o => !o.manual && o.ing === m.ing);
       if (host) {
-        if (m.n != null) { const [k, f] = UNIT_BASE[m.unit] || [m.unit || 'Stk', 1]; host._extra = host._extra || {}; host._extra[k] = (host._extra[k] || 0) + m.n * f; }
-        host.sources.push('+ selbst dazu'); host.extraIds = [...(host.extraIds || []), m.id];
+        if (m.n != null) {
+          if (isCountUnit(m.unit)) host.extra += m.n;
+          else { const pack = packOf(host.name) || {}, [k, f] = UNIT_BASE[m.unit] || [m.unit, 1]; host.extra += pack[k] ? Math.ceil(m.n * f / pack[k] - 1e-9) : 1; }
+        }
+        host.extraIds = [...(host.extraIds || []), m.id];
         return;
       }
-      out.push({ key: 'm:' + m.id, id: m.id, name: m.name, cat: m.cat, qty: m.qty || '', sources: [], manual: true, checked: !!s.list.checked['m:' + m.id], have: false });
+      const cnt = isCountUnit(m.unit);
+      out.push({ key: 'm:' + m.id, id: m.id, name: m.name, cat: m.cat, manual: true, count: cnt ? (m.n != null ? m.n : 1) : null,
+        qty: cnt ? cntText(m.n != null ? m.n : 1) : fmtQty(m.n, m.unit), unit: cnt ? 'x' : m.unit, n: m.n,
+        sources: [], detail: [], checked: !!s.list.checked['m:' + m.id], have: false });
     });
-    out.forEach(o => { if (o._extra) { const a = Object.assign({}, items[o.ing].amounts); for (const k in o._extra) a[k] = (a[k] || 0) + o._extra[k]; o.qty = fmtAmounts(a); delete o._extra; } });
+    out.forEach(o => {
+      if (o.manual) return;
+      o.count = Math.max(0, o.base + o.extra); o.qty = cntText(o.count);
+      if (o.count === 0) o.have = true;
+      if (o.extra > 0) o.sources.push(`+${fmtNum(o.extra)} extra`);
+      if (o.extra < 0 && o.count > 0) o.sources.push(`−${fmtNum(-o.extra)} haben wir`);
+    });
     const order = CATS.map(c => c.id);
-    out.sort((a, b) => (order.indexOf(a.cat) - order.indexOf(b.cat)) || a.name.localeCompare(b.name, 'de'));
+    out.sort((a, b) => (order.indexOf(catOf(a.cat).id) - order.indexOf(catOf(b.cat).id)) || a.name.localeCompare(b.name, 'de'));
     return out;
+  }
+  /* Doppelte selbst ergänzte Einträge zusammenlegen (z. B. „Rinderhack“ + „Rinderhackfleisch“, oder ein früher
+     eingetippter Artikel, den jetzt auch ein Gericht braucht). Regel wie beim Eintippen: Zahl = gewünschte Gesamtmenge.
+     Gibt true zurück, wenn sich etwas geändert hat. */
+  function mergeDuplicates(s) {
+    let changed = false;
+    const list = shopping(s);
+    // 1) eigenständige Einträge, die zu einer Zutat aus den Gerichten gehören
+    list.filter(i => i.manual && i.count != null).forEach(m => {
+      const host = list.find(h => !h.manual && canon(h.name) === canon(m.name));
+      if (!host) return;
+      const want = m.count, cur = shopping(s).find(h => h.key === host.key);
+      s.list.manual = s.list.manual.filter(x => x.id !== m.id); delete s.list.checked['m:' + m.id];
+      if (cur && !cur.have && want > cur.count) setExtra(s, cur, want - cur.base);
+      changed = true;
+    });
+    // 2) eigenständige Einträge untereinander
+    const seen = new Map();
+    s.list.manual.filter(m => !m.ing).forEach(m => {
+      const k = canon(m.name), first = seen.get(k);
+      if (!first) { seen.set(k, m); return; }
+      if (isCountUnit(first.unit) && isCountUnit(m.unit)) { first.n = Math.max(first.n != null ? first.n : 1, m.n != null ? m.n : 1); first.unit = 'x'; first.qty = cntText(first.n); }
+      s.list.manual = s.list.manual.filter(x => x !== m); delete s.list.checked['m:' + m.id];
+      changed = true;
+    });
+    return changed;
+  }
+  /* Menge eines Listenartikels ändern (− / + im Artikel-Fenster). key = Zutat-ID oder 'm:<id>' */
+  function adjustItem(s, key, delta) {
+    if (key.startsWith('m:')) {
+      const m = s.list.manual.find(x => x.id === key.slice(2)); if (!m) return;
+      if (isCountUnit(m.unit)) { m.n = Math.max(1, (m.n != null ? m.n : 1) + delta); m.unit = 'x'; m.qty = cntText(m.n); }
+      else { const step = m.unit === 'g' || m.unit === 'ml' ? ((m.n || 0) >= 500 ? 100 : 50) : 0.5; m.n = Math.max(step, Math.round(((m.n || 0) + delta * step) * 100) / 100); m.qty = fmtQty(m.n, m.unit); }
+      return;
+    }
+    const it = shopping(s).find(i => i.key === key); if (!it) return;
+    if (it.have) { delete s.list.have[it.ing]; s.list.manual = s.list.manual.filter(m => m.ing !== it.ing); return; }  // „Doch kaufen“: zurück auf die Menge für die Gerichte
+    const target = Math.max(0, it.count + delta);
+    if (target === 0) { s.list.have[it.ing] = true; s.list.manual = s.list.manual.filter(m => m.ing !== it.ing); return; }
+    setExtra(s, it, target - it.base);
+  }
+  // Zusatzmenge (Anzahl) einer Plan-Zutat setzen; vorhandene Zusatz-Einträge werden zusammengefasst
+  function setExtra(s, it, extra) {
+    s.list.manual = s.list.manual.filter(m => m.ing !== it.ing);
+    if (extra) s.list.manual.push({ id: uid(), name: it.name, ing: it.ing, cat: it.cat, n: extra, unit: 'x', qty: '' });
   }
   function fmtAmounts(a) {
     return Object.entries(a).map(([u, v]) => {
@@ -579,8 +693,19 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   }
   // Wortstamm grob: Gurken/Gurke → gurk, Tomaten → tomat, Eier → eier
   const stem = w => w.toLowerCase().trim().replace(/(en|n|s|e)$/, '');
+  /* Einheitliche Form eines Artikelnamens, damit Varianten desselben Produkts zusammenfallen:
+     Rinderhackfleisch = Rinderhack, Karotten = Möhren, Hähnchenbrustfilet = Hähnchenbrust, Eier = Ei.
+     Verschiedene Produkte (Rinderhack ≠ Schweinehack) bleiben getrennt. */
+  const SYN = [[/hackfleisch$/, 'hack'], [/^hack$/, 'hack'], [/karotte(n)?$/, 'möhre'], [/mohrrübe(n)?$/, 'möhre'], [/hähnchenbrustfilet(s)?$/, 'hähnchenbrust'],
+    [/hühnchen/, 'hähnchen'], [/hühnerbrust$/, 'hähnchenbrust'], [/lachsfilet(s)?$/, 'lachs'], [/^eier$/, 'ei'], [/lauchzwiebel(n)?$/, 'frühlingszwiebel'],
+    [/joghurt$/, 'joghurt'], [/jogurt$/, 'joghurt'], [/^h-milch$/, 'milch'], [/^vollmilch$/, 'milch'], [/kartoffel(n)?$/, 'kartoffel'], [/tomate(n)?$/, 'tomate'], [/^gurke(n)?$/, 'salatgurke']];
+  function canon(name) {
+    let n = norm(name).replace(/\s*\(.*?\)\s*/g, '').replace(/[\s-]+/g, '');
+    for (const [rx, to] of SYN) n = n.replace(rx, to);
+    return stem(n);
+  }
   function matchName(a, b) {
-    const x = stem(a), y = stem(b);
+    const x = canon(a), y = canon(b);
     if (x === y) return 2;
     return x.length >= 4 && y.endsWith(x) ? 1 : 0;  // „Gurke“ passt zu „Salatgurke“
   }
@@ -592,27 +717,40 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   const fmtQty = (n, unit) => n == null ? '' : fmtNum(n) + ' ' + (unit || 'Stk');
   /* Fügt einen Artikel hinzu. Rückgabe sagt, was passiert ist (für die Meldung):
      { m, merged: 'plan'|'manual'|null, into: Name } */
+  /* Selbst ergänzen (Eintippen, Häufig-Knöpfe, Zettel-Scan).
+     „Apfelsaft“ → 1×, „3x Joghurt“ / „Bratwurst 20x“ → 3× / 20×, „500 g Hack“ → 500 g.
+     Steht der Artikel schon drauf: ohne Zahl nichts ändern (Rückgabe merged:'exists', die Oberfläche bietet „+1“ an),
+     mit Zahl die Menge dazuzählen. */
   function addManual(s, text) {
     const p = parseItem(text);
     if (!p.name) return null;
+    if (p.unit === 'Stk') p.unit = 'x';
     const list = shopping(s).filter(i => !i.checked);
     const onList = list.map(i => [i, matchName(p.name, i.name)]).filter(([, q]) => q).sort((a, b) => b[1] - a[1])[0];
     const key = p.name.toLowerCase(); s.list.freq = s.list.freq || {}; s.list.freq[key] = { name: p.name, n: ((s.list.freq[key] || {}).n || 0) + 1 };
     if (onList) {
       const it = onList[0];
-      if (it.manual) {  // gleicher selbst ergänzter Artikel: Menge erhöhen statt doppelt aufschreiben
+      if (p.n == null) return { item: it, merged: 'exists', into: it.name };
+      // Zahl bei einem Artikel, der schon draufsteht = gewünschte Gesamtmenge („6x Milch“ → 6×), nie weniger als nötig
+      if (it.manual) {
         const m = s.list.manual.find(x => x.id === it.id);
-        if (p.n != null && (m.n != null || !m.qty) && (m.unit || 'Stk') === (p.unit || 'Stk')) { m.n = (m.n != null ? m.n : 0) + p.n; m.unit = p.unit || m.unit || null; m.qty = fmtQty(m.n, m.unit); }
+        if (isCountUnit(p.unit) && isCountUnit(m.unit)) { m.n = Math.max(m.n != null ? m.n : 1, p.n); m.unit = 'x'; m.qty = cntText(m.n); }
+        else if (!isCountUnit(p.unit) && (UNIT_BASE[p.unit] || [p.unit])[0] === (UNIT_BASE[m.unit] || [m.unit])[0]) {
+          const [, f1] = UNIT_BASE[m.unit] || [m.unit, 1], [, f2] = UNIT_BASE[p.unit] || [p.unit, 1];
+          m.n = Math.max(m.n || 0, Math.round(p.n * f2 / f1 * 100) / 100); m.qty = fmtQty(m.n, m.unit);
+        } else return { item: it, merged: 'exists', into: it.name };
         return { m, merged: 'manual', into: m.name };
       }
-      if (it.have) delete s.list.have[it.ing];
-      const m = { id: uid(), name: it.name, ing: it.ing, cat: it.cat, n: p.n, unit: p.unit || (p.n != null ? (s.ings[it.ing] || {}).unit : null), qty: fmtQty(p.n, p.unit) };
-      if (m.n != null && !UNIT_BASE[m.unit] && m.unit !== (s.ings[it.ing] || {}).unit && m.unit !== 'Stk') m.unit = 'Stk';
-      s.list.manual.push(m);
-      return { m, merged: 'plan', into: it.name };
+      if (it.have) { delete s.list.have[it.ing]; s.list.manual = s.list.manual.filter(x => x.ing !== it.ing); }
+      const cur = shopping(s).find(i => i.key === it.key);
+      const pack = packOf(it.name) || {}, [k, f] = UNIT_BASE[p.unit] || [p.unit, 1];
+      const want = isCountUnit(p.unit) ? p.n : pack[k] ? Math.ceil(p.n * f / pack[k] - 1e-9) : 1;
+      if (want > cur.count) setExtra(s, cur, want - cur.base);
+      return { m: { name: it.name, cat: it.cat, qty: cntText(Math.max(want, cur.count)) }, merged: 'plan', into: it.name };
     }
     const cat = findCatalog(s, p.name);
-    const m = { id: uid(), name: p.name, cat: learnedCat(s, p.name) || (cat ? cat.cat : kwCat(p.name)), n: p.n, unit: p.unit, qty: fmtQty(p.n, p.unit) };
+    const unit = p.n == null ? 'x' : (p.unit || 'x');
+    const m = { id: uid(), name: p.name, cat: learnedCat(s, p.name) || (cat ? cat.cat : kwCat(p.name)), n: p.n, unit, qty: isCountUnit(unit) ? cntText(p.n != null ? p.n : 1) : fmtQty(p.n, unit) };
     s.list.manual.push(m);
     return { m, merged: null };
   }
@@ -625,6 +763,26 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     const all = [...own, ...STAPLES.filter(x => !hidden.includes(x.toLowerCase()) && !own.some(o => o.toLowerCase() === x.toLowerCase()))];
     return all.filter(x => !onList.has(x.toLowerCase())).slice(0, n);
   }
+  /* Vorschläge beim Tippen: erst was ihr oft eingetippt habt, dann Zutaten aus euren Gerichten, dann das Wörterbuch */
+  function suggestItems(s, q, n = 5) {
+    q = norm(q); if (q.length < 2) return [];
+    const hidden = new Set(s.list.hiddenStaples || []), seen = new Set(), out = [];
+    const cap = w => w.replace(/^./, c => c.toUpperCase());
+    const cand = [
+      ...Object.values(s.list.freq || {}).map(f => [f.name, 1000 + f.n, f.n]),
+      ...Object.values(s.ings || {}).map(i => [i.name, 500, 0]),
+      ...KW_LIST.filter(([w]) => w.length >= 3 && !/[^a-zäöüß ]/.test(w)).map(([w]) => [cap(w), 100, 0]),
+    ];
+    for (const [name, base, cnt] of cand) {
+      const k = norm(name); if (!k || seen.has(k) || hidden.has(k) || k === q) continue;
+      const words = k.split(/[^a-zäöüß]+/);
+      let sc = k.startsWith(q) ? 3 : words.some(w => w.startsWith(q)) ? 2 : q.length >= 3 && k.includes(q) ? 1 : 0;
+      if (!sc) continue;
+      seen.add(k); out.push({ name, n: cnt, score: base + sc * 10000 - k.length });
+    }
+    return out.sort((a, b) => b.score - a.score).slice(0, n).map(x => ({ name: x.name, n: x.n, cat: categorize(x.name, s) }));
+  }
+  const savedItems = s => Object.values(s.list.freq || {}).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'de'));
   function forgetFrequent(s, name) { if (s.list.freq) delete s.list.freq[name.toLowerCase()]; (s.list.hiddenStaples = s.list.hiddenStaples || []).push(name.toLowerCase()); }
   // Liste als Text zum Teilen (WhatsApp, Nachrichten, AirDrop)
   function shareText(s) {
@@ -920,8 +1078,10 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       sides: hit.sides };
   }
   // Ergebnis eines Foto-Rezepts in einen Gericht-Entwurf übersetzen (vorhandene Zutaten/Beilagen wiederverwenden)
+  // Salz, Pfeffer, Wasser, Öl stehen in fast jedem Rezept – die hat man im Haus, sie kommen nicht ins Gericht
+  const BASICS = /^(salz|pfeffer|salz und pfeffer|salz & pfeffer|wasser|öl|olivenöl|rapsöl|sonnenblumenöl|pflanzenöl|speiseöl|bratöl|neutrales öl|meersalz|schwarzer pfeffer)$/i;
   function draftFromRecipe(s, r) {
-    const lines = (r.ingredients || []).map(x => ({ ing: ensureIngredient(s, x.name, x.unit), qty: x.qty == null ? null : x.qty, unit: x.unit || null, opt: !!x.optional }));
+    const lines = (r.ingredients || []).filter(x => x && x.name && !BASICS.test(String(x.name).trim().replace(/\s*\(.*\)$/, ''))).map(x => ({ ing: ensureIngredient(s, x.name, x.unit), qty: x.qty == null ? null : x.qty, unit: x.unit || null, opt: !!x.optional }));
     const sides = (r.sides || []).map(n => Object.values(s.dishes).find(d => d.type === 'side' && d.name.toLowerCase() === String(n).toLowerCase())).filter(Boolean).map(d => d.id);
     return { id: null, type: r.type === 'side' ? 'side' : 'main', name: r.name || '', emoji: r.emoji || (guessEmoji(r.name) || {}).emoji || '🍽️', tint: (guessEmoji(r.name) || {}).tint || '#E9D9B8', fav: false,
       base: lines.filter(l => !l.opt).map(({ ing, qty, unit }) => ({ ing, qty, unit })), optional: lines.filter(l => l.opt).map(({ ing, qty, unit }) => ({ ing, qty, unit })),
@@ -940,7 +1100,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       const ing = s.ings[l.ing];
       return `<div class="ie-line ${l.opt ? 'is-opt' : ''}" data-i="${i}">
         <span class="ie-name">${esc(ing ? ing.name : '?')}</span>
-        <input class="ie-qty" inputmode="decimal" placeholder="Menge" value="${l.qty == null ? '' : String(l.qty).replace('.', ',')}" aria-label="Menge">
+        <input class="ie-qty" inputmode="decimal" placeholder="1×" value="${l.qty == null ? '' : String(l.qty).replace('.', ',')}" aria-label="Menge">
         <select class="ie-unit" aria-label="Einheit">${UNITS.map(u => `<option ${u === (l.unit || (ing && ing.unit)) ? 'selected' : ''}>${u}</option>`).join('')}</select>
         ${cfg.optional === false ? '' : `<button type="button" class="ie-opt" title="Zwischen „immer“ und „nach Wahl“ wechseln">${l.opt ? 'nach Wahl' : 'immer'}</button>`}
         <button type="button" class="ie-del" aria-label="Entfernen">×</button></div>`;
@@ -1173,10 +1333,10 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   }
 
   /* ---------- Kleinkram für die Oberflächen ---------- */
-  function toast(msg, undo) {
+  function toast(msg, undo, label) {
     let el = document.querySelector('.fa-toast');
     if (!el) { el = document.createElement('div'); el.className = 'fa-toast'; document.body.appendChild(el); }
-    el.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button">Rückgängig</button>' : ''}`;
+    el.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button type="button">${esc(label || 'Rückgängig')}</button>` : ''}`;
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     if (undo) el.querySelector('button').onclick = () => { undo(); el.classList.remove('show'); };
     clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 3600);
@@ -1209,7 +1369,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     mains, sides, saveDish, deleteDish,
     rangeDays, entryOn, flexEntries, pastOpen, setDay, moveEntry, removeEntry, markEaten, unmarkEaten, nextFreeDay, freeDays, entryParts, optLabels, joinAnd,
     lastEaten, daysSince, timesEaten, suggestions,
-    shopping, groupByCat, addManual, parseItem, guessCat, setCategory, learnedCat, plannedDays, toggleCheck, toggleHave, removeManual, clearChecked, print,
-    aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, shareText, mountIngEditor, mountDishForm, toast, dishArt, theme,
+    shopping, adjustItem, mergeDuplicates, canon, packOf, groupByCat, addManual, parseItem, guessCat, setCategory, learnedCat, plannedDays, toggleCheck, toggleHave, removeManual, clearChecked, print,
+    aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, suggestItems, savedItems, shareText, mountIngEditor, mountDishForm, toast, dishArt, theme,
   };
 })(window);

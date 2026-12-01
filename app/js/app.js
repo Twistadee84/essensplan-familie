@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '1.9';
+const APP_VERSION = '2.0';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 const TH = {
   get palette() { return (S.state.prefs.app || {}).palette || 'a'; },
@@ -19,7 +19,7 @@ darkMQ.addEventListener && darkMQ.addEventListener('change', applyTheme);
 applyTheme();
 const s = () => S.state;
 const esc = FA.esc;
-const ui = { view: (location.hash.slice(1) || 'home'), moving: null, libType: 'main', libSort: 'long', libQ: '', sheet: null, lastT: null };
+const ui = { justChecked: new Set(), view: (location.hash.slice(1) || 'home'), moving: null, libType: 'main', libSort: 'long', libQ: '', sheet: null, lastT: null };
 
 const I = {
   home: '<path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>',
@@ -133,6 +133,7 @@ function openSheet(o) { const was = !!ui.sheet; ui.sheet = o; renderSheet(!was);
 /* Was planmäßig gestern oder früher dran war, gilt automatisch als gegessen.
    Falls nicht: Tag antippen → „Doch nicht gegessen“. */
 function autoEat() {
+  if (FA.mergeDuplicates(s())) S.save();  // doppelte Artikel (Varianten) zu einer Zeile zusammenlegen
   const past = FA.pastOpen(s()); if (!past.length) return false;
   past.forEach(e => FA.markEaten(s(), e.id)); S.save(); return true;
 }
@@ -162,7 +163,7 @@ function vLib() {
   const hist = [...st.history].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   return `
   <div class="home-head"><div><p class="eyebrow">${n} ${ui.libType === 'main' ? 'Hauptgerichte' : 'Beilagen'}</p><h1>Gerichte</h1></div>
-    <div class="head-acts"><button class="btn primary sm desk-only" data-a="newChoice">${ic('plus')} ${ui.libType === 'main' ? 'Gericht' : 'Beilage'}</button></div></div>
+    <div class="head-acts"><button class="btn primary sm" data-a="newChoice">${ic('plus')} ${ui.libType === 'main' ? 'Gericht' : 'Beilage'}</button></div></div>
   <label class="search lib-search">${ic('search')}<input id="lib-q" type="search" placeholder="Suchen …" value="${esc(ui.libQ)}" autocomplete="off"></label>
   <div class="lib-bar"><div class="seg">${[['main', 'Gerichte'], ['side', 'Beilagen']].map(([k, l]) => `<button class="${ui.libType === k ? 'on' : ''}" data-a="libType" data-t="${k}">${l}</button>`).join('')}</div>
     <label class="sort-sel"><span class="muted">Sortieren</span><select id="lib-sort" aria-label="Sortieren">${[['long', 'Lange nicht'], ['often', 'Häufig'], ['fav', '♥ Favoriten'], ['az', 'A–Z']].map(([k, l]) => `<option value="${k}" ${ui.libSort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
@@ -180,11 +181,15 @@ const camIcon = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentC
 const scanBtn = (cls = 'btn') => `<label class="${cls}" style="cursor:pointer">${camIcon} Zettel scannen<input type="file" id="scan-file" accept="image/*" capture="environment" hidden></label>`;
 function itemRow(i, P) {
   const src = i.manual ? 'selbst hinzugefügt' : i.sources.join(' · ');
-  return `<div class="item ${i.checked ? 'done' : ''}">
+  const changed = !i.manual && i.extra;
+  // Menge direkt am Namen wie auf einem Zettel; „1ד lassen wir weg (eine Packung ist selbstverständlich)
+  const showQty = P.qty && i.qty && (i.count == null || i.count !== 1 || changed);
+  return `<div class="item ${i.checked ? 'done' : ''}" data-key="${esc(i.key)}">
     <button class="cbox" data-a="chk" data-k="${esc(i.key)}" aria-label="Abhaken">${ic('check')}</button>
-    <div class="txt" data-a="chk" data-k="${esc(i.key)}"><span class="nm">${esc(i.name)}</span>${P.qty && i.qty ? `<span class="qt">${esc(i.qty)}</span>` : ''}
-      ${P.src ? `<span class="src">${esc(src)}</span>` : ''}</div>
-    ${i.manual ? `<button class="have-btn" data-a="itemEdit" data-id="${i.id}">Ändern</button>` : `<button class="have-btn" data-a="have" data-ing="${i.ing}">Haben wir</button>`}
+    <div class="txt" data-a="chk" data-k="${esc(i.key)}"><span class="nm">${esc(i.name)}</span>${showQty ? `<span class="qt ${changed ? 'changed' : ''}">${esc(i.qty)}</span>` : ''}
+      ${P.src ? `<span class="src ${P.src === 'auto' ? 'src-auto' : ''}">${esc(src)}</span>` : ''}</div>
+    ${ui.editList ? `<button class="row-del del-red" data-a="rowDel" data-k="${esc(i.key)}" aria-label="Entfernen">${ic('trash')}</button>`
+      : `<button class="edit-btn" data-a="item" data-k="${esc(i.key)}" aria-label="Menge und Details">${ic('edit')}</button>`}
   </div>`;
 }
 const listGroups = (st, items, P) => FA.listGroups(st, items, P);
@@ -193,19 +198,22 @@ function vList() {
   const need = all.filter(i => !i.have), have = all.filter(i => i.have);
   const done = need.filter(i => i.checked).length;
   let days = FA.rangeDays(st).filter(d => d >= FA.today()); if (P.days) days = days.slice(0, P.days);
-  const shown = P.checked === 'hide' ? need.filter(i => !i.checked) : need;
-  const sortDone = its => P.checked === 'end' ? [...its.filter(i => !i.checked), ...its.filter(i => i.checked)] : its;
+  const shown = P.checked === 'hide' ? need.filter(i => !i.checked || ui.justChecked.has(i.key)) : need;
+  // Gerade (in diesem Besuch der Liste) abgehakte bleiben an ihrem Platz – erst beim nächsten Öffnen ans Ende
+  const settled = i => i.checked && !ui.justChecked.has(i.key);
+  const sortDone = its => P.checked === 'end' ? [...its.filter(i => !settled(i)), ...its.filter(settled)] : its;
   return `
   <div class="page-head"><div><p class="eyebrow">${days.length ? `Für ${FA.wd(days[0])} ${FA.dm(days[0])} – ${FA.wd(days[days.length - 1])} ${FA.dm(days[days.length - 1])}` : 'Kein Zeitraum'}${P.days ? ` · nächste ${P.days} Tage` : ''}</p><h1 class="display">Einkauf</h1></div>
     <div class="row-btns"><button class="btn lime" data-a="zettel">${ic('print')} Zettel</button></div></div></div>
   <section class="card list-head">
-    <div class="top"><span class="big-num">${need.length - done}</span><span class="muted">offen · ${done} im Wagen</span><div class="bar" style="flex:1;min-width:120px"><i style="width:${need.length ? Math.round(done / need.length * 100) : 0}%"></i></div>${done ? `<button class="btn sm ghost" data-a="clearDone">Erledigte leeren</button>` : ''}</div>
-    <div class="addrow"><div class="inp"><input id="l-add" placeholder="z. B. 2 Gurken" autocomplete="off" enterkeyhint="done"><button type="button" class="cat-hint" id="l-cat" data-a="catNew" hidden></button></div><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>
-    ${(() => { const f = FA.frequentItems(st); return f.length ? `<div class="freq"><span class="muted">Häufig:</span>${f.map(n => `<button class="chip" data-a="addFreq" data-n="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>` : ''; })()}
+    <div class="top"><span class="big-num" id="l-open">${need.length - done}</span><span class="muted"><span class="hide-sm-inline">offen · </span><span id="l-done">${done}</span> im Wagen</span><div class="bar" style="flex:1;min-width:80px"><i id="l-bar" style="width:${need.length ? Math.round(done / need.length * 100) : 0}%"></i></div>${need.length ? `<button class="btn sm ${ui.editList ? 'primary' : 'ghost'}" data-a="editList">${ui.editList ? 'Fertig' : 'Bearbeiten'}</button>` : ''}</div>
+    ${ui.editList ? `<div class="edit-bar">${done ? `<button class="btn sm ghost" data-a="clearDone">Abgehakte entfernen (${done})</button>` : ''}${st.list.manual.length ? `<button class="btn sm ghost danger" data-a="delAllManual">Alle selbst ergänzten entfernen</button>` : ''}<span class="muted">Mülltonne = Artikel entfernen</span></div>` : ''}
+    <div class="addrow"><div class="inp"><input id="l-add" placeholder="z. B. 2 Gurken" autocomplete="off" enterkeyhint="done"><button type="button" class="cat-hint" id="l-cat" data-a="catNew" hidden></button><div class="l-sugg" id="l-sugg" hidden></div></div><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>
+    ${(() => { const f = FA.frequentItems(st); return f.length ? `<div class="freq"><button class="freq-edit" data-a="savedItems" aria-label="Häufig gekaufte Artikel bearbeiten">Häufig ✎</button>${f.map(n => `<button class="chip" data-a="addFreq" data-n="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>` : ''; })()}
   </section>
   <div class="cols">${listGroups(st, shown, P).map(g => `<section class="group"><h3><span class="e">${g.emoji}</span>${esc(g.title)}<span class="n">${g.items.filter(i => !i.checked).length}</span></h3>${sortDone(g.items).map(i => itemRow(i, P)).join('')}</section>`).join('') || '<p class="muted">Nichts zu kaufen. Plane ein paar Abende oder schreib etwas dazu.</p>'}</div>
   ${P.checked === 'hide' && done ? `<p class="hint">${done} abgehakte Artikel ausgeblendet.</p>` : ''}
-  ${have.length ? `<section class="have-sec"><p class="eyebrow" style="margin-bottom:6px">Haben wir schon · wird nicht gedruckt</p>${have.map(i => `<div class="item"><div class="txt"><span class="nm">${esc(i.name)}</span>${P.qty && i.qty ? `<span class="qt">${esc(i.qty)}</span>` : ''}</div><button class="have-btn" data-a="have" data-ing="${i.ing}">Doch kaufen</button></div>`).join('')}</section>` : ''}`;
+  ${have.length ? `<section class="have-sec"><p class="eyebrow" style="margin-bottom:6px">Haben wir schon · wird nicht gedruckt</p>${have.map(i => `<div class="item"><div class="txt"><span class="nm">${esc(i.name)}</span></div><button class="have-btn" data-a="buyAgain" data-k="${esc(i.key)}">Doch kaufen</button></div>`).join('')}</section>` : ''}`;
 }
 
 /* ---------- Render ---------- */
@@ -217,14 +225,8 @@ function render(anim) {
   m.innerHTML = VIEWS[ui.view]();
   if (anim) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); window.scrollTo({ top: 0 }); }
   renderNav();
-  renderFab();
+  document.body.classList.toggle('editing', !!ui.editList && ui.view === 'list');
   if (ui.sheet && ['compose', 'pick', 'range', 'day', 'move'].includes(ui.sheet.t)) renderSheet();
-}
-/* Runder Plus-Knopf unten rechts (nur Handy) */
-function renderFab() {
-  let f = document.getElementById('fab');
-  if (!f) { f = document.createElement('button'); f.id = 'fab'; f.className = 'fab'; f.dataset.a = 'fab'; f.innerHTML = ic('plus'); document.body.appendChild(f); }
-  f.setAttribute('aria-label', ui.view === 'list' ? 'Artikel hinzufügen' : ui.view === 'lib' ? 'Neues Gericht' : 'Abend planen');
 }
 
 /* ---------- Sheets ---------- */
@@ -313,14 +315,48 @@ const SHEETS = {
       foot: `<span class="sum"></span><button class="btn primary" data-a="close">Fertig</button>`,
     };
   },
+  saved() {
+    const st = s(), list = FA.savedItems(st);
+    return {
+      head: sheetHead('Für Vorschläge und „Häufig“', 'Gespeicherte Artikel'),
+      body: `<p class="muted" style="margin:0 0 10px;font-size:14px">Alles, was ihr schon einmal selbst eingetippt habt. Falsches einfach löschen – es wird dann nicht mehr vorgeschlagen.</p>
+        ${list.length ? `<div class="saved-list">${list.map(f => { const k = FA.catOf(FA.categorize(f.name, st)); return `<div class="saved-row"><span class="e">${k.emoji}</span><span class="pt"><b>${esc(f.name)}</b><small>${f.n}× eingetippt</small></span><button class="row-del" data-a="savedDel" data-n="${esc(f.name)}" aria-label="Löschen">${ic('trash')}</button></div>`; }).join('')}</div>`
+          : '<p class="muted">Noch nichts gespeichert.</p>'}`,
+      foot: `<span class="sum"></span><button class="btn primary" data-a="close">Fertig</button>`,
+    };
+  },
+  item() {
+    const st = s(), it = FA.shopping(st).find(x => x.key === ui.sheet.key);
+    if (!it) return { head: sheetHead('', ''), body: '<p class="muted">Der Artikel steht nicht mehr auf der Liste.</p>' };
+    const k = FA.catOf(it.cat), weight = it.manual && it.count == null;
+    const val = it.have ? 0 : weight ? it.qty : it.count;
+    return {
+      head: sheetHead(`${k.emoji} ${esc(k.name)}`, esc(it.name)),
+      body: `<div class="stepper-big"><button data-a="itemStep" data-d="-1" aria-label="weniger">−</button>
+          <div class="val"><b>${esc(weight ? val : FA.fmtNum(val) + '×')}</b><small>${it.have ? 'haben wir schon' : 'kaufen'}</small></div>
+          <button data-a="itemStep" data-d="1" aria-label="mehr">+</button></div>
+        ${!it.manual ? `<div class="breakdown">${it.detail.map(([l, n]) => `<div>${esc(l)}<span>${esc(n)}</span></div>`).join('')}
+          ${it.cook && it.detail.length > 1 ? `<div>Zusammen fürs Kochen<span>${esc(it.cook)}</span></div>` : ''}
+          ${it.extra > 0 ? `<div>Extra dazu<span class="plus">+${FA.fmtNum(it.extra)}×</span></div>` : ''}
+          ${it.extra < 0 && !it.have ? `<div>Haben wir schon<span class="minus">−${FA.fmtNum(-it.extra)}×</span></div>` : ''}
+          <div class="tot">Zu kaufen<span>${it.have ? 'nichts' : FA.fmtNum(it.count) + '×'}</span></div></div>
+          ${it.extra || it.have ? `<button class="reset" data-a="itemReset">Zurück auf ${FA.fmtNum(it.base)}× für die Gerichte</button>` : ''}` : ''}
+        <div class="acts-list">
+          <button class="act" data-a="itemCat"><span class="e">${k.emoji}</span><span>Kategorie<small>${esc(k.name)}</small></span><span class="chev">›</span></button>
+          ${it.manual ? `<button class="act danger" data-a="mdel" data-id="${it.id}"><span class="e">🗑</span><span>Von der Liste entfernen</span></button>`
+            : !it.have ? `<button class="act" data-a="itemHave"><span class="e">🏠</span><span>Haben wir schon<small>nichts davon kaufen</small></span></button>` : ''}
+        </div>`,
+      foot: `<span class="sum"></span><button class="btn primary" data-a="close">Fertig</button>`,
+    };
+  },
   cat() {
     const st = s(), c = ui.sheet, m = c.id && st.list.manual.find(x => x.id === c.id);
-    const name = m ? m.name : c.name, cur = m ? m.cat : (ui.newCat || FA.guessCat(st, c.name));
+    const name = m ? m.name : c.name, cur = m ? m.cat : c.back ? FA.catOf(FA.categorize(c.name, st)).id : (ui.newCat || FA.guessCat(st, c.name));
     return {
-      head: sheetHead(m ? 'Artikel' : 'Wird einsortiert unter …', esc(name)),
+      head: sheetHead(m || c.back ? 'Kategorie' : 'Wird einsortiert unter …', esc(name)),
       body: `<div class="c-h" style="margin-top:4px">Kategorie <small>wird für „${esc(name)}“ gemerkt</small></div>
         <div class="cat-grid">${FA.CATS.map(k => `<button class="cat-tile ${k.id === cur ? 'on' : ''}" data-a="catSet" data-c="${k.id}"><span class="e">${k.emoji}</span>${esc(k.name)}</button>`).join('')}</div>
-        ${m ? `<div class="acts-list" style="margin-top:16px"><button class="act danger" data-a="mdel" data-id="${m.id}"><span class="e">🗑</span><span>Von der Liste entfernen</span></button></div>` : ''}`,
+        ${m && !c.back ? `<div class="acts-list" style="margin-top:16px"><button class="act danger" data-a="mdel" data-id="${m.id}"><span class="e">🗑</span><span>Von der Liste entfernen</span></button></div>` : ''}`,
     };
   },
   zettel() {
@@ -448,7 +484,7 @@ const SHEETS = {
         + row('Einkaufen für', 'Praktisch, wenn ihr zweimal pro Woche einkauft', seg('days', [[0, 'Ganzer Plan'], [3, '3 Tage'], [5, '5 Tage']]))
         + row('Abgehakte', '', seg('checked', [['stay', 'Bleiben'], ['end', 'Ans Ende'], ['hide', 'Ausblenden']]))
         + row('Mengen anzeigen', '', tog('qty'))
-        + row('„Wofür“ anzeigen', 'Welches Gericht den Artikel braucht', tog('src'))
+        + row('„Wofür“ anzeigen', 'Welches Gericht den Artikel braucht – am Handy spart „Nur am Mac“ Platz', seg('src', [['auto', 'Nur am Mac'], ['true', 'Immer'], ['false', 'Nie']]))
         + row('Ideen ohne festen Tag mitkaufen', '', tog('flex'))
         + `<div class="c-h" style="margin-top:22px">Druck</div>`
         + row('Spalten', '', seg('pcols', [[1, '1'], [2, '2']]))
@@ -471,7 +507,7 @@ const SHEETS = {
         ${c.rows.map((r, i) => `<div class="item" style="background:var(--surface-2);margin-bottom:5px;${r.status === 'dupe' ? 'opacity:.6' : ''}">
           <button class="cbox" style="${r.on ? 'background:var(--lime-line);border-color:var(--lime-line);color:#fff' : ''}" data-a="scanToggle" data-i="${i}" aria-label="Auswählen">${ic('check')}</button>
           <div class="txt"><input class="scan-name" data-i="${i}" value="${esc(r.name)}" style="width:100%;border:0;background:transparent;font:inherit;font-weight:700;font-size:16px;color:inherit;outline:none;padding:0">
-          <span class="src">${r.status === 'dupe' ? 'steht schon auf der Liste – wird übersprungen' : r.status === 'unsure' ? 'unsicher erkannt – bitte prüfen' : FA.catOf(FA.categorize(r.name, s())).name}</span></div></div>`).join('') || '<p class="muted">Keine neuen Einträge gefunden.</p>'}
+          <span class="src">${r.status === 'dupe' ? 'steht schon auf der Liste – wird übersprungen' : r.status === 'qty' ? 'steht schon drauf – Menge wird übernommen' : r.status === 'unsure' ? 'unsicher erkannt – bitte prüfen' : FA.catOf(FA.categorize(r.name, s())).name}</span></div></div>`).join('') || '<p class="muted">Keine neuen Einträge gefunden.</p>'}
         ${c.ticks.length ? `<div class="c-h">Auf dem Papier abgehakt</div>${c.ticks.map((t, i) => `<div class="item" style="background:var(--surface-2);margin-bottom:5px"><button class="cbox" style="${t.on ? 'background:var(--lime-line);border-color:var(--lime-line);color:#fff' : ''}" data-a="scanTick" data-i="${i}">${ic('check')}</button><div class="txt"><span class="nm">${esc(t.name)}</span><span class="src">als erledigt markieren</span></div></div>`).join('')}` : ''}`,
       foot: `<button class="btn ghost" data-a="close">Verwerfen</button><span class="sum"></span><button class="btn primary" data-a="scanApply" ${n ? '' : 'disabled style="opacity:.5"'}>${n} übernehmen</button>` };
   },
@@ -482,6 +518,7 @@ const SHEETS = {
         <div class="settings-row"><div><b>Darstellung</b><div class="muted">Gilt nur für dieses Gerät</div></div><div class="seg">${[['light', 'Hell'], ['dark', 'Dunkel'], ['auto', 'Wie Handy']].map(([k, l]) => `<button class="${getMode() === k ? 'on' : ''}" data-a="mode" data-m="${k}">${l}</button>`).join('')}</div></div>
         <div class="settings-row"><div><b>Farbwelt</b><div class="muted">Limette · Zitrus · Lavendel</div></div>
           <div class="swatches">${[['a', '#D4FF3A'], ['b', '#FFE45C'], ['c', '#C9C2FF']].map(([k, c]) => `<button class="swatch ${TH.palette === k ? 'on' : ''}" style="background:${c}" data-a="palette" data-p="${k}" aria-label="Farbwelt ${k}"></button>`).join('')}</div></div>
+        <div class="settings-row"><div><b>Gespeicherte Artikel</b><div class="muted">Vorschläge und „Häufig“ beim Einkauf</div></div><button class="btn sm" data-a="savedItems">Bearbeiten</button></div>
         <div class="settings-row"><div><b>Datensicherung</b><div class="muted">Alle Gerichte, Pläne und die Liste als Datei sichern</div></div><button class="btn sm" data-a="exportData">Exportieren</button></div>
         <div class="settings-row"><div><b>Sicherung laden</b><div class="muted">Ersetzt die aktuellen Daten durch eine Sicherungsdatei</div></div><label class="btn sm ghost" style="cursor:pointer">Importieren<input type="file" id="imp-file" accept="application/json,.json" hidden></label></div>
         <div class="settings-row"><div><b>Neu starten</b><div class="muted">Plan, Verlauf und Liste leeren – Gerichte bleiben</div></div><button class="btn sm ghost" data-a="startFresh">Leeren</button></div>
@@ -522,7 +559,7 @@ function closeSheet() {
 
 /* ---------- Aktionen ---------- */
 const A = {
-  go: d => { ui.view = d.v; ui.moving = null; history.replaceState(null, '', '#' + d.v); render(true); },
+  go: d => { ui.editList = false; ui.justChecked = new Set(); ui.view = d.v; ui.moving = null; history.replaceState(null, '', '#' + d.v); render(true); },
   compose: d => openCompose(d.date || null),
   editEntry: d => openCompose(null, { entryId: d.id }),
   listPrefs: () => openSheet({ t: 'listprefs' }),
@@ -579,14 +616,23 @@ const A = {
     st.plan = st.plan.filter(e => !ids.has(e.id)); commit();
     FA.toast('Woche geleert', () => restore(sn));
   },
-  itemEdit: d => openSheet({ t: 'cat', id: d.id }),
+  item: d => openSheet({ t: 'item', key: d.k }),
+  savedItems: () => openSheet({ t: 'saved' }),
+  savedDel: d => { const sn = snap(); FA.forgetFrequent(s(), d.n); S.save(); render(); renderSheet(); FA.toast(`„${d.n}“ gelöscht`, () => { restore(sn); renderSheet(); }); },
+  pickSugg: d => { const el = document.getElementById('l-add'); if (!el) return; const p = FA.parseItem(el.value); el.value = (p.n != null ? FA.fmtNum(p.n) + (p.unit && p.unit !== 'Stk' ? ' ' + p.unit : '') + ' ' : '') + d.n; addItem(); },
+  itemStep: d => { FA.adjustItem(s(), ui.sheet.key, +d.d); commit(); renderSheet(); },
+  itemReset: () => { const st = s(), it = FA.shopping(st).find(x => x.key === ui.sheet.key); if (!it) return; delete st.list.have[it.ing]; st.list.manual = st.list.manual.filter(m => m.ing !== it.ing); commit(); renderSheet(); },
+  itemHave: () => { const st = s(), it = FA.shopping(st).find(x => x.key === ui.sheet.key); if (!it) return; const sn = snap(); st.list.have[it.ing] = true; st.list.manual = st.list.manual.filter(m => m.ing !== it.ing); closeSheet(); commit(); FA.toast(`${it.name}: haben wir schon`, () => restore(sn)); },
+  itemCat: () => { const st = s(), it = FA.shopping(st).find(x => x.key === ui.sheet.key); if (!it) return; openSheet(it.manual ? { t: 'cat', id: it.id, back: { t: 'item', key: it.key } } : { t: 'cat', name: it.name, back: { t: 'item', key: it.key } }); },
+  buyAgain: d => { const st = s(), it = FA.shopping(st).find(x => x.key === d.k); if (!it) return; delete st.list.have[it.ing]; st.list.manual = st.list.manual.filter(m => m.ing !== it.ing); commit(); },
   catNew: () => { const el = document.getElementById('l-add'); const p = FA.parseItem(el ? el.value : ''); if (!p.name) return; openSheet({ t: 'cat', name: p.name }); },
   catSet: d => {
     const st = s(), c = ui.sheet, k = FA.catOf(d.c);
-    if (c.id) {
-      const m = st.list.manual.find(x => x.id === c.id); if (!m) return closeSheet();
-      const sn = snap(); FA.setCategory(st, m.name, d.c); closeSheet(); commit();
-      FA.toast(`„${m.name}“ → ${k.emoji} ${k.name} – wird gemerkt`, () => restore(sn));
+    if (c.id || c.back) {
+      const m = c.id && st.list.manual.find(x => x.id === c.id), name = m ? m.name : c.name;
+      const sn = snap(); FA.setCategory(st, name, d.c);
+      if (c.back) { S.save(); render(); openSheet(c.back); } else { closeSheet(); commit(); }
+      FA.toast(`„${name}“ → ${k.emoji} ${k.name} – wird gemerkt`, () => restore(sn));
     } else {
       ui.newCat = d.c; closeSheet(); showCatHint();
       const el = document.getElementById('l-add'); if (el) el.focus();
@@ -600,18 +646,39 @@ const A = {
   editDish: d => { ui.sheet = { t: 'dish', id: d.id }; renderSheet(true); },
   newChoice: () => { ui.sheet = { t: 'newChoice' }; renderSheet(true); },
   newDish: d => { ui.sheet = { t: 'dish', id: null, type: d.type || 'main', ai: !!d.ai }; renderSheet(true); },
-  chk: d => { FA.toggleCheck(s(), d.k); commit(); },
+  chk: d => {
+    const st = s(); FA.toggleCheck(st, d.k); ui.justChecked.add(d.k); S.save();
+    const on = !!st.list.checked[d.k];
+    try { if (on && navigator.vibrate) navigator.vibrate(12); } catch (e) { /* */ }
+    if (ui.view !== 'list' || ui.editList) return render();
+    document.querySelectorAll(`.item[data-key="${CSS.escape(d.k)}"]`).forEach(row => { row.classList.toggle('done', on); row.classList.remove('pop'); void row.offsetWidth; if (on) row.classList.add('pop'); });
+    updateListHead(); renderNav();
+  },
   have: d => { FA.toggleHave(s(), d.ing); commit(); },
   mdel: d => { const sn = snap(); FA.removeManual(s(), d.id); if (ui.sheet) closeSheet(); commit(); FA.toast('Entfernt', () => restore(sn)); },
   addItem: () => addItem(),
-  clearDone: () => { const sn = snap(); FA.clearChecked(s()); commit(); FA.toast('Abgehakte zurückgesetzt', () => restore(sn)); },
+  clearDone: () => { const sn = snap(); FA.clearChecked(s()); commit(); FA.toast('Abgehakte entfernt', () => restore(sn)); },
+  editList: () => { ui.editList = !ui.editList; render(); },
+  rowDel: d => {
+    const st = s(), it = FA.shopping(st).find(x => x.key === d.k); if (!it) return;
+    const sn = snap();
+    if (it.manual) FA.removeManual(st, it.id);
+    else { st.list.have[it.ing] = true; st.list.manual = st.list.manual.filter(m => m.ing !== it.ing); }  // kommt aus einem Gericht → „Haben wir schon“
+    commit(); FA.toast(it.manual ? `${it.name} entfernt` : `${it.name}: wird nicht gekauft`, () => restore(sn));
+  },
+  delAllManual: () => {
+    const st = s(), n = st.list.manual.length; if (!n) return;
+    if (!confirm(`Alle ${n} selbst ergänzten Artikel und Zusatzmengen entfernen? Was die Gerichte brauchen, bleibt auf der Liste.`)) return;
+    const sn = snap(); st.list.manual.forEach(m => delete st.list.checked['m:' + m.id]); st.list.manual = []; commit();
+    FA.toast('Selbst ergänzte entfernt', () => restore(sn));
+  },
   print: () => { if (ui.sheet) closeSheet(); const r = FA.print(s()); S.save(); if (r && !r.fits) FA.toast('Sehr lange Liste – passt auch verkleinert nicht ganz auf eine Seite.'); },
   lp: d => { const st = s(); const v = d.v === 'true' ? true : d.v === 'false' ? false : /^\d+$/.test(d.v) ? +d.v : d.v; st.list.prefs = Object.assign({}, st.list.prefs, { [d.k]: v }); S.save(); render(); renderSheet(); },
   scanToggle: d => { const r = ui.sheet.rows[+d.i]; r.on = !r.on; renderSheet(); },
   scanTick: d => { const t = ui.sheet.ticks[+d.i]; t.on = !t.on; renderSheet(); },
   scanApply: () => {
     const st = s(), c = ui.sheet, sn = snap();
-    const added = c.rows.filter(r => r.on && r.name.trim()).map(r => FA.addManual(st, r.name.trim())).filter(Boolean).map(r => r.m.name);
+    const added = c.rows.filter(r => r.on && r.name.trim()).map(r => FA.addManual(st, r.name.trim())).filter(r => r && r.merged !== 'exists');
     c.ticks.filter(t => t.on).forEach(t => { st.list.checked[t.key] = true; });
     closeSheet(); commit();
     FA.toast(`${added.length} ergänzt${c.ticks.some(t => t.on) ? ', Abgehaktes übernommen' : ''}`, () => restore(sn));
@@ -642,7 +709,7 @@ const A = {
   cNewSide: () => { ui.sheet = { t: 'newside', back: ui.sheet }; renderSheet(); },
   cBack: () => { ui.sheet = ui.sheet.back; renderSheet(); },
   cPeople: d => { const c = ui.sheet, hh = FA.household(s()); c.people = +d.n === 0 ? null : Math.max(1, Math.min(20, (c.people || hh) + +d.n)); if (c.people === hh) c.people = null; renderSheet(); },
-  addFreq: d => { const sn = snap(); FA.addManual(s(), d.n); commit(); FA.toast(`+ ${d.n}`, () => restore(sn)); },
+  addFreq: d => { const sn = snap(), r = FA.addManual(s(), d.n); if (r && r.merged === 'exists') return offerPlusOne(r); commit(); FA.toast(`+ ${d.n}`, () => restore(sn)); },
   share: async () => {
     const text = FA.shareText(s());
     try {
@@ -681,7 +748,11 @@ async function runScan(file) {
     const isDupe = n => { const x = n.trim().toLowerCase(); return names.some(m => m === x || m.includes(x) || x.includes(m)); };
     if (!ui.sheet || ui.sheet.t !== 'scan') return;
     Object.assign(ui.sheet, { state: 'review', simulated: r.simulated, image: r.image,
-      rows: (r.items || []).map(it => { const dupe = isDupe(it.name); return { name: it.name, status: dupe ? 'dupe' : it.sure === false ? 'unsure' : 'new', on: !dupe && it.sure !== false }; }),
+      rows: (r.items || []).map(it => {
+        const p = FA.parseItem(it.name), dupe = isDupe(p.name);
+        const status = dupe ? (p.n != null ? 'qty' : 'dupe') : it.sure === false ? 'unsure' : 'new';
+        return { name: it.name, status, on: status === 'new' || status === 'qty' };
+      }),
       ticks: (r.checked || []).map(n => list.find(i => i.name.toLowerCase() === String(n).toLowerCase() && !i.checked)).filter(Boolean).map(i => ({ name: i.name, key: i.key, on: true })) });
   } catch (e) { if (ui.sheet) Object.assign(ui.sheet, { state: 'error', error: e.message }); }
   renderSheet();
@@ -693,6 +764,19 @@ async function runRecipe(file) {
     ui.sheet = { t: 'dish', id: null, type: r.type || 'main', draft: FA.draftFromRecipe(s(), r), simulated: r.simulated }; renderSheet(true);
   } catch (e) { FA.toast(e.message); }
 }
+/* Zähler, Balken und Gruppenzahlen nach dem Abhaken aktualisieren, ohne die Liste neu zu zeichnen */
+function updateListHead() {
+  const need = FA.shopping(s()).filter(i => !i.have), done = need.filter(i => i.checked).length;
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  set('l-open', need.length - done); set('l-done', done);
+  const bar = document.getElementById('l-bar'); if (bar) bar.style.width = (need.length ? Math.round(done / need.length * 100) : 0) + '%';
+  document.querySelectorAll('.cols .group').forEach(g => { const n = g.querySelectorAll('.item:not(.done)').length, el = g.querySelector('h3 .n'); if (el) el.textContent = n; });
+}
+/* Steht schon drauf: nichts ungefragt ändern, aber „+1“ anbieten */
+function offerPlusOne(r) {
+  const it = r.item, what = it.manual ? '' : it.sources.length ? ` (${it.sources.filter(x => !/extra|haben wir/.test(x)).map(x => x.split(' · ').pop()).join(', ')})` : '';
+  FA.toast(`${it.name} steht schon drauf: ${it.have ? 'haben wir' : it.qty}${what}`, () => { const sn = snap(); FA.adjustItem(s(), it.key, 1); commit(); FA.toast(`${it.name}: jetzt ${(FA.shopping(s()).find(x => x.key === it.key) || {}).qty || ''}`, () => restore(sn)); }, '+1');
+}
 function showCatHint() {
   const el = document.getElementById('l-add'), h = document.getElementById('l-cat'); if (!el || !h) return;
   const v = el.value.trim(); h.hidden = !v; if (!v) return;
@@ -702,13 +786,36 @@ function showCatHint() {
 function addItem() {
   const el = document.getElementById('l-add'); if (!el) return;
   const v = el.value.trim(); if (!v) { el.focus(); return; }
-  const sn = snap(), r = FA.addManual(s(), v); if (!r) return;
-  if (ui.newCat) { FA.setCategory(s(), r.m.name, ui.newCat); ui.newCat = null; }
-  el.value = ''; commit();
+  hideSugg();
+  // Spracheingabe liefert oft „Joghurt, Reis und Schnittlauch“ → mehrere Artikel
+  const parts = v.split(/\s*(?:,|;|\n|\s+und\s+|\s+&\s+)\s*/i).map(x => x.trim()).filter(Boolean);
+  const sn = snap();
+  if (parts.length > 1) {
+    ui.newCat = null;
+    const res = parts.map(x => FA.addManual(s(), x)).filter(Boolean), dup = res.filter(r => r.merged === 'exists').length;
+    el.value = ''; commit();
+    FA.toast(`${res.length - dup} Artikel ergänzt${dup ? ` · ${dup} ${dup === 1 ? 'stand' : 'standen'} schon drauf` : ''}`, () => restore(sn));
+    const n = document.getElementById('l-add'); n && n.focus();
+    return;
+  }
+  const r = FA.addManual(s(), v); if (!r) return;
+  el.value = '';
+  if (r.merged === 'exists') { ui.newCat = null; showCatHint(); return offerPlusOne(r); }
+  if (ui.newCat) { FA.setCategory(s(), r.m.name, ui.newCat); r.m.cat = ui.newCat; ui.newCat = null; }
+  commit();
   const cat = FA.catOf(r.m.cat);
-  FA.toast(r.merged ? `„${r.into}“ stand schon drauf – ${r.m.qty ? 'Menge ergänzt' : 'nicht doppelt aufgeschrieben'}` : `„${r.m.name}“ ${r.m.qty ? r.m.qty + ' ' : ''}→ ${cat.emoji} ${cat.name}`, () => restore(sn));
+  FA.toast(r.merged ? `„${r.into}“: jetzt ${r.m.qty}` : `${r.m.qty} ${r.m.name} → ${cat.emoji} ${cat.name}`, () => restore(sn));
   const n = document.getElementById('l-add'); n && n.focus();
 }
+/* Vorschläge unter dem Eingabefeld */
+function showSugg() {
+  const el = document.getElementById('l-add'), box = document.getElementById('l-sugg'); if (!el || !box) return;
+  const p = FA.parseItem(el.value), q = /[,;]|\sund\s/i.test(el.value) ? '' : p.name;
+  const list = q ? FA.suggestItems(s(), q, 5) : [];
+  box.hidden = !list.length; if (!list.length) return;
+  box.innerHTML = list.map(x => `<button type="button" class="sugg-row" data-a="pickSugg" data-n="${esc(x.name)}"><span class="e">${FA.catOf(x.cat).emoji}</span><span class="pt">${esc(x.name)}</span>${x.n > 1 ? `<small>${x.n}× gekauft</small>` : ''}</button>`).join('');
+}
+function hideSugg() { const box = document.getElementById('l-sugg'); if (box) box.hidden = true; }
 
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]');
@@ -723,7 +830,7 @@ document.addEventListener('input', ev => {
   if (t.id === 'p-q') { ui.sheet.q = t.value; document.getElementById('p-list').innerHTML = pickList(); }
   if (t.id === 'c-q') { ui.sheet.q = t.value; document.getElementById('c-grid').innerHTML = composeGrid(); }
   if (t.id === 'c-note') ui.sheet.note = t.value;
-  if (t.id === 'l-add') { if (!t.value.trim()) ui.newCat = null; showCatHint(); }
+  if (t.id === 'l-add') { if (!t.value.trim()) ui.newCat = null; showCatHint(); showSugg(); }
 });
 document.addEventListener('change', ev => {
   if (ev.target.id === 'lib-sort') { ui.libSort = ev.target.value; render(); }
@@ -744,8 +851,14 @@ document.addEventListener('change', ev => {
     r.readAsText(ev.target.files[0]);
   }
 });
+document.addEventListener('focusin', ev => { if (ev.target.id === 'l-add') { const h = ev.target.closest('.list-head'); if (h) h.classList.add('typing'); } });
+document.addEventListener('focusout', ev => {
+  if (ev.target.id !== 'l-add') return;
+  setTimeout(() => { hideSugg(); const el = document.getElementById('l-add'), h = el && el.closest('.list-head'); if (h && document.activeElement !== el && !el.value) h.classList.remove('typing'); }, 300);
+});
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && ev.target.id === 'l-add') { ev.preventDefault(); addItem(); }
+  if (ev.key === 'Escape') hideSugg();
   if (ev.key === 'Escape' && ui.sheet) closeSheet();
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('div.wrow[data-a]')) { ev.preventDefault(); ev.target.click(); }
 });

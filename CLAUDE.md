@@ -32,13 +32,26 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   Gericht antippen → ruhige Ansicht (Zutaten, Beilagen, Einplanen/Bearbeiten); Formular aufgeräumt:
   Zutaten und Extras getrennt, „Häufig“ erst beim Tippen, Beilagen über „+ Beilage“, Löschen unten.
   Mülltonne an geplanten Tagen (ab morgen) und „Ohne festen Tag“, „Woche leeren“ unter der Liste (Gegessenes bleibt).
-  Plus-Knopf unten rechts (nur Handy). Dunkelmodus pro Gerät (Einstellungen → Darstellung, localStorage `was-essen-wir:mode`), mehr Kontrast.
+  (Plus-Knopf unten rechts in 2.0 wieder entfernt – verdeckte Inhalte.) Dunkelmodus pro Gerät (Einstellungen → Darstellung, localStorage `was-essen-wir:mode`), mehr Kontrast.
 - 1.9: Schlauere Einkaufs-Kategorien: Wortende zählt (Hafer|milch), viel größere Stichwortliste (`KW`/`kwCat` in core.js).
   Kategorie änderbar (Hinweis unter dem Eingabefeld antippen, „Ändern“ an selbst ergänzten Artikeln); Korrekturen werden
   pro Haushalt gemerkt (`s.list.catLearn`, Sync-Sammlung `catlearn`, Datenformat VERSION 5 mit Migration).
   16 Abteilungen statt 10 (neu: Frühstück, Gewürze/Öl/Saucen, Süßes & Snacks, Drogerie & Baby, Haushalt, Tierbedarf),
   Wörterbuch mit ~1.200 Begriffen (`KW_SRC`), einmalige Neueinsortierung `recat` (VERSION 6). Unbekannte Kategorie-IDs → `catOf` → Sonstiges.
   Hinweis: Version 1.8 blendet Artikel mit neuen Kategorien aus – beide Handys zeitnah aktualisieren.
+- 2.0: Einkaufszettel zeigt Einkaufsmengen als „Anzahl ד statt Kochmengen (`shopping()` in core.js):
+  Zutat ohne Menge = 1× pro Gericht (Vorrat wie Salz/Öl max. 1×), Gramm/Stück werden über Verkaufseinheiten (`PACK_SRC`)
+  aufgerundet, Personenzahl skaliert mit. Ein Mengen-Knopf pro Zeile öffnet das Artikel-Fenster (− / +, Aufschlüsselung,
+  Kategorie, Haben wir). Zusatzmengen = manuelle Einträge mit `ing` und `unit:'x'` (auch negativ), siehe `adjustItem`/`setExtra`.
+  Eintippen/Scan: ohne Zahl 1×; Zahl bei vorhandenem Artikel = gewünschte Gesamtmenge; ohne Zahl doppelt → Hinweis mit „+1“.
+  Foto-/Text-Rezepte lassen Salz, Pfeffer, Öl, Wasser weg (`BASICS`).
+  Vorschläge beim Tippen (`suggestItems`: eingetippte Artikel `s.list.freq` → Zutaten → Wörterbuch), Tipp fügt direkt hinzu.
+  Einkauf → „Bearbeiten“ (ersetzt „Erledigte leeren“): Mülltonne je Zeile, Abgehakte entfernen, alle selbst ergänzten entfernen.
+  Abhaken ändert nur die Zeile (kein Neuaufbau, `updateListHead`); gerade Abgehakte bleiben bis zum nächsten Öffnen an ihrem Platz
+  (`ui.justChecked`). Handy: kompakte einzeilige Liste, „Wofür“ standardmäßig „Nur am Mac“ (`src:'auto'`), „Häufig“ erst beim Tippen.
+  Namensvarianten fallen zusammen (`canon`/`SYN`: Rinderhackfleisch = Rinderhack, Karotten = Möhren …), doppelte Einträge
+  legt `mergeDuplicates` beim Rendern zusammen. Rinderhack ≠ Schweinehack bleibt getrennt.
+  „Häufig ✎“ / Einstellungen → „Gespeicherte Artikel“ zum Löschen. Eingabe mit Kommas/„und“ (Spracheingabe) → mehrere Artikel.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.
