@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.3';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -90,7 +90,6 @@ function vHome() {
   const st = s(), t = FA.today(), days = FA.rangeDays(st);
   const planned = days.filter(d => FA.entryOn(st, d)).length;
   const flex = FA.flexEntries(st), te = FA.entryOn(st, t);
-  const open = FA.shopping(st).filter(i => !i.checked && !i.have).length;
   const tp = te && FA.entryParts(st, te), tsub = te && sidesText(st, te);
   return `${topBar()}
   <div class="headline"><h1 class="power">Wochenplan</h1><span class="edition" aria-label="Kalenderwoche ${isoWeek(days[0] || t)}">KW<b>${isoWeek(days[0] || t)}</b></span></div>
@@ -100,12 +99,12 @@ function vHome() {
     <span class="hero-art">${te ? picOf(te) : '<span class="art">🍽️</span>'}</span></div>` : ''}
   <div class="section"><b>Deine Woche</b><small>${planned} von ${days.length} geplant</small></div>
   <div class="days">${days.map((d, i) => weekRow(d, t, i)).join('')}</div>
-  <button class="dock" data-a="go" data-v="list" aria-label="Einkaufsliste öffnen"><strong>${open}</strong><span class="copy"><b>Einkaufsliste</b><small>offene Artikel</small></span><span class="dock-btn">Öffnen →</span></button>
-  <div class="section"><b>Ohne festen Tag</b><small>wird mit eingekauft</small></div>
-  <div class="days">${flex.map((e, i) => { const p = FA.entryParts(st, e); return `<div class="day" style="--shade:var(--tile${(i + 2) % 4})" role="button" tabindex="0" data-a="day" data-id="${e.id}"><span class="date">–</span><span class="pic">${picOf(e)}</span><span class="copy"><b>${esc(p.title)}</b><small>${esc(sidesText(st, e) || 'ohne festen Tag')}</small></span>${trashBtn(e)}</div>`; }).join('')}
-    <button class="day empty" data-a="pick" data-date=""><span class="date"></span><span class="pic">${ic('plus')}</span><span class="copy"><b>Gericht ohne Tag</b></span><span class="end">›</span></button></div>
+  ${flex.length ? `<div class="section"><b>Ohne festen Tag</b><small>wird mit eingekauft</small></div>
+  <div class="days">${flex.map((e, i) => { const p = FA.entryParts(st, e); return `<div class="day" style="--shade:var(--tile${(i + 2) % 4})" role="button" tabindex="0" data-a="day" data-id="${e.id}"><span class="date">–</span><span class="pic">${picOf(e)}</span><span class="copy"><b>${esc(p.title)}</b><small>${esc(sidesText(st, e) || 'ohne festen Tag')}</small></span>${trashBtn(e)}</div>`; }).join('')}</div>` : ''}
   ${clearable(st).length ? `<button class="clear-week" data-a="clearWeek">${ic('trash')} Woche leeren</button>` : ''}`;
 }
+// Nächster Samstag/Montag für die Zeitraum-Auswahl (beim Design-Umbau 2.1 versehentlich entfernt)
+function nextWeekday(dow) { let d = FA.today(); for (let i = 0; i < 8; i++, d = FA.addDays(d, 1)) if (FA.parse(d).getDay() === dow && i > 0) return d; return d; }
 /* Gericht wählen: einfache Liste, sortiert nach „lange nicht gegessen“ */
 function pickList() {
   const st = s(), c = ui.sheet, q = c.q.trim().toLowerCase(), ds = d => FA.daysSince(st, d.id);
