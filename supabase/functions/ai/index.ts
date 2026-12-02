@@ -9,7 +9,7 @@
 //   AI_DAILY_LIMIT      Standard: 40 Anfragen pro Haushalt und Tag
 //   OPENAI_IMAGE_MODEL  Standard: gpt-image-2.6-flare   (KI-Teller, braucht OPENAI_API_KEY)
 //   OPENAI_IMAGE_QUALITY  Standard: medium
-//   PLATE_DAILY_LIMIT   Standard: 10 Teller-Bilder pro Haushalt und Tag
+//   PLATE_DAILY_LIMIT   Standard: 100 Teller-Bilder pro Haushalt und Tag
 // Speicher: öffentlicher Storage-Bucket „plates“ (siehe schema.sql)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
     const today0 = new Date().toISOString().slice(0, 10);
     if (task === "plate") {
       if (!clean(body.name, 80)) return json({ error: "Bitte erst einen Namen eingeben." }, 400);
-      const pLimit = Number(Deno.env.get("PLATE_DAILY_LIMIT") || 10);
+      const pLimit = Number(Deno.env.get("PLATE_DAILY_LIMIT") || 100);
       const { data: pu } = await admin.from("ai_usage").select("count, plates").eq("household_id", m.household_id).eq("day", today0).maybeSingle();
       if ((pu?.plates || 0) >= pLimit) return json({ error: `Heute schon ${pLimit} Teller erzeugt – morgen geht's weiter.` }, 429);
       await admin.from("ai_usage").upsert({ household_id: m.household_id, day: today0, count: pu?.count || 0, plates: (pu?.plates || 0) + 1 });
