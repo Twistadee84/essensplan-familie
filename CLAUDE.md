@@ -90,6 +90,12 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   Mengen als Kapseln) – in `printHtml` (Mac-Druck/print.html) und `drawList` (PDF-Leinwand) gleich. Symbole zentral in core.js
   (`ICON_P`/`iconSvg`, nur Pfade → auch per Path2D zeichenbar). Spalten werden selbst verteilt (kein CSS `columns`).
   iPhone/iPad drucken immer über das PDF (Safaris eigener Druck zerlegt das Layout). Auto-Verkleinerung mit 7 % Puffer.
+- 2.11: Bedienkomfort: Einstellungen → „Daten & Sicherung“ als eigenes Fenster (Sichern, Laden, Neu starten); „Beispieldaten
+  zurücksetzen“ entfernt. „Neu starten“ behält gelernte Kategorien/Häufig (`st.list` wird nur teilweise geleert).
+  Gericht-Auswahl: diese Woche Geplantes unten und blass; „noch nie“-Schild nur, wenn es schon Verlauf gibt (`sinceTag`).
+  Formular: Symbol-Knopf/Emoji-Auswahl weg, KI eingeklappt („✨ Mit KI ausfüllen“), feste Knopfleiste unten.
+  Fensterfuß am Handy: Zusammenfassung eigene Zeile mit „…“ über den Knöpfen.
+  Standardbeilage (★) freiwillig: wird nicht mehr automatisch gesetzt, „als Standard“ nochmal tippen = keiner (auch KI-Entwürfe ohne ★).
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

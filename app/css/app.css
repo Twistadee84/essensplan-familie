@@ -945,3 +945,10 @@ html:has(body.locked){overflow:hidden}
 #sheet .sheet-body{overscroll-behavior:contain}
 /* Rückgängig-Leiste direkt über der schwebenden unteren Leiste (164 px stammte noch vom alten Plus-Knopf) */
 @media (max-width:899px){.fa-toast{bottom:calc(env(safe-area-inset-bottom) + 72px)}}
+/* Fensterfuß: Zusammenfassung eigene Zeile über den Knöpfen, je eine Zeile mit „…“ (sonst wird sie bei vielen Beilagen riesig) */
+@media (max-width:899px){
+  .sheet-foot{flex-wrap:wrap;row-gap:8px}
+  .sheet-foot .sum:not(:empty){flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sheet-foot .sum:not(:empty) ~ .btn{flex:1}
+}
+.prow.planned{opacity:.55}

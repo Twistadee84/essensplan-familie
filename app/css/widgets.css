@@ -120,3 +120,16 @@ details[open] summary.df-h::before{content:"–"}
 .df-plate-go:disabled{opacity:.5}
 .df-plate-spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:dfspin .9s linear infinite}
 @keyframes dfspin{to{transform:rotate(360deg)}}
+/* 2.11: Formular ruhiger – Symbol-Knopf weg (Teller-Bild ersetzt ihn), KI eingeklappt, feste Knopfleiste */
+.df-emoji,.df-emojis{display:none!important}
+.df-head{gap:12px}
+.df-ai-hint{display:none;font-weight:500;font-size:12.5px;color:var(--muted)}
+.df-ai.collapsed{padding:12px 14px;cursor:pointer}
+.df-ai.collapsed .df-ai-top{margin:0;flex-direction:column;align-items:flex-start;gap:2px}
+.df-ai.collapsed .df-ai-hint{display:block}
+.df-ai.collapsed .df-ai-row,.df-ai.collapsed .df-ai-msg,.df-ai.collapsed .df-sim{display:none!important}
+.df-actions{background:var(--paper,var(--surface));border-top:1px solid var(--line);margin:8px -18px -18px;padding:10px 18px 14px;bottom:-18px}
+.df-actions>span{display:none}
+.df-actions>div{flex:1}
+.df-actions>div button{flex:1}
+.df-ai-cam .i{width:22px;height:22px;stroke-width:1.9}
