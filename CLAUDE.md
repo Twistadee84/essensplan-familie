@@ -105,6 +105,12 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   abgehakte) nach Abteilung, je Zeile Schalter „Haben wir“ (= `st.list.have`), „Alles zurück“ stellt den Stand beim Öffnen her.
   Bewusst kein Zutaten-Schritt im Bestell-Ablauf (falscher Zeitpunkt, doppelte Zutaten über mehrere Gerichte).
   Teilmengen: bei ≥2 nötig fragt die Zeile „Wie viele habt ihr schon?“ (1 … alle, „Doch alle kaufen“) → `FA.setExtra` mit negativem Extra.
+- 2.14: Einkaufsmodus („Einkaufen gehen“, `ui.shop`, `vShop`): nur die Liste, große Zeilen nach Abteilung, Abgehaktes bleibt
+  wie auf dem Zettel durchgestrichen an seinem Platz (kein Neuaufbau, nur Zähler/Balken), Feld „Noch was vergessen?“, oben „x von y im Wagen“ + „Beenden“ (fragt, ob Abgehaktes weg soll).
+  Leisten ausgeblendet (`body.shopmode`), Display bleibt an (Screen Wake Lock, nach App-Wechsel neu), Android zusätzlich Vollbild.
+  Fehler behoben: „Abgehakte entfernen“ löschte bei Zutaten aus Gerichten nur das Häkchen → sie standen sofort wieder offen da.
+  Jetzt merkt `clearChecked` sie je Abendessen als eingekauft (neues optionales Feld `e.bought` = Zutaten-IDs, keine Migration nötig);
+  `shopping()` lässt sie weg. Ein später neu geplantes Gericht mit derselben Zutat bringt sie wieder auf die Liste.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

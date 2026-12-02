@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.13';
+const APP_VERSION = '2.14';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -240,7 +240,27 @@ function itemRow(i, P) {
   </div>`;
 }
 const listGroups = (st, items, P) => FA.listGroups(st, items, P);
+/* Einkaufsmodus: nur die Liste zum Abhaken, groß, ohne Leisten; Display bleibt an */
+function vShop() {
+  const st = s(), all = FA.shopping(st).filter(i => !i.have), open = all.filter(i => !i.checked), done = all.filter(i => i.checked);
+  const P = Object.assign({}, FA.listPrefs(st), { group: 'cat' });
+  const row = i => `<button class="sm-row ${i.checked ? 'done' : ''}" data-a="chk" data-k="${esc(i.key)}"><span class="cbox">${ic('check')}</span><span class="nm">${esc(i.name)}</span>${i.qty && i.qty !== '1×' ? `<span class="qty">${esc(i.qty)}</span>` : ''}</button>`;
+  return `
+  <div class="sm-top"><div class="sm-count"><b id="sm-n">${done.length}</b><span>von ${all.length} im Wagen</span></div><div class="track"><i id="sm-bar" style="width:${all.length ? Math.round(done.length / all.length * 100) : 0}%"></i></div><button class="btn sm" data-a="shopEnd">Beenden</button></div>
+  <div class="sm-done" id="sm-done" ${open.length ? 'hidden' : ''}>${ic('check')}<b>Alles im Wagen!</b><button class="btn primary" data-a="shopEnd">Fertig eingekauft</button></div>
+  ${FA.listGroups(st, all, P).map(g => `<div class="sm-h">${catIc(g.ic)}<span>${esc(g.title)}</span></div>${g.items.map(row).join('')}`).join('')}
+  <div class="sm-add"><input id="l-add" placeholder="Noch was vergessen? z. B. Kaffee" autocomplete="off" enterkeyhint="done"><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>`;
+}
+let wakeLock = null;
+async function keepAwake(on) {
+  try {
+    if (on && 'wakeLock' in navigator) { if (!wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } }
+    else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { /* nicht unterstützt oder abgelehnt – Modus funktioniert trotzdem */ }
+}
+document.addEventListener('visibilitychange', () => { if (ui.shop && document.visibilityState === 'visible') keepAwake(true); });
 function vList() {
+  if (ui.shop) return vShop();
   const st = s(), P = FA.listPrefs(st), all = FA.shopping(st);
   const need = all.filter(i => !i.have), have = all.filter(i => i.have);
   const done = need.filter(i => i.checked).length;
@@ -256,6 +276,7 @@ function vList() {
     <div><strong id="l-open">${need.length - done}</strong><small>Artikel offen · <span id="l-done">${done}</span> im Wagen</small><div class="track"><i id="l-bar" style="width:${need.length ? Math.round(done / need.length * 100) : 0}%"></i></div></div>
     ${need.length ? `<div class="hero-btns">${!ui.editList && FA.shopping(st).some(i => !i.manual && !i.checked) ? `<button class="btn sm hero-btn" data-a="stock">${ic('home')} Vorrat checken</button>` : ''}<button class="btn sm ${ui.editList ? 'primary' : 'hero-btn'}" data-a="editList">${ui.editList ? 'Fertig' : 'Bearbeiten'}</button></div>` : ''}
   </section>
+  ${need.length - done > 0 && !ui.editList ? `<button class="btn primary shop-go" data-a="shopStart">${FA.iconSvg('sonst')} Einkaufen gehen</button>` : ''}
   <section class="card list-head">
     ${ui.editList ? `<div class="edit-bar">${done ? `<button class="btn sm ghost" data-a="clearDone">Abgehakte entfernen (${done})</button>` : ''}${st.list.manual.length ? `<button class="btn sm ghost danger" data-a="delAllManual">Alle selbst ergänzten entfernen</button>` : ''}<span class="muted">Mülltonne = Artikel entfernen</span></div>` : ''}
     <div class="addrow"><div class="inp"><input id="l-add" placeholder="z. B. 2 Gurken" autocomplete="off" enterkeyhint="done"><button type="button" class="cat-hint" id="l-cat" data-a="catNew" hidden></button><div class="l-sugg" id="l-sugg" hidden></div></div><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>
@@ -807,8 +828,30 @@ const A = {
   editDish: d => { ui.sheet = { t: 'dish', id: d.id }; renderSheet(true); },
   newChoice: () => { ui.sheet = { t: 'newChoice' }; renderSheet(true); },
   newDish: d => { ui.sheet = { t: 'dish', id: null, type: d.type || 'main', ai: !!d.ai }; renderSheet(true); },
+  shopStart: () => {
+    ui.shop = true; ui.editList = false; document.body.classList.add('shopmode'); keepAwake(true);
+    const de = document.documentElement, ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    if (!ios && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {});
+    render(true);
+  },
+  shopEnd: () => {
+    const st = s(), n = FA.shopping(st).filter(i => i.checked && !i.have).length;
+    if (n && confirm(`${n} abgehakte ${n === 1 ? 'Artikel' : 'Artikel'} von der Liste nehmen?`)) { const sn = snap(); FA.clearChecked(st); commit(); FA.toast('Abgehakte entfernt', () => restore(sn)); }
+    ui.shop = false; document.body.classList.remove('shopmode'); keepAwake(false);
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    render(true);
+  },
   chk: d => {
     const st = s(); FA.toggleCheck(st, d.k); ui.justChecked.add(d.k); S.save();
+    if (ui.shop) {  // wie auf dem Papier: durchgestrichen bleibt die Zeile an ihrem Platz
+      const on = !!st.list.checked[d.k];
+      document.querySelectorAll(`.sm-row[data-k="${CSS.escape(d.k)}"]`).forEach(r => r.classList.toggle('done', on));
+      const all = FA.shopping(st).filter(i => !i.have), n = all.filter(i => i.checked).length;
+      const nEl = document.getElementById('sm-n'), bar = document.getElementById('sm-bar'), fin = document.getElementById('sm-done');
+      if (nEl) nEl.textContent = n; if (bar) bar.style.width = (all.length ? Math.round(n / all.length * 100) : 0) + '%';
+      if (fin) { fin.hidden = n < all.length; if (!fin.hidden) window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      renderNav(); return;
+    }
     const on = !!st.list.checked[d.k];
     try { if (on && navigator.vibrate) navigator.vibrate(12); } catch (e) { /* */ }
     if (ui.view !== 'list' || ui.editList) return render();

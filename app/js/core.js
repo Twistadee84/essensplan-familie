@@ -569,11 +569,12 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       if (!e.date && !P.flex) return;
       const fac = (e.people || hh) / hh;
       const label = (e.date ? wd(e.date) : 'Ohne Tag') + ' · ' + entryParts(s, e).title + (e.people && e.people !== hh ? ` (${e.people} P.)` : '');
+      const got = e.bought || [];  // schon eingekaufte Zutaten dieses Abendessens
       [e.main, ...e.sides].filter(Boolean).forEach(id => {
         const d = s.dishes[id];
         if (!d) return;
-        d.base.forEach(l => add(l, label, fac));
-        d.optional.forEach(l => { if (e.opts.includes(d.id + ':' + l.ing)) add(l, label, fac); });
+        d.base.forEach(l => { if (!got.includes(l.ing)) add(l, label, fac); });
+        d.optional.forEach(l => { if (e.opts.includes(d.id + ':' + l.ing) && !got.includes(l.ing)) add(l, label, fac); });
       });
     });
     // Anzahl für die Gerichte ausrechnen
@@ -795,8 +796,22 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   function toggleHave(s, ing) { if (s.list.have[ing]) delete s.list.have[ing]; else s.list.have[ing] = true; }
   function removeManual(s, id) { s.list.manual = s.list.manual.filter(m => m.id !== id); delete s.list.checked['m:' + id]; }
   const plannedDays = (s, id) => s.plan.filter(e => e.status === 'planned' && e.main === id && (!e.date || e.date >= today())).map(e => e.date ? wd(e.date) : 'ohne Tag');
+  /* Abgehakte „von der Liste nehmen“: Selbst ergänzte werden gelöscht. Zutaten aus Gerichten werden bei den
+     betroffenen Abendessen als eingekauft gemerkt (e.bought) – sonst stünden sie sofort wieder offen auf der Liste.
+     Kommt später ein neues Gericht mit derselben Zutat dazu, erscheint sie dafür wieder. */
   function clearChecked(s) {
-    s.list.manual = s.list.manual.filter(m => !s.list.checked['m:' + m.id]);
+    const t = today(), P = listPrefs(s), until = P.days ? addDays(t, P.days - 1) : null;
+    const done = Object.keys(s.list.checked).filter(k => s.list.checked[k] && !k.startsWith('m:'));
+    s.plan.forEach(e => {
+      if (e.kind !== 'dish' || e.status !== 'planned' || (e.date && e.date < t) || (e.date && until && e.date > until) || (!e.date && !P.flex)) return;
+      const uses = new Set();
+      [e.main, ...e.sides].filter(Boolean).forEach(id => { const d = s.dishes[id]; if (!d) return;
+        d.base.forEach(l => uses.add(l.ing)); d.optional.forEach(l => { if (e.opts.includes(d.id + ':' + l.ing)) uses.add(l.ing); }); });
+      const add = done.filter(ing => uses.has(ing) && !(e.bought || []).includes(ing));
+      if (add.length) e.bought = [...(e.bought || []), ...add];
+    });
+    // Zusatzmengen (+/−) zu gekauften Zutaten gehören mit weg
+    s.list.manual = s.list.manual.filter(m => !s.list.checked['m:' + m.id] && !(m.ing && done.includes(m.ing)));
     s.list.checked = {};
   }
 
