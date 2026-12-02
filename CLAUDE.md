@@ -96,6 +96,11 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   Formular: Symbol-Knopf/Emoji-Auswahl weg, KI eingeklappt („✨ Mit KI ausfüllen“), feste Knopfleiste unten.
   Fensterfuß am Handy: Zusammenfassung eigene Zeile mit „…“ über den Knöpfen.
   Standardbeilage (★) freiwillig: wird nicht mehr automatisch gesetzt, „als Standard“ nochmal tippen = keiner (auch KI-Entwürfe ohne ★).
+- 2.12: Bestell-Ablauf beim Einplanen (Fenster `order`): Gericht wählen → „Was gibt’s dazu?“ (Beilagen als Kacheln mit Bild,
+  mehrere möglich, Standardbeilage vorausgewählt) → „Noch Extras?“ (nur wenn vorhanden) → „Fertig!“ mit „Weiter: <Tag> planen“
+  (nächster freier Tag im Zeitraum) und „Rückgängig“. Leere Schritte werden übersprungen, „Fertig“ ist immer möglich.
+  Hilfsfunktionen `orderSteps`/`orderExtras`/`orderNextDay`/`orderSave` in app.js.
+  Beilagen-Schritt nur, wenn das Gericht passende Beilagen hinterlegt hat (Pizza: direkt Extras); Ausweg „Doch eine Beilage dazu?“.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

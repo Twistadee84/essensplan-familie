@@ -952,3 +952,26 @@ html:has(body.locked){overflow:hidden}
   .sheet-foot .sum:not(:empty) ~ .btn{flex:1}
 }
 .prow.planned{opacity:.55}
+/* 2.12: Bestell-Ablauf (Beilage → Extras → fertig) */
+.o-steps{display:flex;align-items:center;gap:6px;margin:-4px 2px 14px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.o-steps span.on{color:var(--ink)}
+.o-steps i{flex:1;height:2px;border-radius:2px;background:var(--line);max-width:40px}
+.o-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:600px){.o-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.o-grid-sm{grid-template-columns:repeat(2,minmax(0,1fr))}
+.o-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:118px;padding:12px 8px 10px;border-radius:18px;border:2px solid transparent;background:var(--surface-2);color:var(--ink);font:inherit;text-align:center;cursor:pointer;transition:transform .15s}
+.o-tile:active{transform:scale(.97)}
+.o-tile b{font-size:15px;font-weight:800;line-height:1.2}
+.o-tile small{font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.o-tile.on{border-color:var(--ink);background:var(--paper)}
+.o-tile.on::after{content:"✓";position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:13px;font-weight:900}
+.o-tile.sm{min-height:58px}
+.o-art{width:72px;height:60px;display:grid;place-items:center}
+.o-art .art{width:72px;height:72px;margin-top:-8px}
+.o-art .art.angled img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(1px 3px 3px rgba(0,0,0,.22))}
+.o-art.o-none{width:44px;height:44px;border-radius:50%;background:var(--paper);margin:8px 0}
+.o-art.o-none .i{width:22px;height:22px}
+.sheet-body:has(.o-steps) .sheet-hero{min-height:0;padding-top:12px;padding-bottom:12px}
+.sheet-body:has(.o-steps) .sheet-hero .cal{display:none}
+.sheet-body:has(.o-steps) .sheet-hero .hero-art:has(.angled){width:170px;height:170px;top:-24px;right:-30px}
+.o-art .art{background:transparent!important;box-shadow:none}

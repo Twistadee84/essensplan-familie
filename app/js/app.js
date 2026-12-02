@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.11';
+const APP_VERSION = '2.12';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -151,6 +151,20 @@ function pickList() {
     return `<button class="prow ${d.id === cur ? 'cur' : ''} ${planned ? 'planned' : ''}" data-a="pChoose" data-id="${d.id}">${art(d)}<span class="pt"><b>${esc(d.name)}</b><small>${planned ? 'schon diese Woche geplant' : side ? 'mit ' + esc(side.name) : 'ohne feste Beilage'}</small></span>${sinceTag(ds(d))}</button>`;
   }).join('') || `<p class="muted" style="text-align:center;margin:20px 0">${q ? `Nichts gefunden. <button class="link" data-a="newDish" data-type="main">„${esc(c.q)}“ als neues Gericht anlegen</button>` : 'Noch keine Favoriten – in „Gerichte“ mit ♥ markieren.'}</p>`;
 }
+function orderExtras(c) { const st = s(); return [st.dishes[c.main], ...c.sides.map(id => st.dishes[id])].filter(Boolean).filter(d => d.optional.length); }
+// Beilagen-Schritt nur, wenn das Gericht passende Beilagen hat (Pizza & Co. brauchen keinen) – oder man ihn ausdrücklich will
+function orderSteps(c) { const st = s(), m = st.dishes[c.main], st2 = []; if (FA.sides(st).length && (c.forceSides || (m && m.sides.length) || c.sides.length)) st2.push('sides'); if (orderExtras(c).length) st2.push('extras'); return st2; }
+function orderNextDay(c) { const fr = FA.freeDays(s()); return fr.find(d => !c.date || d > c.date) || fr[0] || null; }
+function orderSave(c) {
+  const st = s(), sn = snap(), e = c.entryId && st.plan.find(y => y.id === c.entryId);
+  const data = { kind: 'dish', main: c.main, sides: c.sides, opts: c.opts.filter(k => orderExtras(c).some(d => k.startsWith(d.id + ':'))), note: '', people: c.people || null };
+  let id;
+  if (e) { Object.assign(e, data); if (e.status === 'eaten') FA.markEaten(st, e.id); id = e.id; }
+  else if (c.date) { FA.setDay(st, c.date, data); id = FA.entryOn(st, c.date).id; }
+  else { id = FA.uid(); st.plan.push(Object.assign({ id, date: null, status: 'planned' }, data)); }
+  ui.landed = c.date || id; c.placedId = id; c.step = 'done'; c.sn = c.sn || sn;  // Rückgängig = Stand vor dem ersten Speichern
+  commit(); renderSheet();
+}
 function placeEntry(c, data, sn) {
   const st = s(), e = c.entryId && st.plan.find(y => y.id === c.entryId);
   if (e) { Object.assign(e, data); if (e.status === 'eaten') FA.markEaten(st, e.id); }
@@ -263,7 +277,7 @@ function render(anim) {
   if (anim) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); window.scrollTo({ top: 0 }); }
   renderNav();
   document.body.classList.toggle('editing', !!ui.editList && ui.view === 'list');
-  if (ui.sheet && ['compose', 'pick', 'range', 'day', 'move'].includes(ui.sheet.t)) renderSheet();
+  if (ui.sheet && ['compose', 'pick', 'range', 'day', 'move', 'order'].includes(ui.sheet.t)) renderSheet();
 }
 
 /* ---------- Sheets ---------- */
@@ -470,6 +484,45 @@ const SHEETS = {
         <button class="btn primary" data-a="cSave" ${p ? '' : 'disabled style="opacity:.5"'}>${ic('check')} Übernehmen</button>`,
     };
   },
+  /* Bestell-Ablauf nach der Gerichtswahl: Beilage → Extras → fertig (+ „Weiter: nächster freier Tag“) */
+  order() {
+    const st = s(), c = ui.sheet, m = st.dishes[c.main];
+    if (!m) return { head: closeOnly(), body: '' };
+    const steps = orderSteps(c), idx = steps.indexOf(c.step);
+    const tmp = { kind: 'dish', main: m.id, sides: c.sides, opts: c.opts, note: '' }, p = FA.entryParts(st, tmp);
+    const dots = c.step === 'done' ? '' : `<div class="o-steps">${['Gericht', ...steps.map(x => x === 'sides' ? 'Beilage' : 'Extras')].map((l, i) => `<span class="${i <= idx + 1 ? 'on' : ''}">${i <= idx ? '✓ ' : ''}${l}</span>`).join('<i></i>')}</div>`;
+    const hero = sheetHero(c.step === 'done' ? (c.date ? 'Eingeplant · ' + FA.wdLong(c.date) : 'Eingeplant · ohne festen Tag') : (c.date ? 'Abendessen · ' + FA.wdLong(c.date) : 'Ohne festen Tag'), esc(m.name), esc(p.sub || ''), art(m), c.date);
+    const head = `${c.step !== 'done' ? `<button class="ibtn" data-a="oBack" aria-label="Zurück">‹</button>` : ''}<div style="flex:1"><p class="eyebrow">${c.date ? FA.wdLong(c.date) + ', ' + FA.dLong(c.date) : 'ohne festen Tag'}</p><h3>${c.step === 'sides' ? 'Was gibt’s dazu?' : c.step === 'extras' ? 'Noch Extras?' : 'Fertig!'}</h3></div><button class="ibtn" data-a="close" aria-label="Schließen">${ic('x')}</button>`;
+    if (c.step === 'sides') {
+      const all = FA.sides(st), rec = m.sides, list = [...all.filter(x => rec.includes(x.id)), ...all.filter(x => !rec.includes(x.id))];
+      const last = idx === steps.length - 1;
+      return { head, body: `${hero}${dots}
+        <div class="o-grid">
+          <button class="o-tile ${!c.sides.length ? 'on' : ''}" data-a="oNoSide"><span class="o-art o-none">${ic('x')}</span><b>Ohne Beilage</b></button>
+          ${list.map(x => `<button class="o-tile ${c.sides.includes(x.id) ? 'on' : ''}" data-a="oSide" data-id="${x.id}"><span class="o-art">${art(x)}</span><b>${esc(x.name)}</b>${rec.includes(x.id) ? '<small>passt dazu</small>' : ''}</button>`).join('')}
+        </div>
+        <p class="muted" style="font-size:13px;margin:10px 2px 0">Mehrere möglich. Neue Beilagen legst du unter „Gerichte → Beilagen“ an.</p>`,
+        foot: last ? `<button class="btn primary" data-a="oDone" style="flex:1">${ic('check')} Fertig</button>`
+          : `<button class="btn ghost" data-a="oDone">Fertig</button><button class="btn primary" data-a="oNextStep" style="flex:1">Weiter ›</button>` };
+    }
+    if (c.step === 'extras') {
+      const src = orderExtras(c);
+      return { head, body: `${hero}${dots}
+        ${src.map(d => `${src.length > 1 ? `<div class="c-h">${esc(d.name)}</div>` : '<div style="height:6px"></div>'}<div class="o-grid o-grid-sm">${d.optional.map(l => { const k = d.id + ':' + l.ing; return `<button class="o-tile sm ${c.opts.includes(k) ? 'on' : ''}" data-a="oOpt" data-k="${k}"><b>${esc(st.ings[l.ing].name)}</b></button>`; }).join('')}</div>`).join('')}
+        <p class="muted" style="font-size:13px;margin:10px 2px 0">Nur Ausgewähltes kommt auf die Einkaufsliste.</p>
+        ${steps.includes('sides') ? '' : `<button class="link" data-a="oAddSide" style="margin:12px 2px 0">+ Doch eine Beilage dazu?</button>`}`,
+        foot: `<button class="btn primary" data-a="oDone" style="flex:1">${ic('check')} Fertig</button>` };
+    }
+    const nd = orderNextDay(c);
+    return { head, body: `${hero}
+      <div class="acts-list">
+        ${nd ? `<button class="act" data-a="oNextDay" data-date="${nd}"><span class="e">${ic('plan')}</span><span>Weiter: ${FA.wdLong(nd)} planen<small>${FA.dLong(nd)} ist noch frei</small></span><span class="chev">›</span></button>` : ''}
+        <button class="act" data-a="day" data-id="${c.placedId}"><span class="e">${ic('edit')}</span><span>Bearbeiten<small>Personen, anderer Tag, entfernen</small></span><span class="chev">›</span></button>
+        ${!c.sides.length && !(st.dishes[c.main].sides || []).length && FA.sides(st).length ? `<button class="act" data-a="oAddSide"><span class="e">${ic('plus')}</span><span>Doch eine Beilage dazu?</span><span class="chev">›</span></button>` : ''}
+        <button class="act" data-a="oUndo"><span class="e">${ic('undo')}</span><span>Rückgängig</span></button>
+      </div>`,
+      foot: `<button class="btn primary" data-a="close" style="flex:1">Fertig</button>` };
+  },
   newside() {
     return {
       head: `<button class="ibtn" data-a="cBack" aria-label="Zurück">←</button><div style="flex:1"><p class="eyebrow">Neue Beilage</p><h3>Beilage anlegen</h3></div>`,
@@ -631,8 +684,20 @@ const A = {
   pFilter: d => { ui.sheet.filter = d.f; ui.sheet.q = ''; renderSheet(); },
   pChoose: d => {
     const st = s(), x = st.dishes[d.id], c = ui.sheet, e = c.entryId && st.plan.find(y => y.id === c.entryId);
-    placeEntry(c, { kind: 'dish', main: x.id, sides: x.defaultSide ? [x.defaultSide] : [], opts: [], note: '', people: e ? e.people || null : null }, snap());
+    const o = { t: 'order', date: e ? e.date : c.date, entryId: c.entryId || null, main: x.id, sides: x.defaultSide ? [x.defaultSide] : [], opts: [], people: e ? e.people || null : null, back: c };
+    const steps = orderSteps(o);
+    if (!steps.length) { ui.sheet = o; return orderSave(o); }
+    o.step = steps[0]; openSheet(o);
   },
+  oSide: d => { const c = ui.sheet; c.sides = c.sides.includes(d.id) ? c.sides.filter(x => x !== d.id) : [...c.sides, d.id]; renderSheet(); },
+  oNoSide: () => { ui.sheet.sides = []; renderSheet(); },
+  oOpt: d => { const c = ui.sheet; c.opts = c.opts.includes(d.k) ? c.opts.filter(x => x !== d.k) : [...c.opts, d.k]; renderSheet(); },
+  oNextStep: () => { const c = ui.sheet, st2 = orderSteps(c); c.step = st2[st2.indexOf(c.step) + 1] || c.step; renderSheet(); document.querySelector('#sheet .sheet-body').scrollTop = 0; },
+  oBack: () => { const c = ui.sheet, st2 = orderSteps(c), i = st2.indexOf(c.step); if (i > 0) { c.step = st2[i - 1]; renderSheet(); } else openSheet(c.back); },
+  oDone: () => orderSave(ui.sheet),
+  oAddSide: () => { const c = ui.sheet; c.forceSides = true; if (c.step === 'done') { c.entryId = c.placedId; } c.step = 'sides'; renderSheet(); document.querySelector('#sheet .sheet-body').scrollTop = 0; },
+  oUndo: () => { const c = ui.sheet; if (c.sn) restore(c.sn); closeSheet(); FA.toast('Rückgängig gemacht'); },
+  oNextDay: d => openSheet({ t: 'pick', date: d.date, entryId: null, filter: 'long', q: '' }),
   pSpecial: d => {
     const c = ui.sheet;
     if (d.k !== 'sides') return placeEntry(c, { kind: d.k, main: null, sides: [], opts: [], note: '', people: null }, snap());
