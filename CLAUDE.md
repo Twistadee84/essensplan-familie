@@ -75,6 +75,9 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   freigestellt, flache Gerichte aufgetürmt). Abgelegt im öffentlichen Storage-Bucket `plates`, im Gericht steht nur `d.plate` (URL).
   Eigenes Tageslimit `PLATE_DAILY_LIMIT` (Spalte `ai_usage.plates`). Anzeige über `dishArt`/`plateUrl` (Klasse `angled`, dreht nicht).
   Kacheln: Kalenderblatt (`.cal`), Teller bis 116 px; Zählung „x von y geplant“ ab heute.
+- 2.6: Schräge KI-Teller drehen nicht mehr (auch Heute-Karte). Heute-Karte: KI-Teller groß (190 px) hinter der Schrift
+  (Schein in Kartenfarbe per text-shadow). Kleine Kacheln behalten 116 px ohne Überlappung (groß sah dort komisch aus).
+  Bildqualität bleibt „medium“ (~0,04 $ pro Bild). OpenAI-Schlüssel braucht Rechte für Images („All“).
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

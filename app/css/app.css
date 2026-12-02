@@ -895,3 +895,7 @@ html[data-mode=light] .days,html[data-mode=light] .lib-list{border:1px solid var
 .ptile{min-height:122px}
 .ptile b{margin-top:58px;position:relative;z-index:2}
 .ptile small{position:relative;z-index:2}
+/* 2.6: schräge KI-Teller drehen nicht; groß, Schrift liegt darüber */
+.hero-art:has(.angled){transform:none;width:190px;height:190px;right:-34px;top:-34px;filter:drop-shadow(3px 8px 10px rgba(0,0,0,.3))}
+.hero-art .art.angled img{animation:none!important;object-fit:contain}
+.hero:has(.angled) h2,.hero:has(.angled) p,.hero:has(.angled) .label{position:relative;z-index:2;max-width:none;text-shadow:0 0 6px var(--hero),0 0 12px var(--hero),0 0 18px var(--hero)}
