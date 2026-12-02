@@ -49,15 +49,17 @@ const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\r\n"]+/g, " 
 function platePrompt(p: any) {
   const ings = (Array.isArray(p.ings) ? p.ings : []).slice(0, 12).map((x: unknown) => clean(x, 40)).filter(Boolean);
   const side = clean(p.side, 60);
-  return `Fotorealistisches Food-Foto von: ${clean(p.name, 80)}${side ? ` mit ${side}` : ""}.
+  const isSide = p.type === "side";
+  const dish = isSide ? "Schale" : "Teller";
+  return `Fotorealistisches Food-Foto von: ${clean(p.name, 80)}${side ? ` mit ${side}` : ""}${isSide ? " (als Beilage)" : ""}.
 ${ings.length ? `Erkennbare Hauptzutaten: ${ings.join(", ")}.` : ""}
-- Perspektive: schräg von vorne, ca. 30–35°, leicht von oben, Teller mittig
-- Teller: runder, matt-schwarzer Keramikteller mit schmalem Rand, von der Seite leicht als Ellipse sichtbar
-- Eine Portion für eine Person, appetitlich und hausgemacht. Flache Gerichte (Nudeln, Reis, Curry, Eintopf, Salat) hoch aufgetürmt anrichten, damit das Gericht Höhe hat
+- Perspektive: schräg von vorne, ca. 30–35°, leicht von oben, ${dish} mittig
+- ${isSide ? "Gefäß: kleine, runde, matt-schwarze Keramikschale (Bowl), von der Seite leicht als Ellipse sichtbar" : "Teller: runder, matt-schwarzer Keramikteller mit schmalem Rand, von der Seite leicht als Ellipse sichtbar"}
+- ${isSide ? "Eine Beilagen-Portion, appetitlich und hausgemacht, schön gehäuft in der Schale" : "Eine Portion für eine Person, appetitlich und hausgemacht. Flache Gerichte (Nudeln, Reis, Curry, Eintopf, Salat) hoch aufgetürmt anrichten, damit das Gericht Höhe hat"}
 - Hartes, helles Sonnenlicht von oben links, klarer kurzer Schatten, modernes Magazin-Styling
 - Sehr kräftige, satte Farben, hoher Kontrast, knackig scharf
-- Hintergrund komplett transparent, nur Teller und Essen, freigestellt
-- Teller füllt ca. 85 % der Breite, unten etwas Luft
+- Hintergrund komplett transparent, nur ${dish} und Essen, freigestellt
+- ${dish} füllt ca. 85 % der Breite, unten etwas Luft
 - Kein Text, kein Besteck, keine Deko, keine Tischfläche`;
 }
 async function makePlate(p: any, householdId: string, admin: any) {

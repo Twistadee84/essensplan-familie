@@ -78,6 +78,12 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
 - 2.6: Schräge KI-Teller drehen nicht mehr (auch Heute-Karte). Heute-Karte: KI-Teller groß (190 px) hinter der Schrift
   (Schein in Kartenfarbe per text-shadow). Kleine Kacheln behalten 116 px ohne Überlappung (groß sah dort komisch aus).
   Bildqualität bleibt „medium“ (~0,04 $ pro Bild). OpenAI-Schlüssel braucht Rechte für Images („All“).
+- 2.7: Startseiten-Stil in die Fenster übertragen: Tag- und Gericht-Fenster haben oben eine Farbkarte (`sheetHero`, Klasse
+  `.sheet-hero`, Kalenderblatt beim Tag, Herz im Fensterkopf). Name über KI-Tellern als schwarzes Schild (wie Kalenderblatt).
+  Gerichte-Liste: KI-Teller freigestellt, „zuletzt“ als schwarzes Schild. Fliegender Teller (`flyPlate`) entfernt – wirkte unruhig.
+  Keine Emojis mehr in der Oberfläche: Liniensymbole (`I` in app.js, Abteilungen `CAT_I`/`catIc`), Gerichte ohne Bild →
+  Linien-Teller `img/plates/empty.svg`, Reste/Auswärts → Symbol (`partArt`). KI-Bild auch für Beilagen (Schale statt Teller,
+  `type` an die Edge Function). Kopfbereich iPhone: theme-color als #rrggbb (iOS versteht kein oklch).
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

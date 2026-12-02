@@ -1056,7 +1056,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   async function makePlate(s, d, lines) {
     const ings = lines.map(l => s.ings[l.ing] && s.ings[l.ing].name).filter(Boolean).slice(0, 12);
     const side = d.defaultSide && s.dishes[d.defaultSide] ? s.dishes[d.defaultSide].name : '';
-    if (AI.endpoint || AI.invoke) return Object.assign(await callAi('plate', { name: d.name, ings, side }), { simulated: false });
+    if (AI.endpoint || AI.invoke) return Object.assign(await callAi('plate', { name: d.name, ings, side: d.type === 'side' ? '' : side, type: d.type }), { simulated: false });
     await wait(1200);
     return { url: 'img/plates/burger.svg', simulated: true };
   }
@@ -1210,7 +1210,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
         <input class="df-name" type="text" placeholder="${d.type === 'side' ? 'Name der Beilage' : 'Name des Gerichts'}" value="${esc(d.name)}">
         <button type="button" class="df-fav ${d.fav ? 'on' : ''}" aria-label="Favorit">♥</button>
       </div>
-      <div class="df-plate" ${d.type === 'main' ? '' : 'hidden'}>
+      <div class="df-plate">
         <span class="df-plate-img"></span>
         <span class="df-plate-txt"><b>Teller-Bild</b><small></small></span>
         <button type="button" class="df-plate-go"></button>
@@ -1236,10 +1236,10 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     const redrawIngs = () => { ie.redraw(); ieX.redraw(); };
     let plateBusy = false, plateMsg = '';
     const drawPlate = () => {
-      const box = $('.df-plate'); box.hidden = d.type !== 'main';
+      
       const u = plateUrl(d);
       $('.df-plate-img').innerHTML = plateBusy ? '<span class="df-plate-spin"></span>' : u ? `<img src="${esc(u)}" alt="">` : '🍽️';
-      $('.df-plate-txt small').textContent = plateBusy ? 'Wird gekocht … das dauert bis zu einer Minute' : plateMsg || (u ? 'Gefällt nicht? Einfach nochmal erzeugen.' : 'KI macht ein Foto passend zum Gericht');
+      $('.df-plate-txt small').textContent = plateBusy ? 'Wird gekocht … das dauert bis zu einer Minute' : plateMsg || (u ? 'Gefällt nicht? Einfach nochmal erzeugen.' : (d.type === 'side' ? 'KI macht ein Foto passend zur Beilage' : 'KI macht ein Foto passend zum Gericht'));
       const go = $('.df-plate-go'); go.disabled = plateBusy; go.textContent = u ? 'Nochmal' : '✨ Erzeugen';
     };
     drawPlate();
@@ -1380,14 +1380,15 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     ['curry', 'curry dal dhal chili'], ['schnitzel', 'schnitzel cordon kotelett'], ['wrap', 'wrap wraps burrito döner gyros tortilla quesadilla']]
     .flatMap(([f, w]) => w.split(' ').map(k => [k, f]));
   const plateOf = d => d && d.type !== 'side' ? bestMatch(d.name, PLATES) : null;
-  const plateUrl = d => d && d.type !== 'side' && typeof d.plate === 'string' && /^(https:\/\/|img\/)/.test(d.plate) ? d.plate : null;
+  const plateUrl = d => d && typeof d.plate === 'string' && /^(https:\/\/|img\/)/.test(d.plate) ? d.plate : null;
   function dishArt(d, cls = '') {
     if (!d) return '';
     if (d.photo) return `<span class="art ${cls}" style="--tint:${d.tint};background-image:url(${d.photo})"></span>`;
     const pl = plateOf(d);
     if (plateUrl(d)) return `<span class="art plate photo angled ${cls}" style="--tint:${d.tint}"><img src="${esc(d.plate)}" alt="" loading="lazy"></span>`;
     if (pl) return `<span class="art plate ${cls}" style="--tint:${d.tint}"><img src="img/plates/${pl}.svg" alt="" loading="lazy"></span>`;
-    return `<span class="art ${cls}" style="--tint:${d.tint}">${d.emoji}</span>`;
+    // ohne Bild: schlichter leerer Teller statt Emoji
+    return `<span class="art plate photo angled empty ${cls}" style="--tint:${d.tint}"><img src="img/plates/empty.svg" alt="" loading="lazy"></span>`;
   }
   function theme(prefKey, store) {
     const s = store.state;

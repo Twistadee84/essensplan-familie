@@ -880,8 +880,8 @@ html[data-mode=light] .days,html[data-mode=light] .lib-list{border:1px solid var
 /* 2.4: Kalenderblatt in den Tageskacheln */
 .ptile{min-height:112px}
 .ptile .cal{position:absolute;left:10px;top:10px;width:42px;border-radius:10px;overflow:hidden;background:#fff;color:#1d1d1b;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12)}
-.ptile .cal i{display:block;font-style:normal;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:2px 0 1px;background:#1d1d1b;color:#fff}
-.ptile .cal em{display:block;font-style:normal;font-size:21px;font-weight:900;line-height:1.1;padding:1px 0 3px;letter-spacing:-.02em}
+.cal i{display:block;font-style:normal;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:2px 0 1px;background:#1d1d1b;color:#fff}
+.cal em{display:block;font-style:normal;font-size:21px;font-weight:900;line-height:1.1;padding:1px 0 3px;letter-spacing:-.02em}
 .ptile .cal.flex em{font-size:13px;padding:4px 0 5px}
 .ptile.open .cal{box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--ink) 35%,transparent)}
 .ptile b{margin-top:50px}
@@ -898,4 +898,48 @@ html[data-mode=light] .days,html[data-mode=light] .lib-list{border:1px solid var
 /* 2.6: schräge KI-Teller drehen nicht; groß, Schrift liegt darüber */
 .hero-art:has(.angled){transform:none;width:190px;height:190px;right:-34px;top:-34px;filter:drop-shadow(3px 8px 10px rgba(0,0,0,.3))}
 .hero-art .art.angled img{animation:none!important;object-fit:contain}
-.hero:has(.angled) h2,.hero:has(.angled) p,.hero:has(.angled) .label{position:relative;z-index:2;max-width:none;text-shadow:0 0 6px var(--hero),0 0 12px var(--hero),0 0 18px var(--hero)}
+.hero:has(.angled) h2,.hero:has(.angled) p,.hero:has(.angled) .label{position:relative;z-index:2;max-width:none}
+
+/* 2.7: Fenster-Kopf im Stil der Heute-Karte */
+.cal{display:inline-block;width:42px;border-radius:10px;overflow:hidden;background:#fff;color:#1d1d1b;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.sheet-hero{cursor:default;min-height:150px;margin:0 0 14px;padding:14px 16px 16px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start}
+.sheet-hero:active{transform:none}
+.sheet-hero .cal{margin-bottom:10px}
+.sheet-hero .label{position:relative;z-index:2}
+.sheet-hero h2{position:relative;z-index:2;max-width:64%;font-size:28px;margin:6px 0 4px}
+.sheet-hero p{position:relative;z-index:2;max-width:64%}
+.sheet-hero .hero-art{width:150px;height:150px;right:-10px;top:-8px}
+.sheet-hero .hero-art .art{font-size:84px}
+.sheet-hero .hero-art .art img{animation:none!important}
+.sheet-hero .hero-art:has(.angled){width:210px;height:210px;right:-40px;top:-30px}
+.sheet-hero:has(.angled) h2,.sheet-hero:has(.angled) p{max-width:none}
+.sheet-head .heart-btn{margin-right:4px}
+/* Gerichte-Liste: KI-Teller freigestellt, „zuletzt“ als Schild */
+.prow .art.angled{width:62px;height:62px;margin:-6px -4px -6px -6px;background:transparent!important;border-radius:0;box-shadow:none;overflow:visible}
+.prow .art.angled img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(1px 3px 3px rgba(0,0,0,.25))}
+.prow .when{background:var(--ink);color:var(--paper);padding:4px 8px;border-radius:8px;font-size:11px;font-weight:850;letter-spacing:.02em}
+
+/* 2.7: Name über KI-Tellern als schwarzes Schild (wie das Kalenderblatt) */
+.hero:has(.angled) h2{display:inline;background:#1d1d1b;color:#fff;padding:1px 9px 3px;line-height:1.3;-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:6px}
+.hero:has(.angled) p{display:table;background:var(--hero);padding:2px 8px;border-radius:6px;margin-top:6px}
+.hero:has(.angled) .label{display:table;background:var(--hero);padding:2px 6px;border-radius:5px;margin:0 0 8px -6px}
+
+/* Hintergrund auch hinter Statusleiste/Überscrollen in Palettenfarbe */
+html{background:var(--bg)}
+/* 2.7: Liniensymbole statt Emojis */
+.act .e:has(.i){width:40px;height:40px;border-radius:12px;background:var(--paper);display:grid;place-items:center;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.act .e .i{width:21px;height:21px;stroke-width:2}
+.act.danger .e:has(.i){color:#C0322B;background:color-mix(in oklab,#C0322B 12%,var(--paper))}
+:is(.pick-specials,.specials .tile) .e .i{width:20px;height:20px;stroke-width:2;vertical-align:-4px}
+.art.empty img{filter:none!important;opacity:.85}
+/* Abteilungs-Symbole und Symbol-Teller */
+.group h3 .e .i,.saved-row .e .i,.sugg-row .e .i{width:19px;height:19px;stroke-width:2;vertical-align:-4px}
+.cat-tile .e .i{width:22px;height:22px;stroke-width:1.9}
+.act .e .i{display:block}
+.cat-hint .i{width:14px;height:14px;stroke-width:2.2}
+.art.icon-art{display:grid;place-items:center;background:var(--paper)!important;color:var(--ink);border-radius:50%}
+.art.icon-art .i{width:46%;height:46%;stroke-width:1.8}
+
+/* Hintergrund bei offenem Fenster fest */
+html:has(body.locked){overflow:hidden}
+#sheet .sheet-body{overscroll-behavior:contain}
