@@ -1052,6 +1052,14 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     return r.json();
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  // KI-Teller: Bild wird im Server-Baustein erzeugt und im Supabase-Speicher abgelegt; zurück kommt nur die Adresse
+  async function makePlate(s, d, lines) {
+    const ings = lines.map(l => s.ings[l.ing] && s.ings[l.ing].name).filter(Boolean).slice(0, 12);
+    const side = d.defaultSide && s.dishes[d.defaultSide] ? s.dishes[d.defaultSide].name : '';
+    if (AI.endpoint || AI.invoke) return Object.assign(await callAi('plate', { name: d.name, ings, side }), { simulated: false });
+    await wait(1200);
+    return { url: 'img/plates/burger.svg', simulated: true };
+  }
   async function scanList(s, file) {
     const image = await shrinkImage(file);
     const onList = shopping(s).map(i => i.name);
@@ -1202,6 +1210,11 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
         <input class="df-name" type="text" placeholder="${d.type === 'side' ? 'Name der Beilage' : 'Name des Gerichts'}" value="${esc(d.name)}">
         <button type="button" class="df-fav ${d.fav ? 'on' : ''}" aria-label="Favorit">♥</button>
       </div>
+      <div class="df-plate" ${d.type === 'main' ? '' : 'hidden'}>
+        <span class="df-plate-img"></span>
+        <span class="df-plate-txt"><b>Teller-Bild</b><small></small></span>
+        <button type="button" class="df-plate-go"></button>
+      </div>
       <div class="df-emojis" hidden>${EMOJIS.map(x => `<button type="button" data-e="${x}">${x}</button>`).join('')}<label class="df-photo">📷 Foto<input type="file" accept="image/*" hidden></label></div>
       <div class="df-type" role="tablist" ${isNew && !cfg.lockType ? '' : 'hidden'}>
         <button type="button" data-t="main" class="${d.type === 'main' ? 'on' : ''}">Hauptgericht</button>
@@ -1221,6 +1234,25 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     const ie = mountIngEditor($('.df-ings'), s, lines, { optional: false, quickOnFocus: true, placeholder: '+ Zutat hinzufügen …', empty: 'Noch keine Zutaten.', onChange: onCh });
     const ieX = mountIngEditor($('.df-extras'), s, extras, { optional: false, quick: false, placeholder: '+ Extra hinzufügen, z. B. Petersilie …', onChange: onCh });
     const redrawIngs = () => { ie.redraw(); ieX.redraw(); };
+    let plateBusy = false, plateMsg = '';
+    const drawPlate = () => {
+      const box = $('.df-plate'); box.hidden = d.type !== 'main';
+      const u = plateUrl(d);
+      $('.df-plate-img').innerHTML = plateBusy ? '<span class="df-plate-spin"></span>' : u ? `<img src="${esc(u)}" alt="">` : '🍽️';
+      $('.df-plate-txt small').textContent = plateBusy ? 'Wird gekocht … das dauert bis zu einer Minute' : plateMsg || (u ? 'Gefällt nicht? Einfach nochmal erzeugen.' : 'KI macht ein Foto passend zum Gericht');
+      const go = $('.df-plate-go'); go.disabled = plateBusy; go.textContent = u ? 'Nochmal' : '✨ Erzeugen';
+    };
+    drawPlate();
+    async function runPlate() {
+      d.name = $('.df-name').value.trim();
+      if (!d.name) { plateMsg = 'Bitte erst den Namen eingeben.'; drawPlate(); $('.df-name').focus(); return; }
+      plateBusy = true; plateMsg = ''; drawPlate();
+      try {
+        const r = await makePlate(s, d, lines);
+        d.plate = r.url; plateMsg = r.simulated ? 'Simulation – ohne Anmeldung gibt es nur ein Beispielbild.' : 'Fertig! Gespeichert wird mit „Speichern“.';
+      } catch (err) { plateMsg = err.message; }
+      plateBusy = false; drawPlate();
+    }
     const drawSides = () => {
       $('.df-sides-sec').hidden = d.type !== 'main';
       if (d.defaultSide && !d.sides.includes(d.defaultSide)) d.defaultSide = null;
@@ -1241,10 +1273,11 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       if (em) { d.emoji = em.dataset.e; d.emojiSet = true; d.photo = null; $('.df-emoji').textContent = d.emoji; $('.df-emoji').style.backgroundImage = ''; $('.df-emojis').hidden = true; return; }
       if (t.closest('.df-fav')) { d.fav = !d.fav; t.closest('.df-fav').classList.toggle('on', d.fav); return; }
       const ty = t.closest('.df-type [data-t]');
-      if (ty) { d.type = ty.dataset.t; el.querySelectorAll('.df-type button').forEach(b => b.classList.toggle('on', b.dataset.t === d.type)); drawSides(); return; }
+      if (ty) { d.type = ty.dataset.t; el.querySelectorAll('.df-type button').forEach(b => b.classList.toggle('on', b.dataset.t === d.type)); drawSides(); drawPlate(); return; }
       if (t.closest('.df-side-toggle')) { sidePanel = !sidePanel; drawSides(); return; }
       const pr = t.closest('.df-prow');
       if (pr && t.closest('.df-std')) { d.defaultSide = pr.dataset.id; drawSides(); return; }
+      if (t.closest('.df-plate-go')) { runPlate(); return; }
       if (t.closest('.df-ai-go')) runAi();
       if (t.closest('.df-cancel')) cfg.onCancel && cfg.onCancel();
       if (t.closest('.df-del')) cfg.onDelete && cfg.onDelete(d.id);
@@ -1347,10 +1380,12 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     ['curry', 'curry dal dhal chili'], ['schnitzel', 'schnitzel cordon kotelett'], ['wrap', 'wrap wraps burrito döner gyros tortilla quesadilla']]
     .flatMap(([f, w]) => w.split(' ').map(k => [k, f]));
   const plateOf = d => d && d.type !== 'side' ? bestMatch(d.name, PLATES) : null;
+  const plateUrl = d => d && d.type !== 'side' && typeof d.plate === 'string' && /^(https:\/\/|img\/)/.test(d.plate) ? d.plate : null;
   function dishArt(d, cls = '') {
     if (!d) return '';
     if (d.photo) return `<span class="art ${cls}" style="--tint:${d.tint};background-image:url(${d.photo})"></span>`;
     const pl = plateOf(d);
+    if (plateUrl(d)) return `<span class="art plate photo angled ${cls}" style="--tint:${d.tint}"><img src="${esc(d.plate)}" alt="" loading="lazy"></span>`;
     if (pl) return `<span class="art plate ${cls}" style="--tint:${d.tint}"><img src="img/plates/${pl}.svg" alt="" loading="lazy"></span>`;
     return `<span class="art ${cls}" style="--tint:${d.tint}">${d.emoji}</span>`;
   }
@@ -1379,6 +1414,6 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     rangeDays, entryOn, flexEntries, pastOpen, setDay, moveEntry, removeEntry, markEaten, unmarkEaten, nextFreeDay, freeDays, entryParts, optLabels, joinAnd,
     lastEaten, daysSince, timesEaten, suggestions,
     shopping, adjustItem, mergeDuplicates, canon, packOf, groupByCat, addManual, parseItem, guessCat, setCategory, learnedCat, plannedDays, toggleCheck, toggleHave, removeManual, clearChecked, print,
-    aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, suggestItems, savedItems, shareText, mountIngEditor, mountDishForm, toast, dishArt, plateOf, theme,
+    aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, suggestItems, savedItems, shareText, mountIngEditor, mountDishForm, toast, dishArt, plateOf, plateUrl, makePlate, theme,
   };
 })(window);

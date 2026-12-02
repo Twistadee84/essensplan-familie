@@ -831,3 +831,67 @@ html[data-mode=light] .days,html[data-mode=light] .lib-list{border:1px solid var
   .tab.on .i{width:19px;height:19px}
   .tab:not(.on) .badge{position:absolute;top:5px;left:calc(50% + 4px);margin:0;min-width:18px;height:18px;line-height:18px;font-size:10.5px;padding:0 5px}
 }
+
+/* ===== Startseite 2.4: schlanker Kopf, Teller-Kacheln, Effekte ===== */
+.wk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 2px}
+.wk-right{display:flex;align-items:center;gap:2px}
+.wk-right .icon-btn{margin-right:-10px}
+@media (min-width:900px){.wk-right .icon-btn{display:none}}
+.period-line{display:flex;align-items:baseline;gap:10px;min-height:40px;padding:0;margin:0 0 6px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:800;cursor:pointer;text-align:left}
+.period-line small{font-size:12.5px;font-weight:650;color:var(--muted)}
+.hero-art.empty .art{background:var(--paper);color:var(--onHero);width:72px;height:72px;margin:22px 0 0 24px;border-radius:50%;display:grid;place-items:center}
+.hero-art.empty .i{width:30px;height:30px}
+.ptiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+@media (min-width:900px){.ptiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ptile{position:relative;min-height:100px;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;overflow:hidden;isolation:isolate;
+  background:var(--shade);color:var(--onHero);border:0;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  border-radius:4px 22px 4px 22px;transition:transform .18s cubic-bezier(.2,.9,.3,1.4),box-shadow .18s}
+.ptile.r{border-radius:22px 4px 22px 4px}
+.ptile::after{content:"";position:absolute;right:-34px;top:-46px;width:130px;height:130px;border-radius:50%;border:1.5px solid rgba(0,0,0,.09);z-index:-1}
+.ptile .when{position:absolute;left:12px;top:10px;font-size:10.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.ptile .plate{position:absolute;right:-8px;top:-6px;width:76px;height:76px;transform:rotate(-12deg);filter:drop-shadow(2px 3px 0 rgba(0,0,0,.13));transition:transform .5s cubic-bezier(.2,.9,.3,1.3)}
+.ptile .plate .art{width:100%;height:100%;border-radius:50%;background-color:transparent;background-size:cover;background-position:center;display:grid;place-items:center;font-size:46px}
+.ptile .plate .art img{width:100%;height:100%;display:block}
+.ptile b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15.5px;font-weight:850;line-height:1.12;letter-spacing:-.02em;max-width:100%;margin-top:34px}
+.ptile small{display:block;max-width:100%;font-size:11.5px;font-weight:650;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.ptile.open{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px color-mix(in oklab,var(--ink) 35%,transparent)}
+.ptile.open::after{display:none}
+.ptile.open .plus{position:absolute;right:12px;top:10px;width:38px;height:38px;border-radius:50%;background:var(--paper);display:grid;place-items:center;color:var(--ink)}
+.ptile.open .plus .i{width:20px;height:20px}
+.ptile:active{transform:scale(.95)}
+.ptile:active .plate{transform:rotate(80deg) scale(1.06)}
+@media (hover:hover){.ptile:hover .plate{transform:rotate(8deg) scale(1.04)}}
+/* Einblenden beim Öffnen der Ansicht */
+.ptile.in{animation:tileIn .55s cubic-bezier(.2,.9,.3,1.25) backwards}
+@keyframes tileIn{from{opacity:0;transform:translateY(16px) scale(.94)}}
+/* Teller „landet“ nach der Auswahl eines Gerichts */
+.ptile.landed{animation:land .7s cubic-bezier(.2,.9,.3,1.4)}
+.ptile.landed .plate{animation:plateIn .8s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes land{0%{transform:scale(.85)}55%{transform:scale(1.04)}100%{transform:none}}
+@keyframes plateIn{0%{transform:translate(-40px,-60px) rotate(-200deg) scale(.4);opacity:0}70%{opacity:1}100%{transform:rotate(-12deg)}}
+.hero.landed .hero-art{animation:plateIn .8s cubic-bezier(.2,.9,.3,1.3)}
+/* Heute-Karte: Teller dreht sich ganz langsam wie auf einem Drehteller */
+.hero-art .art.plate img,.hero-art .art[style*="background-image"]{animation:platespin 48s linear infinite}
+@keyframes platespin{to{transform:rotate(360deg)}}
+.hero:active{transform:scale(.98)}
+.hero{transition:transform .18s cubic-bezier(.2,.9,.3,1.4)}
+@media (prefers-reduced-motion: reduce){.ptile,.ptile .plate,.hero{transition:none}.ptile.in,.ptile.landed,.ptile.landed .plate,.hero.landed .hero-art,.hero-art .art.plate img,.hero-art .art[style*="background-image"]{animation:none!important}}
+
+/* 2.4: Kalenderblatt in den Tageskacheln */
+.ptile{min-height:112px}
+.ptile .cal{position:absolute;left:10px;top:10px;width:42px;border-radius:10px;overflow:hidden;background:#fff;color:#1d1d1b;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.ptile .cal i{display:block;font-style:normal;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:2px 0 1px;background:#1d1d1b;color:#fff}
+.ptile .cal em{display:block;font-style:normal;font-size:21px;font-weight:900;line-height:1.1;padding:1px 0 3px;letter-spacing:-.02em}
+.ptile .cal.flex em{font-size:13px;padding:4px 0 5px}
+.ptile.open .cal{box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--ink) 35%,transparent)}
+.ptile b{margin-top:50px}
+/* 2.5: KI-Teller (schräg fotografiert, freigestellt) */
+.ptile .plate:has(.photo){width:96px;height:96px;right:-14px;top:-14px;filter:drop-shadow(3px 5px 6px rgba(0,0,0,.25))}
+.ptile .plate:has(.angled){width:108px;height:108px;right:-16px;top:-22px;transform:none;filter:drop-shadow(2px 6px 6px rgba(0,0,0,.28))}
+.ptile .plate .art.angled,.hero-art .art.angled{border-radius:0;background:transparent!important;box-shadow:none!important;overflow:visible}
+.ptile:active .plate:has(.angled){transform:translateY(-8px) scale(1.08)}
+@media (hover:hover){.ptile:hover .plate:has(.angled){transform:translateY(-4px) scale(1.04)}}
+.ptile .plate:has(.angled){width:116px;height:116px;right:-14px;top:-26px}
+.ptile{min-height:122px}
+.ptile b{margin-top:58px;position:relative;z-index:2}
+.ptile small{position:relative;z-index:2}

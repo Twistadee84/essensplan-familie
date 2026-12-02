@@ -65,6 +65,16 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
 - 2.3: Zeitraum-Knopf repariert (Hilfsfunktion `nextWeekday` war beim Umbau verloren). Einkaufskarte auf der Woche entfernt
   (Leiste unten zeigt Einkauf mit Zahl). „Ohne festen Tag“ erscheint nur, wenn dort etwas liegt; kein „+ Gericht ohne Tag“ mehr.
   Tipp: nach größeren Umbauten alle Fenster einmal automatisch öffnen und auf Fehler prüfen.
+- 2.4: Startseite neu: schlanker Kopf (WOCHE, KW, Zahnrad), Zeitraum-Zeile mit „x von y geplant“, Heute-Karte,
+  darunter „Die nächsten Tage“ als Teller-Kacheln (`dayTile`, 2 Spalten; vergangene Tage nicht mehr sichtbar, keine Mülltonnen).
+  „Woche leeren“ jetzt im Fenster „Zeitraum“. Effekte: Kacheln gleiten herein, Teller dreht beim Antippen und fliegt ins
+  Tagesfenster (`flyPlate`, nur Handy), neu eingeplantes Gericht „landet“ (`ui.landed`). Alles aus bei „Bewegung reduzieren“.
+  Achtung: Das Browserfenster im Code-Tab ist mit dem echten Konto angemeldet – beim Testen nichts einplanen/ändern.
+- 2.5: KI-Teller: im Gericht-Formular „Teller-Bild ✨ Erzeugen“ (`makePlate` in core.js → Edge-Function-Aufgabe `plate`).
+  Bild: OpenAI Images (`OPENAI_IMAGE_MODEL`, Standard gpt-image-2.6-flare), Stil fest im Server (schräg, matt-schwarzer Teller,
+  freigestellt, flache Gerichte aufgetürmt). Abgelegt im öffentlichen Storage-Bucket `plates`, im Gericht steht nur `d.plate` (URL).
+  Eigenes Tageslimit `PLATE_DAILY_LIMIT` (Spalte `ai_usage.plates`). Anzeige über `dishArt`/`plateUrl` (Klasse `angled`, dreht nicht).
+  Kacheln: Kalenderblatt (`.cal`), Teller bis 116 px; Zählung „x von y geplant“ ab heute.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

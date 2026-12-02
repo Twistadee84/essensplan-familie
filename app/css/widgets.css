@@ -109,3 +109,14 @@ details[open] summary.df-h::before{content:"–"}
 @media (min-width:900px){.fa-toast{bottom:28px}}
 
 .df-ai-cam{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);font-size:19px;cursor:pointer;flex:none}
+.df-plate{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border-radius:16px;background:var(--surface-2)}
+.df-plate[hidden]{display:none}
+.df-plate-img{width:76px;height:76px;flex:none;display:grid;place-items:center;font-size:34px;border-radius:14px;background:var(--surface)}
+.df-plate-img img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(1px 4px 4px rgba(0,0,0,.25))}
+.df-plate-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.df-plate-txt b{font-size:15px}
+.df-plate-txt small{font-size:12.5px;color:var(--muted);line-height:1.3}
+.df-plate-go{flex:none;min-height:44px;padding:0 16px;border-radius:99px;border:0;background:var(--ink);color:var(--paper,#fff);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.df-plate-go:disabled{opacity:.5}
+.df-plate-spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:dfspin .9s linear infinite}
+@keyframes dfspin{to{transform:rotate(360deg)}}

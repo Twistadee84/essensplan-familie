@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.5';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -86,22 +86,35 @@ function weekRow(d, t, i) {
   const right = e.status === 'eaten' ? `<span class="end done-mark" title="Gegessen">${ic('check')}</span>` : d > t ? trashBtn(e) : '<span class="end">›</span>';
   return `<div class="day ${isT ? 'today' : ''} ${e.status === 'eaten' ? 'eaten' : ''}" ${shade} role="button" tabindex="0" data-a="day" data-id="${e.id}">${dl}<span class="pic">${picOf(e)}</span><span class="copy"><b>${esc(p.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${right}</div>`;
 }
+/* Teller-Kachel für einen Tag (oder „Ohne festen Tag“) */
+function dayTile(d, e, i, flex) {
+  const st = s(), shape = i % 2 ? 'r' : 'l', anim = ui.animTiles ? `style="--shade:var(--tile${i % 4});animation-delay:${80 + i * 55}ms"` : `style="--shade:var(--tile${i % 4})"`;
+  const when = flex ? '<span class="cal flex"><i>Ohne</i><em>Tag</em></span>' : `<span class="cal"><i>${FA.wd(d)}</i><em>${FA.parse(d).getDate()}</em></span>`;
+  const landed = ui.landed && ((d && ui.landed === d) || (e && ui.landed === e.id)) ? 'landed' : '';
+  if (!e) return `<button class="ptile open ${shape} ${ui.animTiles ? 'in' : ''}" ${anim} data-a="pick" data-date="${d}">${when}<span class="plus">${ic('plus')}</span><b>Was gibt's?</b></button>`;
+  const p = FA.entryParts(st, e), sub = sidesText(st, e);
+  return `<div class="ptile ${shape} ${landed} ${ui.animTiles ? 'in' : ''}" ${anim} role="button" tabindex="0" data-a="day" data-id="${e.id}">${when}<span class="plate">${picOf(e)}</span><b>${esc(p.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+}
+const rangeShort = days => { if (!days.length) return 'Zeitraum wählen'; const a = FA.parse(days[0]), b = FA.parse(days[days.length - 1]);
+  return a.getMonth() === b.getMonth() ? `${a.getDate()}.–${FA.dLong(days[days.length - 1])}` : `${FA.dLong(days[0]).replace(/(\. \S{3})\S*/, '$1')} – ${FA.dLong(days[days.length - 1]).replace(/(\. \S{3})\S*/, '$1')}`; };
 function vHome() {
   const st = s(), t = FA.today(), days = FA.rangeDays(st);
-  const planned = days.filter(d => FA.entryOn(st, d)).length;
+  const left = days.filter(d => d >= t), planned = left.filter(d => FA.entryOn(st, d)).length;
   const flex = FA.flexEntries(st), te = FA.entryOn(st, t);
   const tp = te && FA.entryParts(st, te), tsub = te && sidesText(st, te);
-  return `${topBar()}
-  <div class="headline"><h1 class="power">Wochenplan</h1><span class="edition" aria-label="Kalenderwoche ${isoWeek(days[0] || t)}">KW<b>${isoWeek(days[0] || t)}</b></span></div>
-  <button class="period" data-a="range" aria-label="Zeitraum ändern">${days.length ? `${FA.dLong(days[0])} – ${FA.dLong(days[days.length - 1])}` : 'Zeitraum wählen'} <span aria-hidden="true">›</span></button>
-  ${days.includes(t) ? `<div class="hero" role="button" tabindex="0" ${te ? `data-a="day" data-id="${te.id}"` : `data-a="pick" data-date="${t}"`}>
-    <span class="label">Heute · ${FA.wdLong(t)}</span><h2>${te ? esc(tp.title) : 'Noch nichts geplant'}</h2><p>${te ? esc(tsub ? 'mit ' + tsub : tp.sub || '') : 'Tippen und ein Gericht wählen'}</p>
-    <span class="hero-art">${te ? picOf(te) : '<span class="art">🍽️</span>'}</span></div>` : ''}
-  <div class="section"><b>Deine Woche</b><small>${planned} von ${days.length} geplant</small></div>
-  <div class="days">${days.map((d, i) => weekRow(d, t, i)).join('')}</div>
+  const next = days.filter(d => d > t);  // vergangene Tage und heute (steht in der Heute-Karte) nicht in der Liste
+  const html = `
+  <div class="wk-head"><h1 class="power">Woche</h1><div class="wk-right"><span class="edition" aria-label="Kalenderwoche ${isoWeek(days[0] || t)}">KW<b>${isoWeek(days[0] || t)}</b></span><button class="icon-btn" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button></div></div>
+  <button class="period-line" data-a="range" aria-label="Zeitraum ändern"><span>${rangeShort(days)} ›</span><small>${left.length ? `${planned} von ${left.length} geplant` : 'vorbei'}</small></button>
+  ${days.includes(t) ? `<div class="hero ${ui.landed === t ? 'landed' : ''}" role="button" tabindex="0" ${te ? `data-a="day" data-id="${te.id}"` : `data-a="pick" data-date="${t}"`}>
+    <span class="label">Heute · ${FA.wdLong(t)}</span><h2>${te ? esc(tp.title) : 'Was gibt’s heute?'}</h2><p>${te ? esc(tsub ? 'mit ' + tsub : tp.sub || '') : 'Tippen und ein Gericht wählen'}</p>
+    <span class="hero-art ${te ? '' : 'empty'}">${te ? picOf(te) : `<span class="art">${ic('plus')}</span>`}</span></div>` : ''}
+  ${next.length ? `<div class="section"><b>${days.includes(t) ? 'Die nächsten Tage' : 'Deine Woche'}</b></div>
+  <div class="ptiles">${next.map((d, i) => dayTile(d, FA.entryOn(st, d), i)).join('')}</div>` : ''}
   ${flex.length ? `<div class="section"><b>Ohne festen Tag</b><small>wird mit eingekauft</small></div>
-  <div class="days">${flex.map((e, i) => { const p = FA.entryParts(st, e); return `<div class="day" style="--shade:var(--tile${(i + 2) % 4})" role="button" tabindex="0" data-a="day" data-id="${e.id}"><span class="date">–</span><span class="pic">${picOf(e)}</span><span class="copy"><b>${esc(p.title)}</b><small>${esc(sidesText(st, e) || 'ohne festen Tag')}</small></span>${trashBtn(e)}</div>`; }).join('')}</div>` : ''}
-  ${clearable(st).length ? `<button class="clear-week" data-a="clearWeek">${ic('trash')} Woche leeren</button>` : ''}`;
+  <div class="ptiles">${flex.map((e, i) => dayTile(null, e, i + next.length, true)).join('')}</div>` : ''}`;
+  ui.animTiles = false; ui.landed = null;
+  return html;
 }
 // Nächster Samstag/Montag für die Zeitraum-Auswahl (beim Design-Umbau 2.1 versehentlich entfernt)
 function nextWeekday(dow) { let d = FA.today(); for (let i = 0; i < 8; i++, d = FA.addDays(d, 1)) if (FA.parse(d).getDay() === dow && i > 0) return d; return d; }
@@ -123,8 +136,26 @@ function placeEntry(c, data, sn) {
   else if (c.date) FA.setDay(st, c.date, data);
   else st.plan.push(Object.assign({ id: FA.uid(), date: null, status: 'planned' }, data));
   const date = e ? e.date : c.date, p = FA.entryParts(st, data);
+  ui.landed = date || (e && e.id) || null;
   closeSheet(); commit();
   FA.toast(`${date ? FA.dayName(date) : 'Ohne Tag'}: ${p.title}`, () => restore(sn));
+}
+/* Effekt „fliegender Teller“: das Tellerbild fliegt aus der Kachel an seinen Platz im Tag-Fenster (nur Handy, nicht bei „Bewegung reduzieren“) */
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flyPlate(src) {
+  if (!src || reduceMotion() || innerWidth >= 900) return;
+  const sheet = document.querySelector('#sheet .sheet'), dst = sheet && sheet.querySelector('.dish-top .art');
+  if (!dst) return;
+  const a = src.getBoundingClientRect(), sr = sheet.getBoundingClientRect(), b = dst.getBoundingClientRect();
+  const dy = (innerHeight - sr.height) - sr.top;  // das Fenster fährt gerade erst hoch: Zielposition vorausberechnen
+  const clone = src.cloneNode(true);
+  Object.assign(clone.style, { position: 'fixed', left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px', margin: 0, zIndex: 300, pointerEvents: 'none', borderRadius: '50%',
+    transition: 'transform .46s cubic-bezier(.2,.9,.25,1)', transformOrigin: 'center' });
+  document.body.appendChild(clone); dst.style.opacity = '0';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    clone.style.transform = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + dy + b.height / 2 - a.top - a.height / 2}px) scale(${b.width / a.width}) rotate(360deg)`;
+  }));
+  setTimeout(() => { dst.style.opacity = ''; clone.remove(); }, 480);
 }
 function openSheet(o) { const was = !!ui.sheet; ui.sheet = o; renderSheet(!was); }
 
@@ -160,7 +191,6 @@ function vLib() {
   const st = s(), n = Object.values(st.dishes).filter(d => d.type === ui.libType).length;
   const hist = [...st.history].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   return `
-  ${topBar()}
   <div class="headline"><h1 class="power">Gerichte</h1><button class="new-btn" data-a="newChoice" aria-label="${ui.libType === 'main' ? 'Neues Gericht' : 'Neue Beilage'}">${ic('plus')}</button></div>
   <p class="period-text">${n} ${ui.libType === 'main' ? 'Hauptgerichte' : 'Beilagen'}</p>
   <label class="search lib-search">${ic('search')}<input id="lib-q" type="search" placeholder="Suchen …" value="${esc(ui.libQ)}" autocomplete="off"></label>
@@ -202,7 +232,6 @@ function vList() {
   const settled = i => i.checked && !ui.justChecked.has(i.key);
   const sortDone = its => P.checked === 'end' ? [...its.filter(i => !settled(i)), ...its.filter(settled)] : its;
   return `
-  ${topBar()}
   <div class="headline"><h1 class="power">Einkauf</h1><button class="btn zettel-btn" data-a="zettel">${ic('print')} Zettel</button></div>
   <p class="period-text">${days.length ? `Für ${FA.wd(days[0])} ${FA.dm(days[0])} – ${FA.wd(days[days.length - 1])} ${FA.dm(days[days.length - 1])}` : 'Kein Zeitraum'}${P.days ? ` · nächste ${P.days} Tage` : ''}</p>
   <section class="shophero">
@@ -225,6 +254,7 @@ function render(anim) {
   if (!VIEWS[ui.view]) ui.view = 'home';
   autoEat();
   const m = document.getElementById('main');
+  if (anim) ui.animTiles = true;
   m.innerHTML = VIEWS[ui.view]();
   if (anim) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); window.scrollTo({ top: 0 }); }
   renderNav();
@@ -314,7 +344,8 @@ const SHEETS = {
         <label class="date-row">Anderes Datum<input type="date" id="r-date" value="${st.range.start}"></label>
         <div class="c-h">Wie viele Tage?</div>
         <div class="big-step"><button data-a="rangeLen" data-n="-1" aria-label="weniger">−</button><span>${st.range.days} Tage</span><button data-a="rangeLen" data-n="1" aria-label="mehr">+</button></div>
-        <p class="muted" style="margin:14px 2px 0">${rangeText(days)}</p>`,
+        <p class="muted" style="margin:14px 2px 0">${rangeText(days)}</p>
+        ${clearable(st).length ? `<div class="acts-list" style="margin-top:18px"><button class="act danger" data-a="clearWeek"><span class="e">🗑</span><span>Woche leeren<small>${clearable(st).length} geplante Mahlzeiten entfernen</small></span></button></div>` : ''}`,
       foot: `<span class="sum"></span><button class="btn primary" data-a="close">Fertig</button>`,
     };
   },
@@ -584,7 +615,7 @@ const A = {
     openCompose(c.date || null, c.entryId ? { entryId: c.entryId } : {});
     Object.assign(ui.sheet, { kind: 'dish', main: '__none', opts: [] }); renderSheet();
   },
-  day: d => openSheet({ t: 'day', id: d.id }),
+  day: (d, el) => { const src = el && el.querySelector('.plate .art, .hero-art .art'); openSheet({ t: 'day', id: d.id }); flyPlate(src); },
   moveSheet: d => openSheet({ t: 'move', id: d.id }),
   moveTo: d => {
     const sn = snap(), st = s(); FA.moveEntry(st, d.id, d.date || null);
@@ -619,7 +650,7 @@ const A = {
     const st = s(), list = clearable(st); if (!list.length) return;
     if (!confirm(`${list.length} geplante ${list.length === 1 ? 'Mahlzeit' : 'Mahlzeiten'} entfernen (ab heute und „Ohne festen Tag“)? Bereits Gegessenes bleibt.`)) return;
     const sn = snap(), ids = new Set(list.map(e => e.id));
-    st.plan = st.plan.filter(e => !ids.has(e.id)); commit();
+    st.plan = st.plan.filter(e => !ids.has(e.id)); if (ui.sheet) closeSheet(); commit();
     FA.toast('Woche geleert', () => restore(sn));
   },
   item: d => openSheet({ t: 'item', key: d.k }),

@@ -114,3 +114,11 @@ grant execute on function public.is_member(uuid) to authenticated;
 do $$ begin
   alter publication supabase_realtime add table public.records;
 exception when duplicate_object then null; end $$;
+
+-- ---------- 2.5: KI-Teller ----------
+-- Zähler für erzeugte Teller-Bilder (eigenes Tageslimit, siehe PLATE_DAILY_LIMIT)
+alter table public.ai_usage add column if not exists plates int not null default 0;
+-- Öffentlicher Bilderspeicher: lesen per (nicht erratbarer) Adresse, schreiben nur der Server-Baustein
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('plates', 'plates', true, 4194304, array['image/webp', 'image/png'])
+on conflict (id) do nothing;

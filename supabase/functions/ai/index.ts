@@ -7,6 +7,10 @@
 //   OPENAI_MODEL        Standard: gpt-4o-mini   (günstig, kann Bilder lesen)
 //   ANTHROPIC_API_KEY / ANTHROPIC_MODEL   nur falls AI_PROVIDER=anthropic
 //   AI_DAILY_LIMIT      Standard: 40 Anfragen pro Haushalt und Tag
+//   OPENAI_IMAGE_MODEL  Standard: gpt-image-2.6-flare   (KI-Teller, braucht OPENAI_API_KEY)
+//   OPENAI_IMAGE_QUALITY  Standard: medium
+//   PLATE_DAILY_LIMIT   Standard: 10 Teller-Bilder pro Haushalt und Tag
+// Speicher: öffentlicher Storage-Bucket „plates“ (siehe schema.sql)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const CORS = {
@@ -39,6 +43,45 @@ ${p.type === "side" ? "Es ist eine BEILAGE (type: side)." : "Standard: Hauptgeri
 Grundzutaten vs. optionale Zutaten (Beläge, Toppings) trennen; Salz, Pfeffer, Öl, Wasser weglassen. Einheiten nur aus: ${UNITS}.
 "sides": passende Beilagen auf Deutsch. Antworte NUR mit JSON: ${DISH_FORMAT}`,
 };
+
+// KI-Teller: einheitlicher Stil (schräg von vorne, matt-schwarzer Teller, freigestellt)
+const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\r\n"]+/g, " ").trim().slice(0, n);
+function platePrompt(p: any) {
+  const ings = (Array.isArray(p.ings) ? p.ings : []).slice(0, 12).map((x: unknown) => clean(x, 40)).filter(Boolean);
+  const side = clean(p.side, 60);
+  return `Fotorealistisches Food-Foto von: ${clean(p.name, 80)}${side ? ` mit ${side}` : ""}.
+${ings.length ? `Erkennbare Hauptzutaten: ${ings.join(", ")}.` : ""}
+- Perspektive: schräg von vorne, ca. 30–35°, leicht von oben, Teller mittig
+- Teller: runder, matt-schwarzer Keramikteller mit schmalem Rand, von der Seite leicht als Ellipse sichtbar
+- Eine Portion für eine Person, appetitlich und hausgemacht. Flache Gerichte (Nudeln, Reis, Curry, Eintopf, Salat) hoch aufgetürmt anrichten, damit das Gericht Höhe hat
+- Hartes, helles Sonnenlicht von oben links, klarer kurzer Schatten, modernes Magazin-Styling
+- Sehr kräftige, satte Farben, hoher Kontrast, knackig scharf
+- Hintergrund komplett transparent, nur Teller und Essen, freigestellt
+- Teller füllt ca. 85 % der Breite, unten etwas Luft
+- Kein Text, kein Besteck, keine Deko, keine Tischfläche`;
+}
+async function makePlate(p: any, householdId: string, admin: any) {
+  const key = Deno.env.get("OPENAI_API_KEY");
+  if (!key) throw new Error("Kein OPENAI_API_KEY für Teller-Bilder.");
+  const req = (background: string) => fetch("https://api.openai.com/v1/images/generations", {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: Deno.env.get("OPENAI_IMAGE_MODEL") || "gpt-image-2.6-flare", prompt: platePrompt(p), n: 1, size: "1024x1024",
+      quality: Deno.env.get("OPENAI_IMAGE_QUALITY") || "medium", background, output_format: "webp", output_compression: 80,
+    }),
+  });
+  let r = await req("transparent");
+  if (r.status === 400) { const t = await r.text(); console.error(t); if (/background|transparent/i.test(t)) r = await req("auto"); else throw new Error(`OpenAI 400: ${t.slice(0, 200)}`); }
+  if (!r.ok) throw new Error(`OpenAI ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const d = await r.json();
+  const b64 = d.data?.[0]?.b64_json; if (!b64) throw new Error("Kein Bild erhalten.");
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const path = `${householdId}/${crypto.randomUUID()}.webp`;
+  const { error } = await admin.storage.from("plates").upload(path, bytes, { contentType: "image/webp", cacheControl: "31536000" });
+  if (error) throw error;
+  return { url: admin.storage.from("plates").getPublicUrl(path).data.publicUrl };
+}
 
 async function askOpenAI(prompt: string, image?: string) {
   const content: any[] = [{ type: "text", text: prompt }];
@@ -86,8 +129,28 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const task = String(body.task || "");
-    if (!PROMPTS[task]) return json({ error: "Unbekannte Aufgabe." }, 400);
+    if (!PROMPTS[task] && task !== "plate") return json({ error: "Unbekannte Aufgabe." }, 400);
     if (body.image && String(body.image).length > 6_000_000) return json({ error: "Bild zu groß." }, 413);
+
+    const today0 = new Date().toISOString().slice(0, 10);
+    if (task === "plate") {
+      if (!clean(body.name, 80)) return json({ error: "Bitte erst einen Namen eingeben." }, 400);
+      const pLimit = Number(Deno.env.get("PLATE_DAILY_LIMIT") || 10);
+      const { data: pu } = await admin.from("ai_usage").select("count, plates").eq("household_id", m.household_id).eq("day", today0).maybeSingle();
+      if ((pu?.plates || 0) >= pLimit) return json({ error: `Heute schon ${pLimit} Teller erzeugt – morgen geht's weiter.` }, 429);
+      await admin.from("ai_usage").upsert({ household_id: m.household_id, day: today0, count: pu?.count || 0, plates: (pu?.plates || 0) + 1 });
+      try { return json(await makePlate(body, m.household_id, admin)); } catch (e) {
+        // verständliche Ursache an die App zurückgeben (enthält keine Schlüssel)
+        const t = String((e as Error)?.message || e); console.error(t);
+        const why = /verif/i.test(t) ? "OpenAI verlangt erst eine Verifizierung der Organisation (platform.openai.com → Settings → Organization)."
+          : /scope|permission|401|403/i.test(t) ? "Der OpenAI-Schlüssel darf keine Bilder erzeugen – Rechte für „Images“ prüfen."
+          : /model/i.test(t) ? "Das Bildmodell ist nicht verfügbar – OPENAI_IMAGE_MODEL prüfen."
+          : /bucket|storage|row-level/i.test(t) ? "Bild konnte nicht gespeichert werden – Bilderspeicher „plates“ prüfen."
+          : /billing|quota|limit/i.test(t) ? "OpenAI-Guthaben oder -Limit erreicht."
+          : "Teller konnte nicht erzeugt werden. Bitte später erneut versuchen.";
+        return json({ error: why }, 502);
+      }
+    }
 
     // Tageslimit pro Haushalt
     const limit = Number(Deno.env.get("AI_DAILY_LIMIT") || 40);
