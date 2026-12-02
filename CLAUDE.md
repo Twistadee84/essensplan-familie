@@ -101,6 +101,10 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   (nächster freier Tag im Zeitraum) und „Rückgängig“. Leere Schritte werden übersprungen, „Fertig“ ist immer möglich.
   Hilfsfunktionen `orderSteps`/`orderExtras`/`orderNextDay`/`orderSave` in app.js.
   Beilagen-Schritt nur, wenn das Gericht passende Beilagen hinterlegt hat (Pizza: direkt Extras); Ausweg „Doch eine Beilage dazu?“.
+- 2.13: Vorrats-Check im Einkauf („Vorrat checken“, Fenster `stock`): alle Zutaten aus Gerichten (nicht selbst ergänzte, nicht
+  abgehakte) nach Abteilung, je Zeile Schalter „Haben wir“ (= `st.list.have`), „Alles zurück“ stellt den Stand beim Öffnen her.
+  Bewusst kein Zutaten-Schritt im Bestell-Ablauf (falscher Zeitpunkt, doppelte Zutaten über mehrere Gerichte).
+  Teilmengen: bei ≥2 nötig fragt die Zeile „Wie viele habt ihr schon?“ (1 … alle, „Doch alle kaufen“) → `FA.setExtra` mit negativem Extra.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

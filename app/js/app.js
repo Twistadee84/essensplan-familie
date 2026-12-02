@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.12';
+const APP_VERSION = '2.13';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -254,7 +254,7 @@ function vList() {
   <p class="period-text">${days.length ? `Für ${FA.wd(days[0])} ${FA.dm(days[0])} – ${FA.wd(days[days.length - 1])} ${FA.dm(days[days.length - 1])}` : 'Kein Zeitraum'}${P.days ? ` · nächste ${P.days} Tage` : ''}</p>
   <section class="shophero">
     <div><strong id="l-open">${need.length - done}</strong><small>Artikel offen · <span id="l-done">${done}</span> im Wagen</small><div class="track"><i id="l-bar" style="width:${need.length ? Math.round(done / need.length * 100) : 0}%"></i></div></div>
-    ${need.length ? `<button class="btn sm ${ui.editList ? 'primary' : 'hero-btn'}" data-a="editList">${ui.editList ? 'Fertig' : 'Bearbeiten'}</button>` : ''}
+    ${need.length ? `<div class="hero-btns">${!ui.editList && FA.shopping(st).some(i => !i.manual && !i.checked) ? `<button class="btn sm hero-btn" data-a="stock">${ic('home')} Vorrat checken</button>` : ''}<button class="btn sm ${ui.editList ? 'primary' : 'hero-btn'}" data-a="editList">${ui.editList ? 'Fertig' : 'Bearbeiten'}</button></div>` : ''}
   </section>
   <section class="card list-head">
     ${ui.editList ? `<div class="edit-bar">${done ? `<button class="btn sm ghost" data-a="clearDone">Abgehakte entfernen (${done})</button>` : ''}${st.list.manual.length ? `<button class="btn sm ghost danger" data-a="delAllManual">Alle selbst ergänzten entfernen</button>` : ''}<span class="muted">Mülltonne = Artikel entfernen</span></div>` : ''}
@@ -277,7 +277,7 @@ function render(anim) {
   if (anim) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); window.scrollTo({ top: 0 }); }
   renderNav();
   document.body.classList.toggle('editing', !!ui.editList && ui.view === 'list');
-  if (ui.sheet && ['compose', 'pick', 'range', 'day', 'move', 'order'].includes(ui.sheet.t)) renderSheet();
+  if (ui.sheet && ['compose', 'pick', 'range', 'day', 'move', 'order', 'stock'].includes(ui.sheet.t)) renderSheet();
 }
 
 /* ---------- Sheets ---------- */
@@ -523,6 +523,24 @@ const SHEETS = {
       </div>`,
       foot: `<button class="btn primary" data-a="close" style="flex:1">Fertig</button>` };
   },
+  /* Vorrats-Check: einmal vor dem Einkauf durchgehen, was schon im Haus ist */
+  stock() {
+    const st = s(), c = ui.sheet;
+    const items = FA.shopping(st).filter(i => !i.manual && !i.checked);
+    const groups = FA.listGroups(st, items, Object.assign({}, FA.listPrefs(st), { group: 'cat' }));
+    const nHave = items.filter(i => i.have).length;
+    return {
+      head: `<div style="flex:1"><p class="eyebrow">Einkauf</p><h3>Was haben wir schon?</h3></div><button class="ibtn" data-a="close" aria-label="Schließen">${ic('x')}</button>`,
+      body: `<p class="muted" style="margin:0 2px 12px;font-size:14px">Einmal durchgehen, z. B. am Kühlschrank. Was ihr schon habt, antippen – es fliegt von der Liste.</p>
+        ${groups.map(g => `<div class="c-h">${catIc(g.ic)} ${esc(g.title)}</div><div class="stock-list">${g.items.map(i => {
+          const part = !i.have && i.extra < 0 ? -i.extra : 0;  // teilweise im Haus
+          const need = i.base + Math.max(0, i.extra || 0);
+          const ask = c.ask === i.key ? `<div class="stock-ask"><span>Wie viele habt ihr schon?</span><div>${Array.from({ length: Math.min(need, 6) }, (_, n) => n + 1).map(n => `<button class="chip ${n === part ? 'on' : ''}" data-a="stockSome" data-k="${esc(i.key)}" data-n="${n}">${n === need ? `Alle ${n}` : n}</button>`).join('')}${part ? `<button class="chip" data-a="stockSome" data-k="${esc(i.key)}" data-n="0">Doch alle kaufen</button>` : ''}</div></div>` : '';
+          return `<button class="stock-row ${i.have ? 'on' : ''} ${part ? 'part' : ''}" data-a="stockToggle" data-k="${esc(i.key)}"><span class="pt"><b>${esc(i.name)}</b><small>${esc(i.sources.filter(x => !/haben wir|extra/.test(x)).join(', '))}${part ? ` · ${part} schon da` : ''}</small></span>
+          ${i.have ? '' : `<span class="qty">${esc(i.qty)}</span>`}<span class="tog">${i.have ? `${ic('check')} Haben wir` : part ? `${part} da` : 'Haben wir'}</span></button>${ask}`; }).join('')}</div>`).join('')}`,
+      foot: `${c.changed && c.sn ? `<button class="btn ghost" data-a="stockUndo">Alles zurück</button>` : ''}<button class="btn primary" data-a="close" style="flex:1">${ic('check')} Fertig${nHave ? ` · ${nHave} im Haus` : ''}</button>`,
+    };
+  },
   newside() {
     return {
       head: `<button class="ibtn" data-a="cBack" aria-label="Zurück">←</button><div style="flex:1"><p class="eyebrow">Neue Beilage</p><h3>Beilage anlegen</h3></div>`,
@@ -695,6 +713,23 @@ const A = {
   oNextStep: () => { const c = ui.sheet, st2 = orderSteps(c); c.step = st2[st2.indexOf(c.step) + 1] || c.step; renderSheet(); document.querySelector('#sheet .sheet-body').scrollTop = 0; },
   oBack: () => { const c = ui.sheet, st2 = orderSteps(c), i = st2.indexOf(c.step); if (i > 0) { c.step = st2[i - 1]; renderSheet(); } else openSheet(c.back); },
   oDone: () => orderSave(ui.sheet),
+  stock: () => openSheet({ t: 'stock', sn: snap() }),
+  stockToggle: d => {
+    const st = s(), c = ui.sheet, it = FA.shopping(st).find(x => x.key === d.k); if (!it || it.manual) return;
+    // Mehr als 1 nötig (oder schon teilweise da): erst fragen, wie viele im Haus sind
+    if (!it.have && (it.base + Math.max(0, it.extra) >= 2)) { c.ask = c.ask === it.key ? null : it.key; renderSheet(); return; }
+    if (it.have) { delete st.list.have[it.ing]; st.list.manual = st.list.manual.filter(m => m.ing !== it.ing); }
+    else { st.list.have[it.ing] = true; st.list.manual = st.list.manual.filter(m => m.ing !== it.ing); }
+    c.changed = true; commit(); renderSheet();
+  },
+  stockSome: d => {
+    const st = s(), c = ui.sheet, it = FA.shopping(st).find(x => x.key === d.k); if (!it) return;
+    const n = +d.n;
+    if (n === 0) { delete st.list.have[it.ing]; st.list.manual = st.list.manual.filter(m => m.ing !== it.ing); }  // zurück auf die Menge für die Gerichte
+    else { const need = it.base + Math.max(0, it.extra); if (n >= need) { st.list.have[it.ing] = true; st.list.manual = st.list.manual.filter(m => m.ing !== it.ing); } else FA.setExtra(st, it, need - n - it.base); }
+    c.ask = null; c.changed = true; commit(); renderSheet();
+  },
+  stockUndo: () => { const c = ui.sheet; restore(c.sn); c.sn = snap(); c.changed = false; renderSheet(); FA.toast('Alles wieder auf der Liste'); },
   oAddSide: () => { const c = ui.sheet; c.forceSides = true; if (c.step === 'done') { c.entryId = c.placedId; } c.step = 'sides'; renderSheet(); document.querySelector('#sheet .sheet-body').scrollTop = 0; },
   oUndo: () => { const c = ui.sheet; if (c.sn) restore(c.sn); closeSheet(); FA.toast('Rückgängig gemacht'); },
   oNextDay: d => openSheet({ t: 'pick', date: d.date, entryId: null, filter: 'long', q: '' }),

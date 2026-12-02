@@ -975,3 +975,23 @@ html:has(body.locked){overflow:hidden}
 .sheet-body:has(.o-steps) .sheet-hero .cal{display:none}
 .sheet-body:has(.o-steps) .sheet-hero .hero-art:has(.angled){width:170px;height:170px;top:-24px;right:-30px}
 .o-art .art{background:transparent!important;box-shadow:none}
+/* 2.13: Vorrats-Check */
+.hero-btns{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.hero-btns .btn .i{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.stock-list{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.stock-row{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 10px 8px 14px;border-radius:16px;border:0;background:var(--surface-2);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.stock-row .pt{flex:1;min-width:0}
+.stock-row b{display:block;font-size:16px;font-weight:750}
+.stock-row small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stock-row .qty{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--ink);color:var(--paper)}
+.stock-row .tog{flex:none;min-width:104px;text-align:center;padding:9px 10px;border-radius:99px;border:1.5px solid var(--line);background:var(--paper);font-size:13.5px;font-weight:800;white-space:nowrap}
+.stock-row .tog .i{width:15px;height:15px;vertical-align:-3px;stroke-width:2.4}
+.stock-row.on{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+.stock-row.on b{color:var(--muted);text-decoration:line-through}
+.stock-row.on .tog{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.c-h .i{width:16px;height:16px;vertical-align:-3px;stroke-width:2}
+.stock-ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;margin:-2px 0 4px;border-radius:0 0 16px 16px;background:var(--surface-2)}
+.stock-ask span{font-size:13.5px;font-weight:750}
+.stock-ask>div{display:flex;flex-wrap:wrap;gap:8px}
+.stock-ask .chip{min-width:52px;min-height:44px;justify-content:center;font-weight:800}
+.stock-row.part .tog{border-color:var(--ink)}
