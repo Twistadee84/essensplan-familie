@@ -1026,3 +1026,35 @@ body.shopmode main{padding-top:0}
 .sm-done{display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 10px 20px;text-align:center}
 .sm-done>.i{width:56px;height:56px;stroke-width:2.4;padding:12px;border-radius:50%;background:var(--ink);color:var(--paper)}
 .sm-done b{font-size:24px;font-weight:900}
+/* 2.15: Einkaufsmodus kompakt wie ein Zettel – durchgehende Liste, fertige Abteilungen klappen zu */
+.sm-g{background:var(--paper);border-radius:18px;margin:0 0 10px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+.sm-g .sm-h{display:flex;width:100%;align-items:center;gap:8px;margin:0;padding:9px 14px 7px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:11.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;cursor:default;text-align:left}
+.sm-g .sm-h span{flex:1}
+.sm-g .sm-h em{font-style:normal;font-size:12px;letter-spacing:0;color:var(--muted);display:inline-flex;align-items:center;gap:4px;text-transform:none}
+.sm-g .sm-h em .i{width:14px;height:14px;stroke-width:2.6}
+.sm-g .sm-row{min-height:48px;margin:0;padding:6px 14px;border-radius:0;background:transparent;box-shadow:none;border-top:1px solid var(--line);gap:12px}
+.sm-g .sm-row .cbox{width:26px;height:26px;border-radius:8px;border-width:2.2px}
+.sm-g .sm-row .cbox .i{width:17px;height:17px}
+.sm-g .sm-row .nm{font-size:17px;font-weight:700}
+.sm-g .sm-row .qty{font-size:13px;padding:2px 8px}
+.sm-g .sm-row.done{box-shadow:none;background:transparent}
+.sm-g.full{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+.sm-g.full .sm-h{cursor:pointer;color:var(--muted);padding:11px 14px}
+.sm-g.full:not(.open) .sm-rows{display:none}
+/* Einkaufsmodus: Menge direkt hinter dem Namen, Abteilungen als eigene Überschrift über dem Block */
+.sm-row .nm{flex:0 1 auto}
+.sm-row .qty{margin-right:auto}
+.sm-row:not(:has(.qty)) .nm{flex:1}
+.sm-g{background:transparent;box-shadow:none;border-radius:0;overflow:visible;margin:0 0 14px}
+.sm-g .sm-h{padding:14px 4px 8px;font-size:13px;letter-spacing:.08em;gap:10px}
+.sm-g .sm-h .i{width:26px;height:26px;padding:4px;border-radius:8px;background:var(--ink);color:var(--paper);stroke-width:2.2;box-sizing:border-box}
+.sm-g .sm-h em{font-size:13px;font-weight:800}
+.sm-g .sm-rows{background:var(--paper);border-radius:18px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+.sm-g .sm-rows .sm-row:first-child{border-top:0}
+.sm-g.full{background:transparent;box-shadow:none}
+.sm-g.full .sm-h{padding:10px 12px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.sm-g.full .sm-h .i{background:var(--muted)}
+.sm-g.full.open .sm-rows{margin-top:6px}
+.sm-g{margin-bottom:4px}
+.sm-g .sm-h{padding-top:8px;padding-bottom:6px}
+.sm-g.full{margin-bottom:8px}

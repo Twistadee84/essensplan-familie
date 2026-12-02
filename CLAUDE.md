@@ -111,6 +111,8 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   Fehler behoben: „Abgehakte entfernen“ löschte bei Zutaten aus Gerichten nur das Häkchen → sie standen sofort wieder offen da.
   Jetzt merkt `clearChecked` sie je Abendessen als eingekauft (neues optionales Feld `e.bought` = Zutaten-IDs, keine Migration nötig);
   `shopping()` lässt sie weg. Ein später neu geplantes Gericht mit derselben Zutat bringt sie wieder auf die Liste.
+- 2.15: Einkaufsmodus kompakt: je Abteilung ein Block mit durchgehender Liste (48-px-Zeilen, Trennlinien), Anzahl offener rechts; komplett abgehakte Abteilung klappt auf eine Zeile „✓ alles“ zusammen (antippen = wieder aufklappen).
+  Menge direkt hinter dem Namen; Abteilungsüberschrift steht über dem weißen Block, Symbol im schwarzen Kästchen.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

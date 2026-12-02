@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.14';
+const APP_VERSION = '2.15';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -248,7 +248,8 @@ function vShop() {
   return `
   <div class="sm-top"><div class="sm-count"><b id="sm-n">${done.length}</b><span>von ${all.length} im Wagen</span></div><div class="track"><i id="sm-bar" style="width:${all.length ? Math.round(done.length / all.length * 100) : 0}%"></i></div><button class="btn sm" data-a="shopEnd">Beenden</button></div>
   <div class="sm-done" id="sm-done" ${open.length ? 'hidden' : ''}>${ic('check')}<b>Alles im Wagen!</b><button class="btn primary" data-a="shopEnd">Fertig eingekauft</button></div>
-  ${FA.listGroups(st, all, P).map(g => `<div class="sm-h">${catIc(g.ic)}<span>${esc(g.title)}</span></div>${g.items.map(row).join('')}`).join('')}
+  ${FA.listGroups(st, all, P).map(g => { const full = g.items.every(i => i.checked);  // fertige Abteilung klappt auf eine Zeile zusammen
+    return `<section class="sm-g ${full ? 'full' : ''}"><button class="sm-h" data-a="smFold">${catIc(g.ic)}<span>${esc(g.title)}</span><em>${full ? `${ic('check')} alles` : `${g.items.filter(i => !i.checked).length}`}</em></button><div class="sm-rows">${g.items.map(row).join('')}</div></section>`; }).join('')}
   <div class="sm-add"><input id="l-add" placeholder="Noch was vergessen? z. B. Kaffee" autocomplete="off" enterkeyhint="done"><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>`;
 }
 let wakeLock = null;
@@ -834,6 +835,7 @@ const A = {
     if (!ios && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {});
     render(true);
   },
+  smFold: (d, el) => { const g = el && el.closest('.sm-g'); if (g && g.classList.contains('full')) g.classList.toggle('open'); },
   shopEnd: () => {
     const st = s(), n = FA.shopping(st).filter(i => i.checked && !i.have).length;
     if (n && confirm(`${n} abgehakte ${n === 1 ? 'Artikel' : 'Artikel'} von der Liste nehmen?`)) { const sn = snap(); FA.clearChecked(st); commit(); FA.toast('Abgehakte entfernt', () => restore(sn)); }
@@ -850,6 +852,12 @@ const A = {
       const nEl = document.getElementById('sm-n'), bar = document.getElementById('sm-bar'), fin = document.getElementById('sm-done');
       if (nEl) nEl.textContent = n; if (bar) bar.style.width = (all.length ? Math.round(n / all.length * 100) : 0) + '%';
       if (fin) { fin.hidden = n < all.length; if (!fin.hidden) window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      document.querySelectorAll('.sm-g').forEach(g => {
+        const left = g.querySelectorAll('.sm-row:not(.done)').length, em = g.querySelector('.sm-h em');
+        if (em) em.innerHTML = left ? left : `${ic('check')} alles`;
+        if (!left && !g.classList.contains('full')) setTimeout(() => { if (!g.querySelector('.sm-row:not(.done)')) g.classList.add('full'); }, 500);
+        if (left) g.classList.remove('full', 'open');
+      });
       renderNav(); return;
     }
     const on = !!st.list.checked[d.k];
