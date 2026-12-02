@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.8';
+const APP_VERSION = '2.9';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -17,7 +17,10 @@ function applyTheme() {
   root.dataset.theme = String(getTheme()); root.dataset.mode = dark ? 'dark' : 'light';
   root.dataset.vivid = getVivid();
   // Farbe für den Bereich um Kamera/Statusleiste: iOS versteht dort kein oklch → in #rrggbb umrechnen
-  const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = toHex(getComputedStyle(document.body || root).backgroundColor) || (dark ? '#111410' : '#FAFBF8');
+  // Safari übernimmt eine geänderte Farbe oft erst nach Neustart – darum das meta-Element ersetzen statt nur ändern
+  const col = toHex(getComputedStyle(document.body || root).backgroundColor) || (dark ? '#111410' : '#FAFBF8');
+  const old = document.querySelector('meta[name=theme-color]');
+  if (!old || old.content !== col) { const m = document.createElement('meta'); m.name = 'theme-color'; m.content = col; if (old) old.replaceWith(m); else document.head.appendChild(m); }
 }
 function toHex(c) {
   try { const x = document.createElement('canvas').getContext('2d'); x.canvas.width = x.canvas.height = 1; x.fillStyle = '#000'; x.fillStyle = c; x.fillRect(0, 0, 1, 1);

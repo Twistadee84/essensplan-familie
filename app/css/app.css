@@ -943,3 +943,5 @@ html{background:var(--bg)}
 /* Hintergrund bei offenem Fenster fest */
 html:has(body.locked){overflow:hidden}
 #sheet .sheet-body{overscroll-behavior:contain}
+/* Rückgängig-Leiste direkt über der schwebenden unteren Leiste (164 px stammte noch vom alten Plus-Knopf) */
+@media (max-width:899px){.fa-toast{bottom:calc(env(safe-area-inset-bottom) + 72px)}}

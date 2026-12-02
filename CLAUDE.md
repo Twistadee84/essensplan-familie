@@ -85,6 +85,7 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   Linien-Teller `img/plates/empty.svg`, Reste/Auswärts → Symbol (`partArt`). KI-Bild auch für Beilagen (Schale statt Teller,
   `type` an die Edge Function). Kopfbereich iPhone: theme-color als #rrggbb (iOS versteht kein oklch).
 - 2.8: iPhone: Abstand oben +18 px – Safari legt unter die Statusleiste einen Unschärfe-Streifen, der „WOCHE“ verwischte.
+- 2.9: Rückgängig-Leiste direkt über der unteren Leiste (stand noch auf Höhe des alten Plus-Knopfs). Farbwelt-Wechsel: meta theme-color wird ersetzt statt geändert, damit Safari sofort umfärbt.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.
