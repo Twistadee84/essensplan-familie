@@ -803,16 +803,40 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   /* ---------- Gruppierung (für Liste und Druck identisch) ---------- */
   function listGroups(s, items, P) {
     P = P || listPrefs(s);
-    if (P.group === 'az') return [{ title: 'Alle Artikel', emoji: '🛒', items: [...items].sort((a, b) => a.name.localeCompare(b.name, 'de')) }];
+    if (P.group === 'az') return [{ title: 'Alle Artikel', emoji: '🛒', ic: 'sonst', items: [...items].sort((a, b) => a.name.localeCompare(b.name, 'de')) }];
     if (P.group === 'dish') {
       const order = s.plan.filter(e => e.kind === 'dish').sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).map(e => (e.date ? wd(e.date) : 'Ohne Tag') + ' · ' + entryParts(s, e).title);
       const map = new Map();
       items.forEach(i => { const k = i.manual ? 'Selbst hinzugefügt' : i.sources[0]; if (!map.has(k)) map.set(k, []); map.get(k).push(i); });
       return [...map.entries()].sort((a, b) => { const ia = order.indexOf(a[0]), ib = order.indexOf(b[0]); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); })
-        .map(([k, its]) => ({ title: k, emoji: k === 'Selbst hinzugefügt' ? '✍️' : '🍽', items: its }));
+        .map(([k, its]) => ({ title: k, emoji: k === 'Selbst hinzugefügt' ? '✍️' : '🍽', ic: k === 'Selbst hinzugefügt' ? 'edit' : 'dish', items: its }));
     }
-    return groupByCat(items).map(g => ({ title: g.cat.name, emoji: g.cat.emoji, items: g.items }));
+    return groupByCat(items).map(g => ({ title: g.cat.name, emoji: g.cat.emoji, ic: g.cat.id, items: g.items }));
   }
+
+
+  /* ---------- Liniensymbole (nur Pfade, damit sie auch auf die PDF-Leinwand gezeichnet werden können) ---------- */
+  const ICON_P = {
+    obst: ['M12 7c-2-1.5-6-1-6.5 3.5S8 20 10 20c1 0 1.2-.5 2-.5s1 .5 2 .5c2 0 5-5 4.5-9.5S14 5.5 12 7z', 'M12 7c0-2 1-3.5 3-4'],
+    back: ['M5 11a3.5 3.5 0 0 1 1-6.5h12a3.5 3.5 0 0 1 1 6.5V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z', 'M10 9l-1.5 2M14 9l-1.5 2'],
+    fleisch: ['M15.5 4.5c3 0 5 2.2 5 5.2 0 4.8-5 9.8-10.5 9.8-4 0-6.5-2-6.5-5 0-3.5 3-4.5 5-6s3-4 7-4z', 'M13 9.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0'],
+    kuehl: ['M5 15c6 0 10-4 10-10a2.5 2.5 0 0 1 5 0c0 8.5-6.5 15-15 15a2.5 2.5 0 0 1 0-5z'],
+    molkerei: ['M8 2.5h8M8.5 2.5v3L6 9.5V20a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9.5l-2.5-4v-3', 'M6 12h12'],
+    fruehstueck: ['M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z', 'M17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3c0 1-1 1.5-1 2.5M13 3c0 1-1 1.5-1 2.5'],
+    trocken: ['M12 21V8', 'M12 8c-2.5 0-3.5-2-3.5-4.5C11 3.5 12 5.5 12 8zM12 8c2.5 0 3.5-2 3.5-4.5C13 3.5 12 5.5 12 8zM12 13c-2.5 0-4-1.5-4.5-4 2.5 0 4 1.5 4.5 4zM12 13c2.5 0 4-1.5 4.5-4-2.5 0-4 1.5-4.5 4zM12 18c-2.5 0-4-1.5-4.5-4 2.5 0 4 1.5 4.5 4zM12 18c2.5 0 4-1.5 4.5-4-2.5 0-4 1.5-4.5 4z'],
+    konserven: ['M6 6a6 2.5 0 1 0 12 0a6 2.5 0 1 0-12 0', 'M6 6v12c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6M6 11c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5'],
+    gewuerze: ['M8 9h8l1 10.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5z', 'M8.5 9 9 5a3 3 0 0 1 6 0l.5 4M11 5.5h.01M13 5.5h.01'],
+    suess: ['M8.5 8.5a5 5 0 1 0 7 7 5 5 0 0 0-7-7z', 'M8.5 8.5 7 4 4 7l4.5 1.5M15.5 15.5 17 20l3-3-4.5-1.5'],
+    tk: ['M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7', 'm9.5 3.5 2.5 2 2.5-2M9.5 20.5l2.5-2 2.5 2'],
+    getraenke: ['M10 2.5h4M10.5 2.5V6c0 1-2.5 2-2.5 4.5V20a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-9.5C16 8 13.5 7 13.5 6V2.5', 'M8 13h8'],
+    drogerie: ['M7.5 10.5h9V20a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z', 'M10 10.5V7h4v3.5M12 7V3.5h3.5M15.5 3.5V5'],
+    haushalt: ['M5.5 8h13a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z', 'M3.5 12h17M8 15h.01M12 15.5h.01M16 15h.01'],
+    tier: ['M5.2 9a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0', 'M9.2 5.5a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0', 'M13.7 6.5a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0', 'M16.2 11a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0', 'M8.5 17c0-3 2-5.5 4.5-5.5s4 2.5 4 4.5c0 2.5-2 3.5-4 3.5s-4.5.5-4.5-2.5z'],
+    sonst: ['M3 4h2.5l2 11h10l2-7.5H7', 'M7.6 19a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0', 'M14.6 19a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0'],
+    dish: ['M7 3v6.5a2 2 0 0 0 4 0V3M9 3v18M17 21V3c-2 1.5-3 4-3 7v3h3'],
+    edit: ['M4 20h4L19 9l-4-4L4 16z'],
+  };
+  const iconSvg = (id, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${(ICON_P[id] || ICON_P.sonst).map(d => `<path d="${d}"/>`).join('')}</svg>`;
 
   /* ---------- Druck (druckoptimiertes Layout, passt sich auf eine Seite an) ---------- */
   const PAGE_H_MM = 297 - 2 * 12, PAGE_W_MM = 210 - 2 * 12;
@@ -822,15 +846,23 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     d = d || {};
     const num = (v, min, max, def) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def; };
     const arr = v => Array.isArray(v) ? v : [];
-    const meals = arr(d.meals).map(m => `<span><b>${esc(arr(m)[0])}</b> ${esc(arr(m)[1])}</span>`).join('');
+    const meals = arr(d.meals).map(m => `<span class="fp-meal"><i>${esc(arr(m)[0])}</i>${esc(arr(m)[1])}</span>`).join('');
+    const sec = (title, icon, rows, n) => `<section><h2>${iconSvg(icon, 'fp-ic')}<span>${esc(title)}</span>${n != null ? `<em>${n}</em>` : ''}</h2>${rows}</section>`;
     return `
-      <header><h1>Einkaufszettel</h1><p>${esc(d.range)} · ${num(d.count, 0, 9999, 0)} Artikel</p></header>
+      <header><div><h1>Einkauf</h1><p>${esc(d.range)}</p></div><div class="fp-count"><b>${num(d.count, 0, 9999, 0)}</b><span>Artikel</span></div></header>
       ${d.meals ? `<div class="fp-meals">${meals}</div>` : ''}
-      <div class="fp-cols" style="columns:${num(d.cols, 1, 4, 2)}">${arr(d.groups).map(g => `
-        <section><h2>${esc(g && g.t)}</h2>${arr(g && g.i).map(i => `<div class="fp-i"><span class="fp-box"></span><span class="fp-n">${esc(arr(i)[0])}</span>${arr(i)[1] != null ? `<span class="fp-q">${esc(arr(i)[1])}</span>` : ''}</div>`).join('')}</section>`).join('')}
-        <section><h2>Noch dazu</h2>${'<div class="fp-i fp-blank"><span class="fp-box"></span><span class="fp-line"></span></div>'.repeat(num(d.blank, 0, 30, 8))}</section>
-      </div>
-      <p class="fp-foot">Ergänzt? Zettel einfach mit der App abfotografieren: Einkauf → „Zettel scannen“.</p>`;
+      ${(() => {
+        // Spalten selbst verteilen statt CSS-„columns“ (iPhone-Safari ignoriert die beim Drucken → alles in einer Spalte, 2 Seiten)
+        const blank = num(d.blank, 0, 30, 8), cols = num(d.cols, 1, 4, 2);
+        const secs = arr(d.groups).map(g => ({ w: 2 + arr(g && g.i).length, h: sec(g && g.t, g && g.ic, arr(g && g.i).map(i =>
+          `<div class="fp-i"><span class="fp-box"></span><span class="fp-n">${esc(arr(i)[0])}</span>${arr(i)[1] != null && arr(i)[1] !== '' ? `<span class="fp-q">${esc(arr(i)[1])}</span>` : ''}</div>`).join(''), arr(g && g.i).length) }));
+        secs.push({ w: 2 + blank * 1.3, h: sec('Noch dazu', 'edit', '<div class="fp-i fp-blank"><span class="fp-box"></span><span class="fp-line"></span></div>'.repeat(blank)) });
+        const total = secs.reduce((a, x) => a + x.w, 0), out = Array.from({ length: cols }, () => []);
+        let acc = 0, c = 0;
+        for (const x of secs) { if (c < cols - 1 && acc > 0 && acc + x.w / 2 > total / cols * (c + 1)) c++; out[c].push(x.h); acc += x.w; }
+        return `<div class="fp-cols">${out.map(col => `<div class="fp-col">${col.join('')}</div>`).join('')}</div>`;
+      })()}
+      <p class="fp-foot">Ergänzt? Zettel mit der App abfotografieren: Einkauf → Zettel → Abfotografieren.</p>`;
   }
   function print(s) {
     const P = listPrefs(s);
@@ -843,7 +875,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       count: items.length,
       meals: P.pplan ? days.map(d => { const e = entryOn(s, d); return [wd(d), e ? entryParts(s, e).title : '—']; }) : null,
       cols: P.pcols, blank: P.pblank,
-      groups: listGroups(s, items, P).map(g => ({ t: g.title, i: g.items.map(i => [i.name, P.qty ? i.qty : null]) })),
+      groups: listGroups(s, items, P).map(g => ({ t: g.title, ic: g.ic, i: g.items.map(i => [i.name, P.qty ? i.qty : null]) })),
     };
     let el = document.getElementById('fa-print');
     if (!el) { el = document.createElement('div'); el.id = 'fa-print'; document.body.appendChild(el); }
@@ -852,15 +884,15 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     let scale = P.psize === 'compact' ? .82 : 1;
     if (P.psize === 'auto') {
       el.classList.add('fp-measure');
-      const limit = PAGE_H_MM * 96 / 25.4 - 4;
+      const limit = PAGE_H_MM * 96 / 25.4 * .93;  // Puffer: Safari druckt etwas größer (Schrift, Kopf-/Fußzeilen) – sonst wird's eine 2. Seite
       for (scale = 1; scale > .55; scale -= .04) { el.style.setProperty('--s', scale); if (el.offsetHeight <= limit) break; }
       el.classList.remove('fp-measure');
     }
     el.style.setProperty('--s', Math.max(scale, .55).toFixed(2));
     // iPhone/iPad: Home-Bildschirm-Apps dürfen nicht drucken → eigene Druckseite öffnen
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-    if (ios && standalone) {
+    // iPhone/iPad immer als fertiges PDF: Safaris eigener Druck zerlegt das Layout (Spalten, Seitenumbrüche)
+    if (ios) {
       // Zuverlässigster Weg auf dem iPhone: fertiges PDF über das Teilen-Menü (dort „Drucken“)
       const file = new File([listPdf(s)], 'Einkaufszettel.pdf', { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'Einkaufszettel' }).catch(() => {});
@@ -874,15 +906,31 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     const P = listPrefs(s), W = 1654, H = 2339, M = 95;
     const items = shopping(s).filter(i => !i.have && !i.checked);
     let days = rangeDays(s).filter(d => d >= today()); if (P.days) days = days.slice(0, P.days);
-    const groups = listGroups(s, items, P).map(g => ({ title: g.title, rows: g.items.map(i => ({ n: i.name, q: P.qty ? i.qty : '' })) }));
-    groups.push({ title: 'Noch dazu', rows: Array.from({ length: P.pblank }, () => ({ blank: true })) });
+    const groups = listGroups(s, items, P).map(g => ({ title: g.title, ic: g.ic, n: g.items.length, rows: g.items.map(i => ({ n: i.name, q: P.qty ? i.qty : '' })) }));
+    groups.push({ title: 'Noch dazu', ic: 'edit', rows: Array.from({ length: P.pblank }, () => ({ blank: true })) });
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'), F = '-apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
     const cols = P.pcols, gap = 60, colW = (W - 2 * M - (cols - 1) * gap) / cols;
-    const meals = P.pplan ? days.map(d => { const e = entryOn(s, d); return wd(d) + ' ' + (e ? entryParts(s, e).title : '—'); }).join('   ·   ') : '';
-    // Layout mit Skalierung k berechnen; liefert Positionen oder null, wenn es nicht passt
+    const meals = P.pplan ? days.map(d => { const e = entryOn(s, d); return [wd(d).toUpperCase(), e ? entryParts(s, e).title : '—']; }) : [];
+    const spacing = v => { if ('letterSpacing' in x) x.letterSpacing = v; };
+    const rr = (X, Y, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(X, Y, w, h, r); else x.rect(X, Y, w, h); };
+    const icon = (id, X, Y, size, lw) => { x.save(); x.translate(X, Y); x.scale(size / 24, size / 24); x.lineWidth = lw * 24 / size; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#111';
+      for (const d of (ICON_P[id] || ICON_P.sonst)) x.stroke(new Path2D(d)); x.restore(); };
+    // Gerichte-Zeile: Positionen der Schildchen berechnen (umbrechen, wenn zu lang)
+    function mealLayout(k) {
+      const out = []; let X = M, Y = 0; const h = 40 * k;
+      for (const [w, t] of meals) {
+        x.font = `900 ${Math.round(17 * k)}px ${F}`; spacing(`${Math.round(1.5 * k)}px`); const tw = x.measureText(w).width + 18 * k; spacing('0px');
+        x.font = `600 ${Math.round(22 * k)}px ${F}`; const nw = x.measureText(t).width;
+        const total = tw + 10 * k + nw + 26 * k;
+        if (X + total > W - M && X > M) { X = M; Y += h + 10 * k; }
+        out.push({ w, t, X, Y, tw, h }); X += total;
+      }
+      return { out, height: meals.length ? Y + h : 0 };
+    }
     function layout(k) {
-      const headH = 110 * k + (meals ? 60 * k : 0) + 20 * k, rowH = 50 * k, gH = 52 * k, gGap = 26 * k;
+      const ml = mealLayout(k);
+      const headH = 150 * k + (meals.length ? ml.height + 84 * k : 24 * k), rowH = 52 * k, gH = 64 * k, gGap = 30 * k;
       const top = M + headH, bottom = H - M - 40 * k, place = [];
       let col = 0, y = top;
       for (const g of groups) {
@@ -898,37 +946,57 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
         }
         y += gGap;
       }
-      return { place, rowH, gH };
+      return { place, rowH, gH, ml };
     }
     let k = P.psize === 'compact' ? .82 : 1, L = layout(k);
     if (P.psize === 'auto') while (!L && k > .5) { k -= .04; L = layout(k); }
-    if (!L) { k = Math.max(k, .5); L = layout(k) || { place: [], rowH: 50 * k, gH: 52 * k }; }
-    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
-    x.font = `700 ${Math.round(64 * k)}px ${F}`; x.fillText('Einkaufszettel', M, M + 62 * k);
-    x.font = `400 ${Math.round(28 * k)}px ${F}`; x.textAlign = 'right';
-    x.fillText(`${days.length ? dm(days[0]) + ' – ' + dm(days[days.length - 1]) : ''} · ${items.length} Artikel`, W - M, M + 60 * k);
-    x.textAlign = 'left'; x.fillRect(M, M + 82 * k, W - 2 * M, 4);
-    if (meals) { x.font = `400 ${Math.round(24 * k)}px ${F}`; x.fillStyle = '#333'; x.fillText(meals, M, M + 130 * k, W - 2 * M); x.fillStyle = '#000'; }
+    if (!L) { k = Math.max(k, .5); L = layout(k) || { place: [], rowH: 52 * k, gH: 64 * k, ml: mealLayout(k) }; }
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#111'; x.textBaseline = 'alphabetic';
+    // Kopf: großes EINKAUF, Zeitraum, Anzahl im Kreis
+    x.font = `900 ${Math.round(110 * k)}px ${F}`; spacing(`${Math.round(-5 * k)}px`); x.fillText('EINKAUF', M - 4, M + 92 * k); spacing('0px');
+    x.font = `700 ${Math.round(30 * k)}px ${F}`; x.fillText(days.length ? dm(days[0]) + ' – ' + dm(days[days.length - 1]) : '', M, M + 138 * k);
+    const R = 64 * k, cxp = W - M - R, cyp = M + 70 * k;
+    x.lineWidth = 5 * k; x.strokeStyle = '#111'; x.beginPath(); x.arc(cxp, cyp, R, 0, Math.PI * 2); x.stroke();
+    x.textAlign = 'center'; x.font = `900 ${Math.round(54 * k)}px ${F}`; x.fillText(String(items.length), cxp, cyp + 12 * k);
+    x.font = `800 ${Math.round(15 * k)}px ${F}`; spacing(`${Math.round(2 * k)}px`); x.fillText('ARTIKEL', cxp, cyp + 38 * k); spacing('0px'); x.textAlign = 'left';
+    // Gerichte der Woche als Schildchen zwischen zwei Linien
+    if (meals.length) {
+      const y0 = M + 170 * k; x.fillRect(M, y0, W - 2 * M, 5 * k);
+      for (const m of L.ml.out) {
+        const Y = y0 + 22 * k + m.Y;
+        x.fillStyle = '#111'; rr(m.X, Y, m.tw, m.h, 8 * k); x.fill();
+        x.fillStyle = '#fff'; x.font = `900 ${Math.round(17 * k)}px ${F}`; spacing(`${Math.round(1.5 * k)}px`); x.fillText(m.w, m.X + 9 * k, Y + 27 * k); spacing('0px');
+        x.fillStyle = '#111'; x.font = `600 ${Math.round(22 * k)}px ${F}`; x.fillText(m.t, m.X + m.tw + 10 * k, Y + 28 * k);
+      }
+      x.fillRect(M, y0 + 22 * k + L.ml.height + 18 * k, W - 2 * M, 2);
+    }
     const cx = col => M + col * (colW + gap);
     for (const p of L.place) {
       const X = cx(p.col);
       if (p.t === 'h') {
-        x.font = `700 ${Math.round(24 * k)}px ${F}`; x.fillText(p.g.title.toUpperCase(), X, p.y + 34 * k, colW);
-        x.fillStyle = '#888'; x.fillRect(X, p.y + 44 * k, colW, 2); x.fillStyle = '#000';
+        icon(p.g.ic, X, p.y + 8 * k, 38 * k, 3.2 * k);
+        x.fillStyle = '#111'; x.font = `900 ${Math.round(23 * k)}px ${F}`; spacing(`${Math.round(2.2 * k)}px`);
+        x.fillText(p.g.title.toUpperCase(), X + 52 * k, p.y + 36 * k, colW - 110 * k); spacing('0px');
+        if (p.g.n != null) { x.fillStyle = '#555'; x.textAlign = 'right'; x.font = `800 ${Math.round(21 * k)}px ${F}`; x.fillText(String(p.g.n), X + colW, p.y + 36 * k); x.textAlign = 'left'; x.fillStyle = '#111'; }
+        x.fillRect(X, p.y + 54 * k, colW, 4 * k);
       } else {
-        const r = p.r, mid = p.y + L.rowH / 2, box = 26 * k;
-        x.lineWidth = 3; x.strokeStyle = '#000'; x.strokeRect(X + 2, mid - box / 2, box, box);
-        if (r.blank) { x.fillStyle = '#bbb'; x.fillRect(X + box + 20 * k, p.y + L.rowH - 6 * k, colW - box - 20 * k, 2); x.fillStyle = '#000'; continue; }
-        x.font = `400 ${Math.round(24 * k)}px ${F}`; const qw = r.q ? x.measureText(r.q).width : 0;
-        x.fillStyle = '#333'; x.textAlign = 'right'; if (r.q) x.fillText(r.q, X + colW, mid + 9 * k); x.textAlign = 'left'; x.fillStyle = '#000';
-        x.font = `600 ${Math.round(30 * k)}px ${F}`; let n = r.n; const maxW = colW - box - 24 * k - qw - 14 * k;
+        const r = p.r, mid = p.y + L.rowH / 2, box = 28 * k;
+        x.lineWidth = 3.2 * k; x.strokeStyle = '#111'; rr(X + 2, mid - box / 2, box, box, 7 * k); x.stroke();
+        if (r.blank) { x.fillStyle = '#bbb'; x.fillRect(X + box + 20 * k, p.y + L.rowH - 6 * k, colW - box - 20 * k, 2); x.fillStyle = '#111'; continue; }
+        let qw = 0;
+        if (r.q) {
+          x.font = `800 ${Math.round(21 * k)}px ${F}`; const tw = x.measureText(r.q).width; qw = tw + 26 * k;
+          x.lineWidth = 2.6 * k; rr(X + colW - qw, mid - 16 * k, qw, 32 * k, 16 * k); x.stroke();
+          x.textAlign = 'center'; x.fillText(r.q, X + colW - qw / 2, mid + 8 * k); x.textAlign = 'left';
+        }
+        x.font = `650 ${Math.round(30 * k)}px ${F}`; let n = r.n; const maxW = colW - box - 24 * k - qw - 14 * k;
         while (n.length > 3 && x.measureText(n).width > maxW) n = n.slice(0, -2) + '…';
         x.fillText(n, X + box + 20 * k, mid + 11 * k);
-        x.fillStyle = '#ddd'; x.fillRect(X, p.y + L.rowH - 2, colW, 1.5); x.fillStyle = '#000';
+        x.fillStyle = '#e2e2e2'; x.fillRect(X, p.y + L.rowH - 2, colW, 1.5); x.fillStyle = '#111';
       }
     }
     x.font = `400 ${Math.round(20 * k)}px ${F}`; x.fillStyle = '#666';
-    x.fillText('Ergänzt? Zettel einfach mit der App abfotografieren: Einkauf → „Zettel scannen“.', M, H - M + 10);
+    x.fillText('Ergänzt? Zettel mit der App abfotografieren: Einkauf → Zettel → Abfotografieren.', M, H - M + 10);
     s.list.printed = { at: today(), names: items.map(i => i.name) };
     return c;
   }
@@ -955,22 +1023,31 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   }
 
   const PRINT_CSS = `
-  #fa-print{display:none;--s:1;font:calc(11pt * var(--s))/1.3 -apple-system,"Helvetica Neue",Arial,sans-serif;color:#000;background:#fff}
+  #fa-print{display:none;--s:1;font:calc(11pt * var(--s))/1.3 -apple-system,"Helvetica Neue",Arial,sans-serif;color:#111;background:#fff}
   #fa-print.fp-measure{display:block;position:absolute;left:-10000px;top:0;width:${PAGE_W_MM}mm;visibility:hidden}
-  #fa-print header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #000;padding-bottom:.3em;margin-bottom:.5em}
-  #fa-print h1{font-size:1.8em;margin:0;letter-spacing:-.02em}
-  #fa-print header p{margin:0;font-size:.9em}
-  #fa-print .fp-meals{display:flex;flex-wrap:wrap;gap:.15em 1.2em;font-size:.82em;margin-bottom:.8em;color:#333}
-  #fa-print .fp-cols{column-gap:9mm}
-  #fa-print section{break-inside:avoid;margin:0 0 .8em}
-  #fa-print h2{font-size:.86em;text-transform:uppercase;letter-spacing:.08em;margin:0 0 .2em;padding-bottom:.15em;border-bottom:1px solid #999}
-  #fa-print .fp-i{display:flex;align-items:center;gap:.6em;padding:.28em 0;border-bottom:1px dotted #ccc}
-  #fa-print .fp-box{width:1em;height:1em;border:1.4px solid #000;border-radius:2px;flex:none}
-  #fa-print .fp-n{flex:1;font-weight:600}
-  #fa-print .fp-q{font-size:.86em;color:#333;white-space:nowrap}
+  #fa-print header{display:flex;justify-content:space-between;align-items:flex-end;gap:1em;margin-bottom:.7em}
+  #fa-print h1{font-size:3em;font-weight:900;line-height:.9;margin:0;letter-spacing:-.05em;text-transform:uppercase}
+  #fa-print header p{margin:.35em 0 0;font-size:.95em;font-weight:700}
+  #fa-print .fp-count{display:flex;flex-direction:column;align-items:center;justify-content:center;width:4.6em;height:4.6em;border:2.5px solid #111;border-radius:50%;line-height:1}
+  #fa-print .fp-count b{font-size:1.9em;font-weight:900;letter-spacing:-.04em}
+  #fa-print .fp-count span{font-size:.62em;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin-top:.15em}
+  #fa-print .fp-meals{display:flex;flex-wrap:wrap;gap:.35em .5em;font-size:.8em;margin:0 0 1em;padding:.6em 0;border-top:2.5px solid #111;border-bottom:1px solid #111}
+  #fa-print .fp-meal{display:inline-flex;align-items:center;gap:.35em;font-weight:600}
+  #fa-print .fp-meal i{font-style:normal;font-weight:900;font-size:.8em;letter-spacing:.06em;text-transform:uppercase;background:#111;color:#fff;border-radius:.3em;padding:.12em .4em;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #fa-print .fp-cols{display:flex;gap:9mm;align-items:flex-start}
+  #fa-print .fp-col{flex:1;min-width:0}
+  #fa-print section{break-inside:avoid;margin:0 0 1em}
+  #fa-print h2{display:flex;align-items:center;gap:.45em;font-size:.82em;font-weight:900;text-transform:uppercase;letter-spacing:.09em;margin:0 0 .2em;padding-bottom:.35em;border-bottom:2px solid #111}
+  #fa-print h2 span{flex:1}
+  #fa-print h2 em{font-style:normal;font-weight:800;font-size:.9em;color:#555}
+  #fa-print .fp-ic{width:1.6em;height:1.6em;stroke-width:1.9;flex:none}
+  #fa-print .fp-i{display:flex;align-items:center;gap:.6em;padding:.3em 0;border-bottom:1px solid #e2e2e2}
+  #fa-print .fp-box{width:1em;height:1em;border:1.6px solid #111;border-radius:.28em;flex:none}
+  #fa-print .fp-n{flex:1;font-weight:650}
+  #fa-print .fp-q{font-size:.8em;font-weight:800;white-space:nowrap;border:1.4px solid #111;border-radius:99px;padding:0 .55em}
   #fa-print .fp-line{flex:1;height:1.25em}
   #fa-print .fp-blank{border-bottom:1px solid #bbb;padding:.55em 0}
-  #fa-print .fp-foot{margin-top:.6em;font-size:.78em;color:#666}
+  #fa-print .fp-foot{margin-top:.6em;font-size:.75em;color:#666}
   @media print{
     @page{size:A4;margin:12mm}
     body>*:not(#fa-print){display:none!important}
@@ -1415,6 +1492,6 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     rangeDays, entryOn, flexEntries, pastOpen, setDay, moveEntry, removeEntry, markEaten, unmarkEaten, nextFreeDay, freeDays, entryParts, optLabels, joinAnd,
     lastEaten, daysSince, timesEaten, suggestions,
     shopping, adjustItem, mergeDuplicates, canon, packOf, groupByCat, addManual, parseItem, guessCat, setCategory, learnedCat, plannedDays, toggleCheck, toggleHave, removeManual, clearChecked, print,
-    aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, suggestItems, savedItems, shareText, mountIngEditor, mountDishForm, toast, dishArt, plateOf, plateUrl, makePlate, theme,
+    aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, suggestItems, savedItems, shareText, mountIngEditor, mountDishForm, toast, dishArt, ICON_P, iconSvg, plateOf, plateUrl, makePlate, theme,
   };
 })(window);

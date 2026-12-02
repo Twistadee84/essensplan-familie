@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.9';
+const APP_VERSION = '2.10';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -289,29 +289,11 @@ function composeGrid() {
 }
 const shareIc = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>';
 const prefsIc = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>';
-// Abteilungs-Symbole (Linien) statt Emojis; nimmt Kategorie-ID oder das alte Emoji
-const CAT_I = {
-  obst: '<path d="M12 7c-2-1.5-6-1-6.5 3.5S8 20 10 20c1 0 1.2-.5 2-.5s1 .5 2 .5c2 0 5-5 4.5-9.5S14 5.5 12 7z"/><path d="M12 7c0-2 1-3.5 3-4"/>',
-  back: '<path d="M5 11a3.5 3.5 0 0 1 1-6.5h12a3.5 3.5 0 0 1 1 6.5V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M10 9l-1.5 2M14 9l-1.5 2"/>',
-  fleisch: '<path d="M15.5 4.5c3 0 5 2.2 5 5.2 0 4.8-5 9.8-10.5 9.8-4 0-6.5-2-6.5-5 0-3.5 3-4.5 5-6s3-4 7-4z"/><circle cx="15" cy="9.5" r="2"/>',
-  kuehl: '<path d="M5 15c6 0 10-4 10-10a2.5 2.5 0 0 1 5 0c0 8.5-6.5 15-15 15a2.5 2.5 0 0 1 0-5z"/>',
-  molkerei: '<path d="M8 2.5h8M8.5 2.5v3L6 9.5V20a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9.5l-2.5-4v-3"/><path d="M6 12h12"/>',
-  fruehstueck: '<path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3c0 1-1 1.5-1 2.5M13 3c0 1-1 1.5-1 2.5"/>',
-  trocken: '<path d="M12 21V8"/><path d="M12 8c-2.5 0-3.5-2-3.5-4.5C11 3.5 12 5.5 12 8zM12 8c2.5 0 3.5-2 3.5-4.5C13 3.5 12 5.5 12 8zM12 13c-2.5 0-4-1.5-4.5-4 2.5 0 4 1.5 4.5 4zM12 13c2.5 0 4-1.5 4.5-4-2.5 0-4 1.5-4.5 4zM12 18c-2.5 0-4-1.5-4.5-4 2.5 0 4 1.5 4.5 4zM12 18c2.5 0 4-1.5 4.5-4-2.5 0-4 1.5-4.5 4z"/>',
-  konserven: '<ellipse cx="12" cy="6" rx="6" ry="2.5"/><path d="M6 6v12c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6M6 11c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5"/>',
-  gewuerze: '<path d="M8 9h8l1 10.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5z"/><path d="M8.5 9 9 5a3 3 0 0 1 6 0l.5 4M11 5.5h.01M13 5.5h.01"/>',
-  suess: '<path d="M8.5 8.5a5 5 0 1 0 7 7 5 5 0 0 0-7-7z"/><path d="M8.5 8.5 7 4 4 7l4.5 1.5M15.5 15.5 17 20l3-3-4.5-1.5"/>',
-  tk: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/><path d="m9.5 3.5 2.5 2 2.5-2M9.5 20.5l2.5-2 2.5 2"/>',
-  getraenke: '<path d="M10 2.5h4M10.5 2.5V6c0 1-2.5 2-2.5 4.5V20a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-9.5C16 8 13.5 7 13.5 6V2.5"/><path d="M8 13h8"/>',
-  drogerie: '<path d="M7.5 10.5h9V20a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z"/><path d="M10 10.5V7h4v3.5M12 7V3.5h3.5M15.5 3.5V5"/>',
-  haushalt: '<rect x="3.5" y="8" width="17" height="9" rx="2"/><path d="M3.5 12h17M8 15h.01M12 15.5h.01M16 15h.01"/>',
-  tier: '<circle cx="7" cy="9" r="1.8"/><circle cx="11" cy="5.5" r="1.8"/><circle cx="15.5" cy="6.5" r="1.8"/><circle cx="18" cy="11" r="1.8"/><path d="M8.5 17c0-3 2-5.5 4.5-5.5s4 2.5 4 4.5c0 2.5-2 3.5-4 3.5s-4.5.5-4.5-2.5z"/>',
-  sonst: '<path d="M3 4h2.5l2 11h10l2-7.5H7"/><circle cx="9" cy="19" r="1.4"/><circle cx="16" cy="19" r="1.4"/>',
-};
+// Abteilungs-Symbole (Linien) statt Emojis; nimmt Kategorie-ID oder das alte Emoji (Symbole liegen in core.js)
 const catIc = x => {
   if (x === '✍️') return ic('edit'); if (x === '🍽') return ic('dish');
   const k = FA.CATS.find(c => c.id === x || c.emoji === x) || FA.catOf(x);
-  return `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CAT_I[k.id] || CAT_I.sonst}</svg>`;
+  return FA.iconSvg(k.id);
 };
 // Farbkopf im Stil der Heute-Karte für Fenster (Tag, Gericht)
 const sheetHero = (label, title, sub, artHtml, d) => `<div class="hero sheet-hero">${d ? `<span class="cal"><i>${FA.wd(d)}</i><em>${FA.parse(d).getDate()}</em></span>` : ''}<span class="label">${label}</span><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}<span class="hero-art">${artHtml}</span></div>`;

@@ -86,6 +86,10 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   `type` an die Edge Function). Kopfbereich iPhone: theme-color als #rrggbb (iOS versteht kein oklch).
 - 2.8: iPhone: Abstand oben +18 px – Safari legt unter die Statusleiste einen Unschärfe-Streifen, der „WOCHE“ verwischte.
 - 2.9: Rückgängig-Leiste direkt über der unteren Leiste (stand noch auf Höhe des alten Plus-Knopfs). Farbwelt-Wechsel: meta theme-color wird ersetzt statt geändert, damit Safari sofort umfärbt.
+- 2.10: Einkaufszettel neu gestaltet (großes EINKAUF, Anzahl im Kreis, Tages-Schildchen, Abteilungen mit Liniensymbolen,
+  Mengen als Kapseln) – in `printHtml` (Mac-Druck/print.html) und `drawList` (PDF-Leinwand) gleich. Symbole zentral in core.js
+  (`ICON_P`/`iconSvg`, nur Pfade → auch per Path2D zeichenbar). Spalten werden selbst verteilt (kein CSS `columns`).
+  iPhone/iPad drucken immer über das PDF (Safaris eigener Druck zerlegt das Layout). Auto-Verkleinerung mit 7 % Puffer.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.
