@@ -780,7 +780,7 @@ html[data-mode=light] .days,html[data-mode=light] .lib-list{border:1px solid var
 @media (min-width:900px){.lib-list{padding:4px 16px}}
 /* iPhone: Woche passt inkl. Statusleiste/Home-Balken (7 Tage + Einkaufskarte auf dem ersten Bildschirm) */
 @media (max-width:899px){
-  main{padding-top:calc(env(safe-area-inset-top) + 0px)}
+  main{padding-top:calc(env(safe-area-inset-top) + 18px)}
   .topbar{min-height:44px;margin-bottom:6px}
   .headline{margin:0 0 4px}
   h1.power{font-size:40px}

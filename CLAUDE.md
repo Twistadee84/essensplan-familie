@@ -84,6 +84,7 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   Keine Emojis mehr in der Oberfläche: Liniensymbole (`I` in app.js, Abteilungen `CAT_I`/`catIc`), Gerichte ohne Bild →
   Linien-Teller `img/plates/empty.svg`, Reste/Auswärts → Symbol (`partArt`). KI-Bild auch für Beilagen (Schale statt Teller,
   `type` an die Edge Function). Kopfbereich iPhone: theme-color als #rrggbb (iOS versteht kein oklch).
+- 2.8: iPhone: Abstand oben +18 px – Safari legt unter die Statusleiste einen Unschärfe-Streifen, der „WOCHE“ verwischte.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.
