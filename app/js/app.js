@@ -1,21 +1,19 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.17';
+const APP_VERSION = '2.18';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
-const THEMES = [["Matcha", "#C8E879", "#F6A46B", "#293E2C", "#F1F4E7"], ["Peach Club", "#FFAB87", "#E6ED9C", "#542E3A", "#FFF0E8"], ["Lemon Pop", "#F5DE54", "#A7D5B6", "#303D2C", "#FFFDF0"], ["Lavender Milk", "#D5BFF5", "#DDF18A", "#47335E", "#F1EBFA"], ["Pistachio & Coral", "#FFB298", "#BBE39B", "#214D44", "#ECF5ED"], ["Sand & Tangerine", "#FFC078", "#C5DB9D", "#49382B", "#F9F1DF"], ["Ice & Lime", "#D5ED86", "#F7B996", "#254354", "#EAF2F5"], ["Paper & Poppy", "#FFAA8E", "#E0ED86", "#292B27", "#F7F6F0"]];  // [Name, Hero, Akzent, Dock, Hintergrund]
+const THEMES = [["Navy & Pop", "#141B2E", "#FFD23F", "#FF5A4E", "#FFF6EA"], ["Schwarz & Neon", "#0E0E0E", "#C6FF1A", "#FF4FA3", "#F3F3EE"], ["Aubergine & Mango", "#2D1B3D", "#FFB020", "#FF6FA8", "#FFF4EC"], ["Wald & Koralle", "#16302B", "#FF6F59", "#FFC93C", "#F4F1E8"], ["Espresso & Kürbis", "#2B1D16", "#FF8C2B", "#FF8FAB", "#FFF5EB"], ["Petrol & Pink", "#0D3B45", "#FF5DA2", "#5EEAD4", "#EEF6F5"], ["Bordeaux & Zitrone", "#4A0E23", "#FFE047", "#FF8A7A", "#FFF6F3"], ["Indigo & Mint", "#1E1B4B", "#34F5C5", "#FF7A6B", "#F2F1FA"]];  // [Name, Dunkel, Akzent, Kachel, Hintergrund] – Farbwelten 2.18
 const THEME_KEY = 'wew.theme.v1', MODE_KEY = 'wew.mode.v1', VIVID_KEY = 'wew.vivid.v1';
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privat-Modus */ } };
-const getTheme = () => { const v = lsGet(THEME_KEY); return /^[0-7]$/.test(v || '') ? +v : 4; };
+const getTheme = () => { const v = lsGet(THEME_KEY); return /^[0-7]$/.test(v || '') ? +v : 0; };
 const getMode = () => { let v = lsGet(MODE_KEY); if (v == null) { const old = lsGet('was-essen-wir:mode'); v = old === 'auto' ? 'system' : old; } return ['light', 'dark', 'system'].includes(v) ? v : 'light'; };
-const getVivid = () => { const v = lsGet(VIVID_KEY); return v === '0' || v === '1' ? v : '1'; };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   const m = getMode(), dark = m === 'dark' || (m === 'system' && darkMQ.matches), root = document.documentElement;
   root.dataset.theme = String(getTheme()); root.dataset.mode = dark ? 'dark' : 'light';
-  root.dataset.vivid = getVivid();
   // Farbe für den Bereich um Kamera/Statusleiste: iOS versteht dort kein oklch → in #rrggbb umrechnen
   // Safari übernimmt eine geänderte Farbe oft erst nach Neustart – darum das meta-Element ersetzen statt nur ändern
   const col = toHex(getComputedStyle(document.body || root).backgroundColor) || (dark ? '#111410' : '#FAFBF8');
@@ -723,7 +721,6 @@ const SHEETS = {
       body: `<div class="settings-row"><div><b>Haushalt</b><div class="muted">Für so viele Personen sind eure Gerichte gedacht</div></div><span class="stepper"><button data-a="household" data-n="-1" aria-label="weniger">−</button><span>${FA.household(s())} Pers.</span><button data-a="household" data-n="1" aria-label="mehr">+</button></span></div>
         <div class="settings-block"><b>Farbwelt</b><div class="muted">Gilt nur für dieses Gerät</div>
           <div class="palettes">${THEMES.map(([n, h, a, d, bg], i) => `<button class="palette ${getTheme() === i ? 'on' : ''}" data-a="setTheme" data-i="${i}" aria-pressed="${getTheme() === i}"><span class="colors"><i style="background:${h}"></i><i style="background:${a}"></i><i style="background:${d}"></i><i style="background:${bg}"></i></span><b>${esc(n)}</b></button>`).join('')}</div></div>
-        <div class="settings-row"><div><b>Farben</b><div class="muted">„Kräftig“ nutzt den großen Farbraum des iPhone-Displays</div></div><div class="seg">${[['0', 'Sanft'], ['1', 'Kräftig']].map(([k, l]) => `<button class="${getVivid() === k ? 'on' : ''}" data-a="vivid" data-v="${k}" aria-pressed="${getVivid() === k}">${l}</button>`).join('')}</div></div>
         <div class="settings-row"><div><b>Darstellung</b><div class="muted">Gilt nur für dieses Gerät</div></div><div class="seg">${[['light', 'Hell'], ['dark', 'Dunkel'], ['system', 'System']].map(([k, l]) => `<button class="${getMode() === k ? 'on' : ''}" data-a="mode" data-m="${k}" aria-pressed="${getMode() === k}">${l}</button>`).join('')}</div></div>
         <div class="settings-row"><div><b>Gespeicherte Artikel</b><div class="muted">Vorschläge und „Häufig“ beim Einkauf</div></div><button class="btn sm" data-a="savedItems">Bearbeiten</button></div>
         <div class="settings-row"><div><b>Daten &amp; Sicherung</b><div class="muted">Sichern, Sicherung laden, neu starten</div></div><button class="btn sm" data-a="dataSheet">Öffnen</button></div>
@@ -829,7 +826,6 @@ const A = {
   range: () => openSheet({ t: 'range' }),
   zettel: () => openSheet({ t: 'zettel' }),
   mode: d => { lsSet(MODE_KEY, d.m); applyTheme(); renderSheet(); },
-  vivid: d => { lsSet(VIVID_KEY, d.v); applyTheme(); renderSheet(); },
   setTheme: d => { lsSet(THEME_KEY, d.i); applyTheme(); renderSheet(); },
   cShowAll: () => { ui.sheet.showAll = true; renderSheet(); },
   fab: () => {

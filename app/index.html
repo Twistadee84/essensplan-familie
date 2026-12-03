@@ -12,10 +12,24 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<!-- Startbilder für den Home-Bildschirm (iPhone); Android nutzt Farbe + Icon aus dem Manifest -->
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1080x2340.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-750x1334.png">
 <script>
   /* Farbwelt (0–7) und Darstellung (light|dark|system) pro Gerät – vor dem ersten Zeichnen setzen, damit nichts aufblitzt */
   (function () {
-    var r = document.documentElement, t = 4, m = 'light';
+    var r = document.documentElement, t = 0, m = 'light';
     try {
       var lt = localStorage.getItem('wew.theme.v1'), lm = localStorage.getItem('wew.mode.v1');
       if (lm == null) { var old = localStorage.getItem('was-essen-wir:mode'); lm = old === 'auto' ? 'system' : old; }
@@ -24,14 +38,11 @@
     } catch (e) {}
     var dark = m === 'dark' || (m === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     r.setAttribute('data-theme', String(t)); r.setAttribute('data-mode', dark ? 'dark' : 'light');
-    var v = '1'; try { var lv = localStorage.getItem('wew.vivid.v1'); if (lv === '0' || lv === '1') v = lv; } catch (e) {}
-    r.setAttribute('data-vivid', v);
   })();
 </script>
-<link rel="stylesheet" href="css/themes.css?v=2.17">
-<link rel="stylesheet" href="css/vivid.css?v=2.17">
-<link rel="stylesheet" href="css/widgets.css?v=2.17">
-<link rel="stylesheet" href="css/app.css?v=2.17">
+<link rel="stylesheet" href="css/themes.css?v=2.18">
+<link rel="stylesheet" href="css/widgets.css?v=2.18">
+<link rel="stylesheet" href="css/app.css?v=2.18">
 </head>
 <body>
 <div class="app">
@@ -46,9 +57,9 @@
   <nav class="tabbar" id="tabbar"></nav>
 </div>
 <div id="sheet"></div>
-<script src="config.js?v=2.17"></script>
-<script src="js/core.js?v=2.17"></script>
-<script src="js/sync.js?v=2.17"></script>
-<script src="js/app.js?v=2.17"></script>
+<script src="config.js?v=2.18"></script>
+<script src="js/core.js?v=2.18"></script>
+<script src="js/sync.js?v=2.18"></script>
+<script src="js/app.js?v=2.18"></script>
 </body>
 </html>

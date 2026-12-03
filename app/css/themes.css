@@ -1,209 +1,35 @@
-/* Farbwelten aus dem POWER-Entwurf: data-theme 0–7 (Reihenfolge der Paletten), data-mode light|dark am <html>. */
-/* Korrektur gegenüber dem Entwurf: dort stand ":root, [data-theme=\"4\"]" – das überschrieb wegen der Reihenfolge die Paletten 0–3. Standard 4 setzt jetzt das Attribut im <html>. */
-[data-theme="0"] {
-  --bg: #F1F4E7;
-  --ink: #243B29;
-  --hero: #C8E879;
-  --accent: #F6A46B;
-  --dock: #293E2C;
-  --on: #FFFFFF;
-  --paper: #FCFDF7;
-  --muted: #243B29;
-  --line: #243B2942;
-  --onHero: #243B29;
-  --tile0: #DCE8AD;
-  --tile1: #D0E5DD;
-  --tile2: #F5CF9E;
-  --tile3: #EBC2A7;
-}
-[data-theme="0"][data-mode="dark"] {
-  --bg: #172119;
-  --ink: #FCFDF7;
-  --paper: #293E2C;
-  --dock: #C8E879;
-  --on: #243B29;
-  --muted: #F1F4E7;
-  --line: #F1F4E755;
-}
-
-[data-theme="1"] {
-  --bg: #FFF0E8;
-  --ink: #4C2532;
-  --hero: #FFAB87;
-  --accent: #E6ED9C;
-  --dock: #542E3A;
-  --on: #FFFFFF;
-  --paper: #FFFAF5;
-  --muted: #4C2532;
-  --line: #4C253242;
-  --onHero: #4C2532;
-  --tile0: #FFD1A3;
-  --tile1: #C6E2D9;
-  --tile2: #F7B9C1;
-  --tile3: #DFD1F3;
-}
-[data-theme="1"][data-mode="dark"] {
-  --bg: #27191d;
-  --ink: #FFFAF5;
-  --paper: #542E3A;
-  --dock: #FFAB87;
-  --on: #4C2532;
-  --muted: #FFF0E8;
-  --line: #FFF0E855;
-}
-
-[data-theme="2"] {
-  --bg: #FFFDF0;
-  --ink: #292D21;
-  --hero: #F5DE54;
-  --accent: #A7D5B6;
-  --dock: #303D2C;
-  --on: #FFFFFF;
-  --paper: #FFFFFF;
-  --muted: #292D21;
-  --line: #292D2142;
-  --onHero: #292D21;
-  --tile0: #F9DB86;
-  --tile1: #C9E2D4;
-  --tile2: #F8B5A0;
-  --tile3: #D8C8EE;
-}
-[data-theme="2"][data-mode="dark"] {
-  --bg: #1c2016;
-  --ink: #FFFFFF;
-  --paper: #303D2C;
-  --dock: #F5DE54;
-  --on: #292D21;
-  --muted: #FFFDF0;
-  --line: #FFFDF055;
-}
-
-[data-theme="3"] {
-  --bg: #F1EBFA;
-  --ink: #392750;
-  --hero: #D5BFF5;
-  --accent: #DDF18A;
-  --dock: #47335E;
-  --on: #FFFFFF;
-  --paper: #FFFCFF;
-  --muted: #392750;
-  --line: #39275042;
-  --onHero: #392750;
-  --tile0: #F6D38E;
-  --tile1: #BCDDE5;
-  --tile2: #FFC6A7;
-  --tile3: #E5C8F6;
-}
-[data-theme="3"][data-mode="dark"] {
-  --bg: #221d2d;
-  --ink: #FFFCFF;
-  --paper: #47335E;
-  --dock: #D5BFF5;
-  --on: #392750;
-  --muted: #F1EBFA;
-  --line: #F1EBFA55;
-}
-
-[data-theme="4"] {
-  --bg: #ECF5ED;
-  --ink: #194139;
-  --hero: #FFB298;
-  --accent: #BBE39B;
-  --dock: #214D44;
-  --on: #FFFFFF;
-  --paper: #F9FCF8;
-  --muted: #194139;
-  --line: #19413942;
-  --onHero: #194139;
-  --tile0: #F7D38F;
-  --tile1: #B8DCD6;
-  --tile2: #FFB9A5;
-  --tile3: #D4C9EE;
-}
-[data-theme="4"][data-mode="dark"] {
-  --bg: #14231f;
-  --ink: #F9FCF8;
-  --paper: #214D44;
-  --dock: #FFB298;
-  --on: #194139;
-  --muted: #ECF5ED;
-  --line: #ECF5ED55;
-}
-
-[data-theme="5"] {
-  --bg: #F9F1DF;
-  --ink: #432C20;
-  --hero: #FFC078;
-  --accent: #C5DB9D;
-  --dock: #49382B;
-  --on: #FFFFFF;
-  --paper: #FFFCF5;
-  --muted: #432C20;
-  --line: #432C2042;
-  --onHero: #432C20;
-  --tile0: #F5C988;
-  --tile1: #CDDCC5;
-  --tile2: #F2AF96;
-  --tile3: #E5C4B4;
-}
-[data-theme="5"][data-mode="dark"] {
-  --bg: #251f18;
-  --ink: #FFFCF5;
-  --paper: #49382B;
-  --dock: #FFC078;
-  --on: #432C20;
-  --muted: #F9F1DF;
-  --line: #F9F1DF55;
-}
-
-[data-theme="6"] {
-  --bg: #EAF2F5;
-  --ink: #203747;
-  --hero: #D5ED86;
-  --accent: #F7B996;
-  --dock: #254354;
-  --on: #FFFFFF;
-  --paper: #FFFFFF;
-  --muted: #203747;
-  --line: #20374742;
-  --onHero: #203747;
-  --tile0: #F5CD83;
-  --tile1: #B9DEEA;
-  --tile2: #F9B8A0;
-  --tile3: #D8C9EC;
-}
-[data-theme="6"][data-mode="dark"] {
-  --bg: #16222a;
-  --ink: #FFFFFF;
-  --paper: #254354;
-  --dock: #D5ED86;
-  --on: #203747;
-  --muted: #EAF2F5;
-  --line: #EAF2F555;
-}
-
-[data-theme="7"] {
-  --bg: #F7F6F0;
-  --ink: #262725;
-  --hero: #FFAA8E;
-  --accent: #E0ED86;
-  --dock: #292B27;
-  --on: #FFFFFF;
-  --paper: #FFFFFF;
-  --muted: #262725;
-  --line: #26272542;
-  --onHero: #262725;
-  --tile0: #F5D18B;
-  --tile1: #C6E1D2;
-  --tile2: #F6B2A6;
-  --tile3: #D9C9E9;
-}
-[data-theme="7"][data-mode="dark"] {
-  --bg: #20221e;
-  --ink: #FFFFFF;
-  --paper: #292B27;
-  --dock: #FFAA8E;
-  --on: #262725;
-  --muted: #F7F6F0;
-  --line: #F7F6F055;
-}
+/* Farbwelten 2.18: hell + dunkel kombiniert, knallige Kacheln. data-theme 0–7, data-mode light|dark.
+   Helle Seite, dunkle Hauptkarten/Leiste (--hero/--dock), Akzent für aktive Elemente/Namens-Schilder.
+   Auf Displays mit großem Farbraum (iPhone, Mac) werden Akzent und Kacheln automatisch noch kräftiger. */
+/* 0 Navy & Pop */
+[data-theme="0"]{--bg:#FFF6EA;--ink:#141B2E;--hero:#141B2E;--onHero:#FFFFFF;--pop:#FFD23F;--dock:#141B2E;--on:#FFFFFF;--paper:#FFFFFF;--muted:#141B2E;--line:#141B2E33;--tile0:#FF5A4E;--tile1:#FFD23F;--tile2:#2FE0A0;--tile3:#8C6BFF}
+[data-theme="0"][data-mode="dark"]{--bg:#0B0F19;--ink:#F6F6F4;--paper:#272D3F;--hero:#3A3F4F;--dock:#272D3F;--muted:#D4D4DA;--line:#FFFFFF2E}
+@media (color-gamut:p3){[data-theme="0"]{--pop:oklch(0.879 0.191 90.9);--tile0:oklch(0.687 0.239 27.8);--tile1:oklch(0.879 0.191 90.9);--tile2:oklch(0.806 0.195 162.7);--tile3:oklch(0.635 0.248 289.3)}}
+/* 1 Schwarz & Neon */
+[data-theme="1"]{--bg:#F3F3EE;--ink:#0E0E0E;--hero:#0E0E0E;--onHero:#FFFFFF;--pop:#C6FF1A;--dock:#0E0E0E;--on:#FFFFFF;--paper:#FFFFFF;--muted:#0E0E0E;--line:#0E0E0E33;--tile0:#FF4FA3;--tile1:#C6FF1A;--tile2:#22E1F0;--tile3:#FF8A1F}
+[data-theme="1"][data-mode="dark"]{--bg:#080808;--ink:#F6F6F4;--paper:#212121;--hero:#353535;--dock:#212121;--muted:#D4D4DA;--line:#FFFFFF2E}
+@media (color-gamut:p3){[data-theme="1"]{--pop:oklch(0.927 0.269 124.6);--tile0:oklch(0.695 0.263 355.3);--tile1:oklch(0.927 0.269 124.6);--tile2:oklch(0.831 0.162 203.7);--tile3:oklch(0.748 0.207 55.4)}}
+/* 2 Aubergine & Mango */
+[data-theme="2"]{--bg:#FFF4EC;--ink:#2D1B3D;--hero:#2D1B3D;--onHero:#FFFFFF;--pop:#FFB020;--dock:#2D1B3D;--on:#FFFFFF;--paper:#FFFFFF;--muted:#2D1B3D;--line:#2D1B3D33;--tile0:#FFB020;--tile1:#FF6FA8;--tile2:#20C9B0;--tile3:#B8F040}
+[data-theme="2"][data-mode="dark"]{--bg:#190F22;--ink:#F6F6F4;--paper:#3E2D4D;--hero:#4F3F5C;--dock:#3E2D4D;--muted:#D4D4DA;--line:#FFFFFF2E}
+@media (color-gamut:p3){[data-theme="2"]{--pop:oklch(0.813 0.195 75.0);--tile0:oklch(0.813 0.195 75.0);--tile1:oklch(0.732 0.217 357.9);--tile2:oklch(0.751 0.156 179.1);--tile3:oklch(0.886 0.240 126.0)}}
+/* 3 Wald & Koralle */
+[data-theme="3"]{--bg:#F4F1E8;--ink:#16302B;--hero:#16302B;--onHero:#FFFFFF;--pop:#FF6F59;--dock:#16302B;--on:#FFFFFF;--paper:#FFFFFF;--muted:#16302B;--line:#16302B33;--tile0:#FF6F59;--tile1:#FFC93C;--tile2:#5BC0EB;--tile3:#B5E655}
+[data-theme="3"][data-mode="dark"]{--bg:#0C1A18;--ink:#F6F6F4;--paper:#29413C;--hero:#3B514D;--dock:#29413C;--muted:#D4D4DA;--line:#FFFFFF2E}
+@media (color-gamut:p3){[data-theme="3"]{--pop:oklch(0.714 0.213 30.8);--tile0:oklch(0.714 0.213 30.8);--tile1:oklch(0.861 0.188 86.4);--tile2:oklch(0.764 0.132 228.8);--tile3:oklch(0.863 0.211 125.9)}}
+/* 4 Espresso & Kürbis */
+[data-theme="4"]{--bg:#FFF5EB;--ink:#2B1D16;--hero:#2B1D16;--onHero:#FFFFFF;--pop:#FF8C2B;--dock:#2B1D16;--on:#FFFFFF;--paper:#FFFFFF;--muted:#2B1D16;--line:#2B1D1633;--tile0:#FF8C2B;--tile1:#FF8FAB;--tile2:#2EC4B6;--tile3:#FFE066}
+[data-theme="4"][data-mode="dark"]{--bg:#18100C;--ink:#F6F6F4;--paper:#3C2F29;--hero:#4D413B;--dock:#3C2F29;--muted:#D4D4DA;--line:#FFFFFF2E}
+@media (color-gamut:p3){[data-theme="4"]{--pop:oklch(0.752 0.203 54.8);--tile0:oklch(0.752 0.203 54.8);--tile1:oklch(0.777 0.163 4.8);--tile2:oklch(0.742 0.143 185.4);--tile3:oklch(0.910 0.170 95.1)}}
+/* 5 Petrol & Pink */
+[data-theme="5"]{--bg:#EEF6F5;--ink:#0D3B45;--hero:#0D3B45;--onHero:#FFFFFF;--pop:#FF5DA2;--dock:#0D3B45;--on:#FFFFFF;--paper:#FFFFFF;--muted:#0D3B45;--line:#0D3B4533;--tile0:#FF5DA2;--tile1:#5EEAD4;--tile2:#FFD60A;--tile3:#FF9F6B}
+[data-theme="5"][data-mode="dark"]{--bg:#072026;--ink:#F6F6F4;--paper:#204B54;--hero:#345A63;--dock:#204B54;--muted:#D4D4DA;--line:#FFFFFF2E}
+@media (color-gamut:p3){[data-theme="5"]{--pop:oklch(0.709 0.243 357.4);--tile0:oklch(0.709 0.243 357.4);--tile1:oklch(0.855 0.148 181.1);--tile2:oklch(0.885 0.213 94.8);--tile3:oklch(0.790 0.157 48.5)}}
+/* 6 Bordeaux & Zitrone */
+[data-theme="6"]{--bg:#FFF6F3;--ink:#4A0E23;--hero:#4A0E23;--onHero:#FFFFFF;--pop:#FFE047;--dock:#4A0E23;--on:#FFFFFF;--paper:#FFFFFF;--muted:#4A0E23;--line:#4A0E2333;--tile0:#FFE047;--tile1:#FF8A7A;--tile2:#3FD7E0;--tile3:#A78BFA}
+[data-theme="6"][data-mode="dark"]{--bg:#290813;--ink:#F6F6F4;--paper:#582135;--hero:#673546;--dock:#582135;--muted:#D4D4DA;--line:#FFFFFF2E}
+@media (color-gamut:p3){[data-theme="6"]{--pop:oklch(0.907 0.196 97.3);--tile0:oklch(0.907 0.196 97.3);--tile1:oklch(0.758 0.171 29.0);--tile2:oklch(0.806 0.145 200.9);--tile3:oklch(0.709 0.188 293.5)}}
+/* 7 Indigo & Mint */
+[data-theme="7"]{--bg:#F2F1FA;--ink:#1E1B4B;--hero:#1E1B4B;--onHero:#FFFFFF;--pop:#34F5C5;--dock:#1E1B4B;--on:#FFFFFF;--paper:#FFFFFF;--muted:#1E1B4B;--line:#1E1B4B33;--tile0:#34F5C5;--tile1:#FF7A6B;--tile2:#FFD166;--tile3:#7CC8FF}
+[data-theme="7"][data-mode="dark"]{--bg:#100F29;--ink:#F6F6F4;--paper:#302D59;--hero:#423F68;--dock:#302D59;--muted:#D4D4DA;--line:#FFFFFF2E}
+@media (color-gamut:p3){[data-theme="7"]{--pop:oklch(0.868 0.190 170.8);--tile0:oklch(0.868 0.190 170.8);--tile1:oklch(0.732 0.195 28.3);--tile2:oklch(0.880 0.159 86.1);--tile3:oklch(0.804 0.128 241.3)}}

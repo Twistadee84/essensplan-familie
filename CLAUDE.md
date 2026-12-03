@@ -128,6 +128,16 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   tragen `_seed` und werden nie hochgeladen – sync.js holt dann immer erst den Server-Stand; (2) `push()` fragt nach, wenn
   ≥3 Gerichte bzw. >30 % der Gerichte auf einmal gelöscht würden, und lädt bei „Abbrechen“ den Server-Stand neu
   (`reloadFromServer`). Daniel baut die Gerichte neu auf; Beispieldaten auf dem Server danach geleert.
+- 2.18: Native-App-Gefühl (alle Plattformen): kein Markieren/Kontextmenü bei langem Drücken (außer in Eingabefeldern/Notizen),
+  kein Doppeltipp-Zoom (`touch-action:manipulation`), Eingabefelder auf Touch-Geräten ≥16 px (sonst iOS-Zoom), Drück-Effekt
+  (scale .97) für alles Antippbare. Neues App-Icon (Teller mit Besteck auf Dunkelgrün, `icons/icon.svg`, PNG 180/192/512,
+  maskable, Favicon) und Startbilder `icons/splash/*` für 11 iPhone-Größen; Android-Startbild über Manifest-Farbe #214D44.
+  PNGs werden mit `qlmanage` + `sips` aus SVG erzeugt (kein Grafikprogramm nötig).
+  **Neue Farbwelten** (ersetzen die 8 alten, `css/themes.css` neu): Navy & Pop (Standard 0), Schwarz & Neon, Aubergine & Mango,
+  Wald & Koralle, Espresso & Kürbis, Petrol & Pink, Bordeaux & Zitrone, Indigo & Mint. Prinzip: helle Seite, dunkle Karten/Leiste
+  (--hero/--dock), Akzent `--pop` (aktiver Reiter, Namens-Schild, Einkaufs-Knöpfe), Kacheltext #111. Auf P3-Displays automatisch
+  kräftiger (`@media (color-gamut:p3)`, oklch). Einstellung „Sanft/Kräftig“ und vivid.css entfernt – immer kräftig.
+  Icon/Startbild jetzt Navy (#141B2E). Achtung: app.css mappt `--accent` auf `--dock` – Palettenakzent heißt deshalb `--pop`.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

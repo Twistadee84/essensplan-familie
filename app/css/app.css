@@ -1074,3 +1074,37 @@ body.shopmode main{padding-top:0}
 /* Formular-Kleinkram: kein eckiger Rahmen ums Namensfeld, lesbares Speichern */
 .df-name:focus,.df-name:focus-visible{outline:none;box-shadow:none}
 .df-actions .df-save{color:var(--paper,#fff)}
+/* 2.18: Wie eine native App – kein Web-Verhalten beim Antippen (gilt für iPhone, Android und Mac) */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}  /* kein Zoom per Doppeltippen */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}       /* Langes Drücken markiert nichts */
+input,textarea,select,[contenteditable],.v-note,.v-ings,.sum{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img{-webkit-user-drag:none;-webkit-touch-callout:none}
+/* Eingabefelder ≥16 px: sonst zoomt das iPhone beim Antippen hinein */
+@media (pointer:coarse){:is(input,select,textarea):not(.wiz-name):not(.df-name):not(.ie-pop-qty input){font-size:16px!important}}
+/* Drück-Effekt wie in iOS/Android: alles Antippbare gibt kurz nach */
+:where(button,.btn,[role=button],label.nc,label.act,.act,.prow,.nc,.o-tile,.stock-row,.sm-row,.ie-row,.chip,.tile,.palette,.cat-tile,.item .cbox,.seg button,.icon-btn,.ibtn){transition:transform .12s ease,filter .12s ease}
+:where(button,.btn,[role=button],label.nc,label.act,.act,.prow,.nc,.o-tile,.stock-row,.sm-row,.ie-row,.chip,.tile,.palette,.cat-tile,.item .cbox,.seg button,.icon-btn,.ibtn):active:not(:disabled){transform:scale(.97);filter:brightness(.96)}
+.tabbar .tab:active,.ptile:active,.hero:active{filter:none}
+@media (prefers-reduced-motion: reduce){:where(button,.btn,[role=button],.act,.prow,.nc,.o-tile,.chip,.tile):active{transform:none}}
+/* 2.18: Farbwelten „hell + dunkel, knallig“ – dunkle Karten/Leiste, Akzent (--pop) für Aktives und Namens-Schilder */
+html[data-theme][data-mode]{--lime-soft:color-mix(in oklab,var(--pop) 26%,var(--paper));--accent-soft:var(--lime-soft)}
+.ptile{color:#111}
+.ptile.open{color:var(--ink)}
+.hero .label,.hero p{color:color-mix(in oklab,var(--onHero) 82%,transparent)}
+.hero:has(.angled) h2{background:var(--pop);color:#111}
+.hero:has(.angled) p,.hero:has(.angled) .label{background:var(--hero)}
+.hero-art.empty .art{background:var(--pop);color:#111}
+.tabbar,html[data-mode=light] .tabbar{background:color-mix(in oklab,var(--dock) 90%,transparent);border-color:color-mix(in oklab,#fff 14%,transparent)}
+.tab:not(.on){color:color-mix(in oklab,#fff 86%,transparent)}
+.tab.on::before{background:var(--pop)}
+.tab.on,.tab.on .i,.tab.on .tl{color:#111}
+.tab .badge,.tab .n{background:var(--pop);color:#111}
+.hero-btn{background:var(--pop);color:#111}
+.shophero .track i,.sm-top .track i{background:var(--pop)}
+html[data-mode=dark] .ptile.open{box-shadow:inset 0 0 0 2px color-mix(in oklab,#fff 30%,transparent)}
+/* Linien auf den dunklen Karten hell statt dunkel (sonst unsichtbar) */
+.hero::after{border-color:color-mix(in oklab,var(--onHero) 18%,transparent);box-shadow:0 0 0 12px color-mix(in oklab,var(--onHero) 5%,transparent),0 0 0 24px color-mix(in oklab,var(--onHero) 4%,transparent)}
+.shophero .track{background:color-mix(in oklab,var(--onHero) 22%,transparent)}
+.shophero{position:relative;overflow:hidden;isolation:isolate}
+.shophero::after{content:"";position:absolute;right:-60px;top:-90px;width:220px;height:220px;border-radius:50%;border:1.5px solid color-mix(in oklab,var(--onHero) 14%,transparent);box-shadow:0 0 0 12px color-mix(in oklab,var(--onHero) 4%,transparent);z-index:-1;pointer-events:none}
+html[data-mode=dark] .ptile::after{border-color:rgba(0,0,0,.14)}
