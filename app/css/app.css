@@ -1108,3 +1108,18 @@ html[data-mode=dark] .ptile.open{box-shadow:inset 0 0 0 2px color-mix(in oklab,#
 .shophero{position:relative;overflow:hidden;isolation:isolate}
 .shophero::after{content:"";position:absolute;right:-60px;top:-90px;width:220px;height:220px;border-radius:50%;border:1.5px solid color-mix(in oklab,var(--onHero) 14%,transparent);box-shadow:0 0 0 12px color-mix(in oklab,var(--onHero) 4%,transparent);z-index:-1;pointer-events:none}
 html[data-mode=dark] .ptile::after{border-color:rgba(0,0,0,.14)}
+/* 2.19: Native-App-Gefühl II */
+/* ruhiger Reiterwechsel: kurzes Überblenden */
+main.enter{animation:fadeIn .18s ease-out}
+@keyframes fadeIn{from{opacity:0}}
+/* abgerundete Systemschrift (iPhone/Mac: SF Rounded; sonst normale Systemschrift) */
+:root{--display:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+h1.power,.hero h2,.sheet-head h3,.cal em,.cal i,.sm-count b,.shophero strong,.tab .badge,.wiz-name,.ie-pop-qty input,.ie-pop-head b,.sm-h,.section b,.edition b,.o-tile b{font-family:var(--display)}
+/* Fenster-Griff: größere Anfassfläche zum Runterziehen */
+.grab{position:relative;touch-action:none}
+.grab::before{content:"";position:absolute;left:-60px;right:-60px;top:-12px;bottom:-12px}
+.sheet-head{touch-action:none}
+/* Bilder blenden sanft ein statt aufzuploppen */
+.art img{opacity:0;transition:opacity .25s ease}
+.art img.ok{opacity:1}
+@media (prefers-reduced-motion: reduce){main.enter{animation:none}.art img{transition:none}}

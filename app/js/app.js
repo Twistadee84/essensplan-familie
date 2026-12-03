@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.18';
+const APP_VERSION = '2.19';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -308,7 +308,8 @@ function render(anim) {
   const m = document.getElementById('main');
   if (anim) ui.animTiles = true;
   m.innerHTML = VIEWS[ui.view]();
-  if (anim) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); window.scrollTo({ top: 0 }); }
+  if (anim) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); window.scrollTo({ top: ui.restoreScroll ? ((ui.scrolls || {})[ui.view] || 0) : 0 }); ui.restoreScroll = false; }
+  markLoaded(m);
   renderNav();
   document.body.classList.toggle('editing', !!ui.editList && ui.view === 'list');
   if (ui.sheet && ['compose', 'pick', 'range', 'day', 'move', 'order', 'stock'].includes(ui.sheet.t)) renderSheet();
@@ -746,7 +747,7 @@ function renderSheet(open) {
   const foot = root.querySelector('.sheet-foot');
   foot.innerHTML = r.foot || ''; foot.hidden = !r.foot;
   if (r.mount) r.mount(body);
-  body.scrollTop = top;
+  body.scrollTop = top; markLoaded(root);
   if (active === 'c-q' || active === 'c-note') { const el = document.getElementById(active); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
   ui.lastT = ui.sheet.t;
 }
@@ -765,7 +766,7 @@ function closeSheet() {
 
 /* ---------- Aktionen ---------- */
 const A = {
-  go: d => { ui.editList = false; ui.justChecked = new Set(); ui.view = d.v; ui.moving = null; history.replaceState(null, '', '#' + d.v); render(true); },
+  go: d => { (ui.scrolls = ui.scrolls || {})[ui.view] = scrollY; ui.restoreScroll = d.v !== ui.view; ui.editList = false; ui.justChecked = new Set(); ui.view = d.v; ui.moving = null; history.replaceState(null, '', '#' + d.v); render(true); },
   compose: d => openCompose(d.date || null),
   editEntry: d => openCompose(null, { entryId: d.id }),
   listPrefs: () => openSheet({ t: 'listprefs' }),
@@ -1159,6 +1160,21 @@ document.addEventListener('keydown', ev => {
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('div.wrow[data-a]')) { ev.preventDefault(); ev.target.click(); }
 });
 window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS[v] && v !== ui.view) { ui.view = v; render(true); } });
+/* ---------- Native Details: Fenster zum Schließen runterziehen, Bilder sanft einblenden ---------- */
+// Fenster am Griff/Kopf nach unten ziehen = schließen (nur Handy; Knöpfe bleiben)
+(() => {
+  const root = document.getElementById('sheet'); let y0 = null, dy = 0, sh = null;
+  root.addEventListener('pointerdown', e => {
+    if (innerWidth >= 900 || !e.target.closest('.grab, .sheet-head') || e.target.closest('button, input, a, label')) return;
+    sh = root.querySelector('.sheet'); y0 = e.clientY; dy = 0; sh.style.transition = 'none'; root.setPointerCapture && root.setPointerCapture(e.pointerId);
+  });
+  root.addEventListener('pointermove', e => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = `translateY(${dy}px)`; });
+  const end = () => { if (y0 == null) return; y0 = null; sh.style.transition = ''; sh.style.transform = ''; if (dy > 90) closeSheet(); dy = 0; };
+  root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
+})();
+function markLoaded(el) { el.querySelectorAll('.art img').forEach(i => { if (i.complete) i.classList.add('ok'); }); }
+document.addEventListener('load', e => { if (e.target.tagName === 'IMG') e.target.classList.add('ok'); }, true);
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('ok'); }, true);
 window.APP = { S, render: () => { render(); if (ui.sheet && ui.sheet.t === 'settings') renderSheet(); }, closeSheet: () => ui.sheet && closeSheet() };
 render(true);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -138,6 +138,10 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   (--hero/--dock), Akzent `--pop` (aktiver Reiter, Namens-Schild, Einkaufs-Knöpfe), Kacheltext #111. Auf P3-Displays automatisch
   kräftiger (`@media (color-gamut:p3)`, oklch). Einstellung „Sanft/Kräftig“ und vivid.css entfernt – immer kräftig.
   Icon/Startbild jetzt Navy (#141B2E). Achtung: app.css mappt `--accent` auf `--dock` – Palettenakzent heißt deshalb `--pop`.
+- 2.19: Native-App-Gefühl II (schrumpfende Überschrift ausprobiert, von Daniel abgelehnt): Reiterwechsel
+  als kurzes Überblenden + Scroll-Position je Reiter (`ui.scrolls`), abgerundete Systemschrift für Überschriften/Zahlen
+  (`--display: ui-rounded …`), Fenster am Griff/Kopf nach unten ziehen = schließen (nur Handy, >90 px), Teller-Bilder blenden
+  sanft ein (`.art img.ok`, `markLoaded`).
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.
