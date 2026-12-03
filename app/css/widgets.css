@@ -133,3 +133,42 @@ details[open] summary.df-h::before{content:"–"}
 .df-actions>div{flex:1}
 .df-actions>div button{flex:1}
 .df-ai-cam .i{width:22px;height:22px;stroke-width:1.9}
+/* 2.16: Bearbeiten-Formular in Bereiche gegliedert – je eine Karte mit Symbol statt Formularwüste */
+.df-sec{margin-top:14px;padding:14px 14px 16px;border-radius:20px;background:var(--surface-2)}
+.df-sec>.df-h,.df-sec>summary.df-h{align-items:center;flex-wrap:wrap;font-size:16px;font-weight:850;letter-spacing:-.01em;margin-bottom:12px}
+.df-sec>.df-h small,.df-sec>summary.df-h small{flex-basis:100%;margin-left:44px;margin-top:-6px;font-weight:600;font-size:12.5px;color:var(--muted)}
+.df-ic{display:grid;place-items:center;width:32px;height:32px;margin-right:4px;border-radius:10px;background:var(--ink);color:var(--paper);flex:none}
+.df-ic .i{width:18px;height:18px;stroke-width:2}
+.df-sec .ie-line,.df-sec .ie-input,.df-sec .ie-empty,.df-sec textarea{background:var(--paper)}
+.df-sec .df-chip{background:var(--paper)}
+details.df-sec:not([open])>summary.df-h{margin-bottom:0}
+details.df-sec:not([open]) small{display:none}
+.df-plate{margin-top:14px;border-radius:20px}
+.df .df-sec,.df .df-plate{margin-top:0}
+/* 2.16: Zutaten-Zeile als ruhiger Text, Bearbeiten im kleinen Fenster */
+.ie-line.ie-row{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 12px 8px 14px;border:0;border-radius:14px;background:var(--paper);color:var(--ink);font:inherit;text-align:left;cursor:pointer;margin-bottom:6px}
+.ie-row .ie-name{flex:1;min-width:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ie-row .ie-amt{flex:none;font-size:14px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--surface-2)}
+.ie-row .ie-amt.none{color:var(--muted);font-weight:700;background:transparent;border:1.5px dashed var(--line)}
+.ie-row .ie-chev{flex:none;color:var(--muted);font-size:20px;line-height:1}
+.ie-row:active{transform:scale(.99)}
+.ie-pop{position:fixed;inset:0;z-index:260;display:flex;align-items:flex-end;justify-content:center}
+.ie-pop-bg{position:absolute;inset:0;background:rgba(17,17,17,.35)}
+.ie-pop-card{position:relative;width:100%;max-width:520px;background:var(--paper);color:var(--ink);border-radius:26px 26px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2);animation:iePop .22s ease-out}
+@keyframes iePop{from{transform:translateY(30px);opacity:.4}}
+@media (min-width:900px){.ie-pop{align-items:center}.ie-pop-card{border-radius:26px}}
+.ie-pop-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.ie-pop-head b{flex:1;font-size:22px;font-weight:900;letter-spacing:-.02em}
+.ie-pop-done{height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--ink);color:var(--paper);font:inherit;font-weight:800;cursor:pointer}
+.ie-pop-h{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 2px 8px}
+.ie-pop-qty{display:flex;align-items:center;gap:10px;background:var(--surface-2);border-radius:20px;padding:8px}
+.ie-pop-qty button{width:60px;height:56px;border-radius:16px;border:0;background:var(--paper);color:var(--ink);font:inherit;font-size:28px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ie-pop-qty input{flex:1;min-width:0;height:56px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:28px;font-weight:900;text-align:center;outline:none}
+.ie-pop-units{display:flex;flex-wrap:wrap;gap:8px}
+.ie-pop-units button{min-width:56px;min-height:46px;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.ie-pop-units button.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.ie-pop-del{display:block;width:100%;margin-top:20px;min-height:50px;border-radius:16px;border:0;background:color-mix(in oklab,#C0322B 12%,var(--paper));color:#B3261E;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.ie-pop-units button.own{border-style:dashed;color:var(--muted)}
+.ie-pop-own{display:flex;gap:8px;margin-top:10px}
+.ie-pop-own input{flex:1;min-width:0;height:48px;border-radius:14px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;outline:none}
+.ie-pop-own button{height:48px;padding:0 16px;border-radius:14px;border:0;background:var(--ink);color:var(--paper);font:inherit;font-weight:800;cursor:pointer}

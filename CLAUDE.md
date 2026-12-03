@@ -113,6 +113,15 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   `shopping()` lässt sie weg. Ein später neu geplantes Gericht mit derselben Zutat bringt sie wieder auf die Liste.
 - 2.15: Einkaufsmodus kompakt: je Abteilung ein Block mit durchgehender Liste (48-px-Zeilen, Trennlinien), Anzahl offener rechts; komplett abgehakte Abteilung klappt auf eine Zeile „✓ alles“ zusammen (antippen = wieder aufklappen).
   Menge direkt hinter dem Namen; Abteilungsüberschrift steht über dem weißen Block, Symbol im schwarzen Kästchen.
+- 2.16: Gericht-Assistent für neue Gerichte/Beilagen (Fenster `wiz`, ersetzt das Auswahlfenster „Gericht anlegen“): Name →
+  „Wie kommen die Zutaten rein?“ (KI aus Name / Rezeptfoto / selbst) → Zutaten → Extras → Beilagen (+ ★ Standard, nur Hauptgericht)
+  → Teller-Foto → Fertig („Gleich einplanen“, „Noch eins“, „Doch nicht speichern“). Oben wächst eine Vorschau-Karte mit, „Speichern“
+  geht ab dem Namen jederzeit. Bestehende Gerichte bearbeitet weiter das Formular. Formular: kein eckiger Fokus-Rahmen am Namen,
+  „Speichern“ lesbar. Bearbeiten-Formular in Bereichs-Karten (Zutaten/Extras/Beilagen/Rezeptnotiz) mit Symbol im schwarzen Kästchen.
+  Zutaten-Editor (`mountIngEditor`): Zeile ist nur noch Text „Speck · 150 g ›“; Antippen öffnet ein eigenes kleines Fenster
+  (`.ie-pop`, an body gehängt): Menge − / Feld / +, Einheit als Kacheln (passende zuerst, kg↔g und l↔ml werden umgerechnet),
+  „ohne Menge“, ggf. immer/nach Wahl, unten rot „Zutat entfernen“ mit Rückgängig. Kein × mehr direkt in der Zeile.
+  „+ Eigene“ Einheit (z. B. Kiste, Beutel; max. 16 Zeichen), schon benutzte eigene Einheiten werden mit angeboten; auf der Einkaufsliste zählen sie wie Stück.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

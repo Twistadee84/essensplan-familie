@@ -556,7 +556,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
         const q = Number(l.qty) * fac, u = l.unit || ing.unit || 'Stk';
         if (u === 'EL' || u === 'TL') { it.small = true; note = fmtNum(Number(l.qty)) + ' ' + u; }
         else if (u === 'Stk' && pack.Stk) { it.stk += q; note = fmtNum(q) + ' Stk'; }
-        else if (isCountUnit(u)) { it.direct += q; note = fmtNum(Math.ceil(q - 1e-9)) + '×'; }
+        else if (isCountUnit(u) || !UNIT_BASE[u]) { it.direct += q; note = UNIT_BASE[u] || isCountUnit(u) ? fmtNum(Math.ceil(q - 1e-9)) + '×' : fmtNum(q) + ' ' + u; }  // eigene Einheiten (Kiste, Beutel …) zählen wie Stück
         else { const [k, f] = UNIT_BASE[u] || [u, 1]; it.w[k] = (it.w[k] || 0) + q * f; note = fmtAmounts({ [k]: q * f }); }
       }
       if (!it.sources.includes(label)) it.sources.push(label);
@@ -850,6 +850,9 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     sonst: ['M3 4h2.5l2 11h10l2-7.5H7', 'M7.6 19a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0', 'M14.6 19a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0'],
     dish: ['M7 3v6.5a2 2 0 0 0 4 0V3M9 3v18M17 21V3c-2 1.5-3 4-3 7v3h3'],
     edit: ['M4 20h4L19 9l-4-4L4 16z'],
+    bowl: ['M3 11h18a9 9 0 0 1-18 0Z', 'M8 7.5c0-1.5 1-2 1-3.5M12 7.5c0-1.5 1-2 1-3.5M16 7.5c0-1.5 1-2 1-3.5'],
+    spark: ['M12 3.5l1.7 5 5 1.7-5 1.7-1.7 5-1.7-5-5-1.7 5-1.7z', 'M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z'],
+    note: ['M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z', 'M14.5 3.5V8h4.5M8.5 12h7M8.5 15.5h7'],
     camera: ['M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z', 'M9 13a3 3 0 1 0 6 0a3 3 0 1 0-6 0'],
   };
   const iconSvg = (id, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${(ICON_P[id] || ICON_P.sonst).map(d => `<path d="${d}"/>`).join('')}</svg>`;
@@ -1197,15 +1200,59 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       <div class="ie-quick"></div>`;
     const linesEl = el.querySelector('.ie-lines'), input = el.querySelector('.ie-input'), sugg = el.querySelector('.ie-sugg'), quick = el.querySelector('.ie-quick');
     let hi = 0, opts = [];
+    // Zeile = ruhiger Text; Menge/Einheit/Entfernen im eigenen kleinen Fenster (kein × direkt neben der Auswahl mehr)
+    const amount = l => { const ing = s.ings[l.ing]; return l.qty == null || l.qty === '' ? '' : fmtNum(Number(l.qty)) + ' ' + (l.unit || (ing && ing.unit) || ''); };
     const lineHtml = (l, i) => {
       const ing = s.ings[l.ing];
-      return `<div class="ie-line ${l.opt ? 'is-opt' : ''}" data-i="${i}">
-        <span class="ie-name">${esc(ing ? ing.name : '?')}</span>
-        <input class="ie-qty" inputmode="decimal" placeholder="1×" value="${l.qty == null ? '' : String(l.qty).replace('.', ',')}" aria-label="Menge">
-        <select class="ie-unit" aria-label="Einheit">${UNITS.map(u => `<option ${u === (l.unit || (ing && ing.unit)) ? 'selected' : ''}>${u}</option>`).join('')}</select>
-        ${cfg.optional === false ? '' : `<button type="button" class="ie-opt" title="Zwischen „immer“ und „nach Wahl“ wechseln">${l.opt ? 'nach Wahl' : 'immer'}</button>`}
-        <button type="button" class="ie-del" aria-label="Entfernen">×</button></div>`;
+      return `<button type="button" class="ie-line ie-row ${l.opt ? 'is-opt' : ''}" data-i="${i}"><span class="ie-name">${esc(ing ? ing.name : '?')}</span>${amount(l) ? `<span class="ie-amt">${esc(amount(l))}</span>` : `<span class="ie-amt none">Menge</span>`}<span class="ie-chev">›</span></button>`;
     };
+    function editLine(i) {
+      const l = lines[i], ing = l && s.ings[l.ing]; if (!ing) return;
+      const pack = packOf(ing.name) || {};
+      // eigene Einheiten, die ihr schon irgendwo benutzt habt, werden mit angeboten
+      const own = [...new Set(Object.values(s.dishes).flatMap(d => [...d.base, ...d.optional]).map(x => x.unit).filter(u => u && !UNITS.includes(u)))];
+      const units = [...new Set([l.unit, ing.unit, ...Object.keys(pack), ...UNITS, ...own])].filter(u => u && (UNITS.includes(u) || own.includes(u) || u === l.unit));
+      let typing = false;
+      const stepOf = () => { const u = l.unit || ing.unit; return u === 'g' || u === 'ml' ? ((Number(l.qty) || 0) >= 500 ? 100 : 50) : u === 'kg' || u === 'l' ? 0.5 : 1; };
+      const ov = document.createElement('div'); ov.className = 'ie-pop';
+      const close = () => { ov.remove(); draw(); };
+      const paint = () => {
+        const none = l.qty == null || l.qty === '';
+        ov.innerHTML = `<div class="ie-pop-bg" data-x="close"></div><div class="ie-pop-card" role="dialog" aria-modal="true">
+          <div class="ie-pop-head"><b>${esc(ing.name)}</b><button type="button" class="ie-pop-done" data-x="close">Fertig</button></div>
+          <div class="ie-pop-h">Menge</div>
+          <div class="ie-pop-qty"><button type="button" data-x="minus" aria-label="weniger">−</button><input inputmode="decimal" value="${none ? '' : String(l.qty).replace('.', ',')}" placeholder="–" aria-label="Menge"><button type="button" data-x="plus" aria-label="mehr">+</button></div>
+          <div class="ie-pop-h">Einheit</div>
+          <div class="ie-pop-units"><button type="button" class="${none ? 'on' : ''}" data-x="none">ohne Menge</button>${units.map(u => `<button type="button" class="${!none && (l.unit || ing.unit) === u ? 'on' : ''}" data-x="unit" data-u="${esc(u)}">${esc(u)}</button>`).join('')}
+            ${typing ? '' : `<button type="button" class="own" data-x="own">+ Eigene</button>`}</div>
+          ${typing ? `<div class="ie-pop-own"><input maxlength="16" placeholder="z. B. Beutel, Kiste, Netz" aria-label="Eigene Einheit" enterkeyhint="done"><button type="button" data-x="ownOk">Übernehmen</button></div>` : ''}
+          ${cfg.optional === false ? '' : `<div class="ie-pop-h">Wann?</div><div class="ie-pop-units"><button type="button" class="${!l.opt ? 'on' : ''}" data-x="opt" data-v="0">immer</button><button type="button" class="${l.opt ? 'on' : ''}" data-x="opt" data-v="1">nach Wahl</button></div>`}
+          <button type="button" class="ie-pop-del" data-x="del">Zutat entfernen</button></div>`;
+        const inp = ov.querySelector('input');
+        inp.addEventListener('input', () => { const v = parseFloat(inp.value.replace(',', '.')); l.qty = isNaN(v) ? null : v; ov.querySelectorAll('[data-x=none]').forEach(b => b.classList.toggle('on', l.qty == null)); });
+      };
+      ov.addEventListener('click', e => {
+        const b = e.target.closest('[data-x]'); if (!b) return;
+        const x = b.dataset.x;
+        if (x === 'close') return close();
+        if (x === 'del') { const removed = lines.splice(i, 1)[0]; close(); toast(`${ing.name} entfernt`, () => { lines.splice(i, 0, removed); draw(); }); return; }
+        if (x === 'minus') { const st = stepOf(); l.qty = Math.max(0, Math.round(((Number(l.qty) || 0) - st) * 100) / 100) || null; }
+        if (x === 'plus') { const st = stepOf(); l.qty = Math.round(((Number(l.qty) || 0) + st) * 100) / 100; if (!l.unit) l.unit = ing.unit; }
+        if (x === 'none') l.qty = null;
+        if (x === 'unit') {
+          const from = l.unit || ing.unit, to = b.dataset.u, q = Number(l.qty);
+          const conv = { 'kg>g': 1000, 'g>kg': .001, 'l>ml': 1000, 'ml>l': .001 }[from + '>' + to];  // kg↔g, l↔ml umrechnen
+          if (l.qty != null && l.qty !== '' && conv) l.qty = Math.round(q * conv * 1000) / 1000;
+          l.unit = to; if (l.qty == null || l.qty === '') l.qty = to === 'g' || to === 'ml' ? 100 : 1;
+        }
+        if (x === 'opt') l.opt = b.dataset.v === '1';
+        if (x === 'own') { typing = true; paint(); const f = ov.querySelector('.ie-pop-own input'); f && f.focus(); return; }
+        if (x === 'ownOk') { const v = ((ov.querySelector('.ie-pop-own input') || {}).value || '').trim().replace(/[<>"]/g, '').slice(0, 16); if (v) { l.unit = v; if (l.qty == null || l.qty === '') l.qty = 1; if (!units.includes(v)) units.push(v); } typing = false; }
+        paint();
+      });
+      ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.ie-pop-own')) { e.preventDefault(); ov.querySelector('[data-x=ownOk]').click(); } });
+      document.body.appendChild(ov); paint();
+    }
     function draw() {
       const base = lines.map((l, i) => [l, i]).filter(([l]) => !l.opt), opt = lines.map((l, i) => [l, i]).filter(([l]) => l.opt);
       if (cfg.optional === false) linesEl.innerHTML = lines.map((l, i) => lineHtml(l, i)).join('') || (cfg.empty ? `<div class="ie-empty">${cfg.empty}</div>` : '');
@@ -1241,18 +1288,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     sugg.addEventListener('mousedown', e => e.preventDefault());
     sugg.addEventListener('click', e => { const b = e.target.closest('.ie-s'); if (b) pick(+b.dataset.k); });
     quick.addEventListener('click', e => { const b = e.target.closest('.ie-chip'); if (b) add(b.dataset.id); });
-    linesEl.addEventListener('click', e => {
-      const row = e.target.closest('.ie-line'); if (!row) return;
-      const i = +row.dataset.i;
-      if (e.target.closest('.ie-del')) { lines.splice(i, 1); draw(); }
-      else if (e.target.closest('.ie-opt')) { lines[i].opt = !lines[i].opt; draw(); }
-    });
-    linesEl.addEventListener('change', e => {
-      const row = e.target.closest('.ie-line'); if (!row) return;
-      const l = lines[+row.dataset.i];
-      if (e.target.classList.contains('ie-qty')) { const v = parseFloat(e.target.value.replace(',', '.')); l.qty = isNaN(v) ? null : v; }
-      if (e.target.classList.contains('ie-unit')) l.unit = e.target.value;
-    });
+    linesEl.addEventListener('click', e => { const row = e.target.closest('.ie-line'); if (row) editLine(+row.dataset.i); });
     draw();
     return { redraw: draw, focus: () => input.focus() };
   }
@@ -1313,10 +1349,10 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
         <button type="button" data-t="main" class="${d.type === 'main' ? 'on' : ''}">Hauptgericht</button>
         <button type="button" data-t="side" class="${d.type === 'side' ? 'on' : ''}">Beilage</button>
       </div>
-      <div class="df-sec"><div class="df-h">Zutaten <small>${d.type === 'side' ? 'Mengen sind optional' : 'für ' + household(s) + ' Personen, Mengen optional'}</small></div><div class="df-ings"></div></div>
-      <div class="df-sec"><div class="df-h">Extras <small>beim Planen wählbar</small></div><div class="df-extras"></div></div>
-      <div class="df-sec df-sides-sec"><div class="df-h">Beilagen <small>★ = wird beim Einplanen vorausgewählt (freiwillig)</small></div><div class="df-sides"></div><div class="df-side-panel" hidden></div></div>
-      <details class="df-sec df-recipe" ${d.recipe ? 'open' : ''}><summary class="df-h">Rezeptnotiz <small>optional</small></summary><textarea rows="3" placeholder="Kurze Notiz, Link oder Ablauf …">${esc(d.recipe)}</textarea></details>
+      <div class="df-sec"><div class="df-h"><i class="df-ic">${iconSvg('sonst')}</i>Zutaten <small>${d.type === 'side' ? 'Mengen sind optional' : 'für ' + household(s) + ' Personen, Mengen optional'}</small></div><div class="df-ings"></div></div>
+      <div class="df-sec"><div class="df-h"><i class="df-ic">${iconSvg('spark')}</i>Extras <small>beim Planen wählbar</small></div><div class="df-extras"></div></div>
+      <div class="df-sec df-sides-sec"><div class="df-h"><i class="df-ic">${iconSvg('bowl')}</i>Beilagen <small>★ = wird beim Einplanen vorausgewählt (freiwillig)</small></div><div class="df-sides"></div><div class="df-side-panel" hidden></div></div>
+      <details class="df-sec df-recipe" ${d.recipe ? 'open' : ''}><summary class="df-h"><i class="df-ic">${iconSvg('note')}</i>Rezeptnotiz <small>optional</small></summary><textarea rows="3" placeholder="Kurze Notiz, Link oder Ablauf …">${esc(d.recipe)}</textarea></details>
       <div class="df-warn" hidden></div>
       ${dish && dish.id && cfg.onDelete ? `<button type="button" class="df-del df-del-link">${d.type === 'side' ? 'Beilage' : 'Gericht'} löschen</button>` : ''}
       <div class="df-actions"><span></span>

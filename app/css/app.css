@@ -1058,3 +1058,19 @@ body.shopmode main{padding-top:0}
 .sm-g{margin-bottom:4px}
 .sm-g .sm-h{padding-top:8px;padding-bottom:6px}
 .sm-g.full{margin-bottom:8px}
+/* 2.16: Gericht-Assistent */
+.wiz-hero{min-height:132px}
+.wiz-hero h2{transition:opacity .2s}
+.wiz-dots{display:flex;gap:6px;justify-content:center;margin:-4px 0 16px}
+.wiz-dots i{width:22px;height:5px;border-radius:99px;background:var(--line)}
+.wiz-dots i.on{background:var(--ink)}
+.wiz-name{width:100%;height:64px;border:0;border-bottom:3px solid var(--ink);background:transparent;color:var(--ink);font:inherit;font-size:28px;font-weight:850;letter-spacing:-.02em;padding:0 2px;outline:none;border-radius:0}
+.wiz-name::placeholder{color:color-mix(in oklab,var(--ink) 30%,transparent)}
+.wiz-hint{font-size:13.5px;margin:0 2px 12px}
+.wiz-msg{font-size:13.5px;margin:12px 2px 0;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.wiz-msg.ok{margin:0 0 12px}
+.wiz-busy{display:flex;align-items:center;justify-content:center;gap:12px;padding:40px 0;font-size:16px}
+.nc .i{flex:none}
+/* Formular-Kleinkram: kein eckiger Rahmen ums Namensfeld, lesbares Speichern */
+.df-name:focus,.df-name:focus-visible{outline:none;box-shadow:none}
+.df-actions .df-save{color:var(--paper,#fff)}

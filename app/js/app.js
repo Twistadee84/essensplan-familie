@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.15';
+const APP_VERSION = '2.16';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -150,6 +150,20 @@ function pickList() {
     const planned = isPl(d), side = d.defaultSide && st.dishes[d.defaultSide];
     return `<button class="prow ${d.id === cur ? 'cur' : ''} ${planned ? 'planned' : ''}" data-a="pChoose" data-id="${d.id}">${art(d)}<span class="pt"><b>${esc(d.name)}</b><small>${planned ? 'schon diese Woche geplant' : side ? 'mit ' + esc(side.name) : 'ohne feste Beilage'}</small></span>${sinceTag(ds(d))}</button>`;
   }).join('') || `<p class="muted" style="text-align:center;margin:20px 0">${q ? `Nichts gefunden. <button class="link" data-a="newDish" data-type="main">„${esc(c.q)}“ als neues Gericht anlegen</button>` : 'Noch keine Favoriten – in „Gerichte“ mit ♥ markieren.'}</p>`;
+}
+function wizSteps(c) { const st = s(), out = []; if (!c.preset) out.push('type'); out.push('name', 'how', 'ings', 'extras'); if (c.type !== 'side' && FA.sides(st).length) out.push('sides'); out.push('photo', 'done'); return out; }
+function wizGo(c, step) { c.step = step; c.msg = c.step === 'ings' ? c.msg : ''; renderSheet(); const b = document.querySelector('#sheet .sheet-body'); if (b) b.scrollTop = 0; }
+function wizDish(c) {
+  const g = FA.guessEmoji(c.name) || {};
+  return { id: null, type: c.type || 'main', name: c.name.trim(), emoji: g.emoji || (c.type === 'side' ? '🥗' : '🍽️'), tint: g.tint || '#E9D9B8', fav: false,
+    base: c.lines.map(({ ing, qty, unit }) => ({ ing, qty, unit })), optional: c.extras.map(({ ing, qty, unit }) => ({ ing, qty, unit })),
+    sides: c.type === 'side' ? [] : c.sides, defaultSide: c.type === 'side' ? null : c.def, recipe: '', plate: c.plate || undefined };
+}
+function wizFill(c, d) {  // Ergebnis aus KI/Foto übernehmen
+  if (d.name && !c.name.trim()) c.name = d.name;
+  c.lines.splice(0, c.lines.length, ...d.base.map(l => ({ ...l, opt: false })));
+  c.extras.splice(0, c.extras.length, ...d.optional.map(l => ({ ...l, opt: false })));
+  if (c.type !== 'side') c.sides = d.sides || [];
 }
 function orderExtras(c) { const st = s(); return [st.dishes[c.main], ...c.sides.map(id => st.dishes[id])].filter(Boolean).filter(d => d.optional.length); }
 // Beilagen-Schritt nur, wenn das Gericht passende Beilagen hat (Pizza & Co. brauchen keinen) – oder man ihn ausdrücklich will
@@ -451,6 +465,49 @@ const SHEETS = {
         <label class="act">${camIcon}<span>Ergänzten Zettel abfotografieren<small>Handschriftliches kommt auf die Liste</small></span><input type="file" id="scan-file" accept="image/*" capture="environment" hidden></label>
         <button class="act" data-a="listPrefs">${prefsIc}<span>Liste anpassen<small>Sortierung, Mengen, Druck</small></span><span class="chev">›</span></button></div>`,
     };
+  },
+  /* Gericht-Assistent: eine Frage pro Schritt, oben wächst die Vorschau-Karte mit */
+  wiz() {
+    const st = s(), c = ui.sheet, steps = wizSteps(c), i = steps.indexOf(c.step), main = c.type === 'main';
+    const tmp = { type: c.type || 'main', name: c.name || '', plate: c.plate, tint: '#E9D9B8', emoji: '' };
+    const nIng = c.lines.length, sideN = c.sides.map(id => st.dishes[id] && st.dishes[id].name).filter(Boolean);
+    const sub = [nIng ? `${nIng} ${nIng === 1 ? 'Zutat' : 'Zutaten'}` : '', c.extras.length ? `${c.extras.length} Extras` : '', sideN.length ? 'mit ' + sideN.slice(0, 2).join(' oder ') : ''].filter(Boolean).join(' · ');
+    const hero = `<div class="hero sheet-hero wiz-hero"><span class="label">${c.step === 'done' ? 'Gespeichert' : c.type === 'side' ? 'Neue Beilage' : c.type ? 'Neues Hauptgericht' : 'Neu'}</span><h2 id="wiz-title">${c.name ? esc(c.name) : '…'}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}<span class="hero-art">${c.busyPlate ? '<span class="art"><span class="df-plate-spin"></span></span>' : FA.dishArt(tmp)}</span></div>`;
+    const dots = c.step === 'done' ? '' : `<div class="wiz-dots">${steps.filter(x => x !== 'done').map((x, n) => `<i class="${n <= i ? 'on' : ''}"></i>`).join('')}</div>`;
+    const q = { type: 'Was legst du an?', name: main ? 'Wie heißt das Gericht?' : 'Wie heißt die Beilage?', how: 'Wie kommen die Zutaten rein?', ings: 'Was kommt rein?', extras: 'Gibt’s Extras zum Dazuwählen?', sides: 'Was passt dazu?', photo: 'Noch ein Foto?', done: 'Fertig!' }[c.step];
+    const head = `${i > 0 && c.step !== 'done' ? `<button class="ibtn" data-a="wizBack" aria-label="Zurück">‹</button>` : ''}<div style="flex:1"><h3>${q}</h3></div><button class="ibtn" data-a="close" aria-label="Schließen">${ic('x')}</button>`;
+    const next = (label = 'Weiter ›') => `${c.name ? `<button class="btn ghost" data-a="wizSave">Speichern</button>` : ''}<button class="btn primary" data-a="wizNext" style="flex:1">${label}</button>`;
+    let body = '', foot = '', mount;
+    if (c.step === 'type') body = `<div class="o-grid"><button class="o-tile" data-a="wizType" data-t="main"><span class="o-art o-none">${ic('dish')}</span><b>Hauptgericht</b><small>z. B. Lasagne</small></button><button class="o-tile" data-a="wizType" data-t="side"><span class="o-art o-none">${ic('lib')}</span><b>Beilage</b><small>z. B. Reis</small></button></div>`;
+    if (c.step === 'name') { body = `<input id="wiz-name" class="wiz-name" placeholder="${main ? 'z. B. Lasagne' : 'z. B. Kartoffelpüree'}" value="${esc(c.name)}" autocomplete="off" enterkeyhint="next">`; foot = `<button class="btn primary" data-a="wizNext" style="flex:1" ${c.name.trim() ? '' : 'disabled'} id="wiz-go">Weiter ›</button>`; mount = b => setTimeout(() => { const el = b.querySelector('#wiz-name'); el && el.focus(); }, 60); }
+    if (c.step === 'how') {
+      body = c.busy ? `<div class="wiz-busy"><span class="df-plate-spin"></span><b>${esc(c.busy)}</b></div>` : `<div class="nc-list">
+        <button class="nc" data-a="wizAi">${ic('spark')}<span class="nc-t"><b>KI macht’s</b><small>Schlägt Zutaten für „${esc(c.name)}“ vor – alles änderbar</small></span></button>
+        <label class="nc">${FA.iconSvg('camera')}<span class="nc-t"><b>Rezept fotografieren</b><small>Foto oder Screenshot – die KI liest es</small></span><input type="file" id="wiz-file" accept="image/*" hidden></label>
+        <button class="nc" data-a="wizNext">${ic('edit')}<span class="nc-t"><b>Selbst eintragen</b><small>Zutaten einzeln eingeben</small></span></button></div>${c.msg ? `<p class="wiz-msg">${esc(c.msg)}</p>` : ''}`;
+    }
+    if (c.step === 'ings' || c.step === 'extras') {
+      const ex = c.step === 'extras';
+      body = `${c.msg && !ex ? `<p class="wiz-msg ok">${esc(c.msg)}</p>` : ''}<p class="muted wiz-hint">${ex ? 'Zum Beispiel Parmesan oder Bacon – wählt ihr beim Einplanen dazu. Kein Muss, einfach weiter.' : main ? `Für ${FA.household(st)} Personen. Mengen sind freiwillig – ohne Menge kommt 1× auf die Liste.` : 'Mengen sind freiwillig.'}</p><div id="wiz-ie"></div>`;
+      foot = next();
+      mount = b => FA.mountIngEditor(b.querySelector('#wiz-ie'), s(), ex ? c.extras : c.lines, { optional: false, quickOnFocus: !ex, quick: !ex, placeholder: ex ? '+ Extra hinzufügen …' : '+ Zutat hinzufügen …', empty: ex ? 'Noch keine Extras.' : 'Noch keine Zutaten.' });
+    }
+    if (c.step === 'sides') {
+      body = `<div class="o-grid">${FA.sides(st).map(x => `<button class="o-tile ${c.sides.includes(x.id) ? 'on' : ''}" data-a="wizSide" data-id="${x.id}"><span class="o-art">${art(x)}</span><b>${esc(x.name)}</b>${c.def === x.id ? '<small>★ Standard</small>' : ''}</button>`).join('')}</div>
+        ${c.sides.length ? `<div class="c-h">Standard <small>wird beim Einplanen vorausgewählt (freiwillig)</small></div><div class="chips"><button class="chip ${!c.def ? 'on' : ''}" data-a="wizStd" data-id="">keiner</button>${c.sides.map(id => `<button class="chip ${c.def === id ? 'on' : ''}" data-a="wizStd" data-id="${id}">★ ${esc(st.dishes[id].name)}</button>`).join('')}</div>` : ''}`;
+      foot = next();
+    }
+    if (c.step === 'photo') {
+      body = `<div class="nc-list"><button class="nc" data-a="wizPlate" ${c.busyPlate ? 'disabled' : ''}>${ic('spark')}<span class="nc-t"><b>${c.plate ? 'Nochmal erzeugen' : 'Teller erzeugen'}</b><small>${c.busyPlate ? 'Wird gekocht … bis zu einer Minute' : 'KI macht ein Foto passend zu Name und Zutaten'}</small></span></button></div>${c.msg ? `<p class="wiz-msg">${esc(c.msg)}</p>` : ''}`;
+      foot = `<button class="btn primary" data-a="wizSave" style="flex:1" ${c.busyPlate ? 'disabled' : ''}>${ic('check')} ${c.plate ? 'Speichern' : 'Ohne Foto speichern'}</button>`;
+    }
+    if (c.step === 'done') {
+      body = `<div class="acts-list">${main ? `<button class="act" data-a="planDish" data-id="${c.savedId}"><span class="e">${ic('plan')}</span><span>Gleich einplanen<small>Tag aussuchen</small></span><span class="chev">›</span></button>` : ''}
+        <button class="act" data-a="newChoice"><span class="e">${ic('plus')}</span><span>Noch ${main ? 'ein Gericht' : 'eine Beilage'} anlegen</span><span class="chev">›</span></button>
+        <button class="act" data-a="wizUndo"><span class="e">${ic('undo')}</span><span>Doch nicht speichern</span></button></div>`;
+      foot = `<button class="btn primary" data-a="close" style="flex:1">Fertig</button>`;
+    }
+    return { head, body: hero + dots + body, foot, mount };
   },
   newChoice() {
     const t = ui.libType, side = t === 'side';
@@ -827,7 +884,32 @@ const A = {
   libSort: d => { ui.libSort = d.k; render(); },
   fav: d => { const x = s().dishes[d.id]; x.fav = !x.fav; commit(); },
   editDish: d => { ui.sheet = { t: 'dish', id: d.id }; renderSheet(true); },
-  newChoice: () => { ui.sheet = { t: 'newChoice' }; renderSheet(true); },
+  newChoice: () => { ui.sheet = { t: 'wiz', step: 'name', type: ui.libType || 'main', preset: true, name: '', lines: [], extras: [], sides: [], def: null, plate: null, msg: '' }; renderSheet(true); },
+  wizType: d => { const c = ui.sheet; c.type = d.t; wizGo(c, 'name'); },
+  wizNext: () => { const c = ui.sheet, st2 = wizSteps(c); if (c.step === 'name' && !c.name.trim()) return; wizGo(c, st2[st2.indexOf(c.step) + 1]); },
+  wizBack: () => { const c = ui.sheet, st2 = wizSteps(c); wizGo(c, st2[Math.max(0, st2.indexOf(c.step) - 1)]); },
+  wizSide: d => { const c = ui.sheet; c.sides = c.sides.includes(d.id) ? c.sides.filter(x => x !== d.id) : [...c.sides, d.id]; if (!c.sides.includes(c.def)) c.def = null; renderSheet(); },
+  wizStd: d => { ui.sheet.def = d.id || null; renderSheet(); },
+  wizAi: async () => {
+    const c = ui.sheet; c.busy = 'KI überlegt …'; renderSheet();
+    const r = await FA.aiDraft(s(), c.name, c.type);
+    c.busy = '';
+    if (ui.sheet !== c) return;
+    if (r.matched) { c.lines.splice(0, c.lines.length, ...r.lines.filter(l => !l.opt).map(l => ({ ...l, opt: false }))); c.extras.splice(0, c.extras.length, ...r.lines.filter(l => l.opt).map(l => ({ ...l, opt: false }))); if (c.type !== 'side') c.sides = r.sides || []; c.msg = (r.simulated === false ? '' : 'Simulation: ') + 'Vorschlag übernommen – bitte kurz prüfen.'; wizGo(c, 'ings'); }
+    else { c.msg = r.note || 'Die KI hatte keine Idee – trag es einfach selbst ein.'; renderSheet(); }
+  },
+  wizPlate: async () => {
+    const c = ui.sheet; c.busyPlate = true; c.msg = ''; renderSheet();
+    try { const r = await FA.makePlate(s(), wizDish(c), c.lines); if (ui.sheet !== c) return; c.plate = r.url; if (r.simulated) c.msg = 'Simulation – ohne Anmeldung gibt es nur ein Beispielbild.'; }
+    catch (e) { c.msg = e.message; }
+    c.busyPlate = false; if (ui.sheet === c) renderSheet();
+  },
+  wizUndo: () => { const c = ui.sheet; if (c.sn) restore(c.sn); closeSheet(); FA.toast('Nicht gespeichert'); },
+  wizSave: () => {
+    const c = ui.sheet; if (!c.name.trim()) { wizGo(c, 'name'); return; }
+    const sn = snap(), d = wizDish(c); if (!d.plate) delete d.plate;
+    FA.saveDish(s(), d); commit(); c.savedId = d.id; c.sn = sn; wizGo(c, 'done');
+  },
   newDish: d => { ui.sheet = { t: 'dish', id: null, type: d.type || 'main', ai: !!d.ai }; renderSheet(true); },
   shopStart: () => {
     ui.shop = true; ui.editList = false; document.body.classList.add('shopmode'); keepAwake(true);
@@ -1037,6 +1119,7 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('input', ev => {
   const t = ev.target;
+  if (t.id === 'wiz-name' && ui.sheet && ui.sheet.t === 'wiz') { ui.sheet.name = t.value; const h = document.getElementById('wiz-title'); if (h) h.textContent = t.value.trim() || '…'; const g = document.getElementById('wiz-go'); if (g) g.disabled = !t.value.trim(); }
   if (t.id === 'lib-q') { ui.libQ = t.value; document.getElementById('lib-grid').innerHTML = libGrid(); }
   if (t.id === 'p-q') { ui.sheet.q = t.value; document.getElementById('p-list').innerHTML = pickList(); }
   if (t.id === 'c-q') { ui.sheet.q = t.value; document.getElementById('c-grid').innerHTML = composeGrid(); }
@@ -1044,6 +1127,11 @@ document.addEventListener('input', ev => {
   if (t.id === 'l-add') { if (!t.value.trim()) ui.newCat = null; showCatHint(); showSugg(); }
 });
 document.addEventListener('change', ev => {
+  if (ev.target.id === 'wiz-file' && ev.target.files[0] && ui.sheet && ui.sheet.t === 'wiz') {
+    const c = ui.sheet, f = ev.target.files[0]; c.busy = 'Rezept wird gelesen …'; renderSheet();
+    FA.recipeFromImage(s(), f).then(r => { c.busy = ''; wizFill(c, FA.draftFromRecipe(s(), r)); c.msg = (r.simulated ? 'Simulation: ' : '') + 'Rezept erkannt – bitte kurz prüfen.'; if (ui.sheet === c) wizGo(c, 'ings'); })
+      .catch(e => { c.busy = ''; c.msg = e.message; if (ui.sheet === c) renderSheet(); });
+  }
   if (ev.target.id === 'lib-sort') { ui.libSort = ev.target.value; render(); }
   if (ev.target.id === 'r-date' && ev.target.value) { s().range.start = ev.target.value; commit(); }
   if (ev.target.id === 'scan-file' && ev.target.files[0]) runScan(ev.target.files[0]);
@@ -1069,6 +1157,7 @@ document.addEventListener('focusout', ev => {
 });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && ev.target.id === 'l-add') { ev.preventDefault(); addItem(); }
+  if (ev.key === 'Enter' && ev.target.id === 'wiz-name') { ev.preventDefault(); A.wizNext(); }
   if (ev.key === 'Escape') hideSugg();
   if (ev.key === 'Escape' && ui.sheet) closeSheet();
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('div.wrow[data-a]')) { ev.preventDefault(); ev.target.click(); }
