@@ -1263,14 +1263,22 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       quick.innerHTML = pop.length ? `<span class="ie-qlabel">Häufig:</span>` + pop.map(i => `<button type="button" class="ie-chip" data-id="${i.id}">+ ${esc(i.name)}</button>`).join('') : '';
       cfg.onChange && cfg.onChange();
     }
-    function add(id) { const ing = s.ings[id]; lines.push({ ing: id, qty: null, unit: ing.unit, opt: !!cfg.defaultOpt }); input.value = ''; sugg.hidden = true; draw(); input.focus(); }
+    // „1 kg Pizzamehl“ / „2 Zwiebeln“ → Menge und Einheit gleich übernehmen, gesucht wird nur der Name
+    let typed = { name: '', n: null, unit: null };
+    function add(id) {
+      const ing = s.ings[id], u = typed.unit && UNITS.includes(typed.unit) ? typed.unit : ing.unit;
+      lines.push({ ing: id, qty: typed.n != null ? typed.n : null, unit: u, opt: !!cfg.defaultOpt });
+      typed = { name: '', n: null, unit: null }; input.value = ''; sugg.hidden = true; draw(); input.focus();
+    }
     function showSugg() {
-      const q = input.value.trim();
+      typed = parseItem(input.value);
+      const q = (typed.n != null ? typed.name : input.value).trim();
+      const amt = typed.n != null ? ` · ${fmtNum(typed.n)}${typed.unit && UNITS.includes(typed.unit) ? ' ' + typed.unit : '×'}` : '';
       if (!q) { sugg.hidden = true; return; }
       const res = searchIngredients(s, q, lines.map(l => l.ing));
       const exact = res.some(r => r.name.toLowerCase() === q.toLowerCase()) || findIng(s, q);
-      opts = res.map(r => ({ id: r.id, label: r.name, meta: catOf(r.cat).name }));
-      if (!exact) opts.push({ create: q, label: `„${q}“ neu anlegen`, meta: catOf(categorize(q, s)).name });
+      opts = res.map(r => ({ id: r.id, label: r.name + amt, meta: catOf(r.cat).name }));
+      if (!exact) opts.push({ create: q, label: `„${q}“ neu anlegen${amt}`, meta: catOf(categorize(q, s)).name });
       hi = Math.min(hi, opts.length - 1);
       sugg.innerHTML = opts.map((o, i) => `<button type="button" class="ie-s ${i === hi ? 'is-hi' : ''}" data-k="${i}"><span>${esc(o.label)}</span><small>${esc(o.meta)}</small></button>`).join('');
       sugg.hidden = false;

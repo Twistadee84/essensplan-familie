@@ -143,6 +143,7 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   (`--display: ui-rounded …`), Fenster am Griff/Kopf nach unten ziehen = schließen (nur Handy, >90 px), Teller-Bilder blenden
   sanft ein (`.art img.ok`, `markLoaded`).
 - KI-Teller-Stil ab 2.19 (Edge Function): cremeweißer Teller/Schale, Studio- + Gegenlicht (helle Kante, hebt sich von dunklen Karten ab), Werbefoto-Farben, kein Schatten (setzt die App per CSS).
+- 2.20: Zutaten-Eingabe versteht Mengen („1 kg Pizzamehl“, „2 Zwiebeln“ → Menge/Einheit übernommen, gesucht/angelegt wird nur der Name; `parseItem` im Zutaten-Editor). Tippen in Fenstern am Handy blendet die Fußleiste aus (`#sheet.kb`) und holt das Feld nach oben, damit Vorschläge nicht verdeckt werden.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

@@ -1123,3 +1123,5 @@ h1.power,.hero h2,.sheet-head h3,.cal em,.cal i,.sm-count b,.shophero strong,.ta
 .art img{opacity:0;transition:opacity .25s ease}
 .art img.ok{opacity:1}
 @media (prefers-reduced-motion: reduce){main.enter{animation:none}.art img{transition:none}}
+/* Beim Tippen im Fenster (Handy): Fußleiste weg, damit Vorschläge über der Tastatur sichtbar bleiben */
+@media (max-width:899px){#sheet.kb .sheet-foot{display:none}#sheet.kb .df-actions{display:none}#sheet .ie-input{scroll-margin-top:10px}}
