@@ -142,6 +142,7 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   als kurzes Überblenden + Scroll-Position je Reiter (`ui.scrolls`), abgerundete Systemschrift für Überschriften/Zahlen
   (`--display: ui-rounded …`), Fenster am Griff/Kopf nach unten ziehen = schließen (nur Handy, >90 px), Teller-Bilder blenden
   sanft ein (`.art img.ok`, `markLoaded`).
+- KI-Teller-Stil ab 2.19 (Edge Function): cremeweißer Teller/Schale, Studio- + Gegenlicht (helle Kante, hebt sich von dunklen Karten ab), Werbefoto-Farben, kein Schatten (setzt die App per CSS).
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

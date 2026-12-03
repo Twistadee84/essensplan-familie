@@ -44,7 +44,7 @@ Grundzutaten vs. optionale Zutaten (Beläge, Toppings) trennen; Salz, Pfeffer, �
 "sides": passende Beilagen auf Deutsch. Antworte NUR mit JSON: ${DISH_FORMAT}`,
 };
 
-// KI-Teller: einheitlicher Stil (schräg von vorne, matt-schwarzer Teller, freigestellt)
+// KI-Teller: einheitlicher Stil (schräg von vorne, cremeweißer Teller, Studio- + Gegenlicht, freigestellt) – passend zu den dunklen Karten ab 2.18
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\r\n"]+/g, " ").trim().slice(0, n);
 function platePrompt(p: any) {
   const ings = (Array.isArray(p.ings) ? p.ings : []).slice(0, 12).map((x: unknown) => clean(x, 40)).filter(Boolean);
@@ -54,11 +54,11 @@ function platePrompt(p: any) {
   return `Fotorealistisches Food-Foto von: ${clean(p.name, 80)}${side ? ` mit ${side}` : ""}${isSide ? " (als Beilage)" : ""}.
 ${ings.length ? `Erkennbare Hauptzutaten: ${ings.join(", ")}.` : ""}
 - Perspektive: schräg von vorne, ca. 30–35°, leicht von oben, ${dish} mittig
-- ${isSide ? "Gefäß: kleine, runde, matt-schwarze Keramikschale (Bowl), von der Seite leicht als Ellipse sichtbar" : "Teller: runder, matt-schwarzer Keramikteller mit schmalem Rand, von der Seite leicht als Ellipse sichtbar"}
+- ${isSide ? "Gefäß: kleine, runde, cremeweiße Keramikschale (Bowl), von der Seite leicht als Ellipse sichtbar" : "Teller: runder, cremeweißer Keramikteller mit schmalem Rand, von der Seite leicht als Ellipse sichtbar"}
 - ${isSide ? "Eine Beilagen-Portion, appetitlich und hausgemacht, schön gehäuft in der Schale" : "Eine Portion für eine Person, appetitlich und hausgemacht. Flache Gerichte (Nudeln, Reis, Curry, Eintopf, Salat) hoch aufgetürmt anrichten, damit das Gericht Höhe hat"}
-- Hartes, helles Sonnenlicht von oben links, klarer kurzer Schatten, modernes Magazin-Styling
-- Sehr kräftige, satte Farben, hoher Kontrast, knackig scharf
-- Hintergrund komplett transparent, nur ${dish} und Essen, freigestellt
+- Licht: weiches Studiolicht von vorne plus deutliches Gegenlicht von hinten, das eine helle Kante um ${dish} und Essen zeichnet
+- Werbefoto-Look: sehr kräftige, satte Farben, glänzend, knackig scharf, hoher Kontrast
+- Hintergrund komplett transparent, nur ${dish} und Essen, freigestellt, KEIN Schatten darunter
 - ${dish} füllt ca. 85 % der Breite, unten etwas Luft
 - Kein Text, kein Besteck, keine Deko, keine Tischfläche`;
 }
