@@ -122,6 +122,12 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   (`.ie-pop`, an body gehängt): Menge − / Feld / +, Einheit als Kacheln (passende zuerst, kg↔g und l↔ml werden umgerechnet),
   „ohne Menge“, ggf. immer/nach Wahl, unten rot „Zutat entfernen“ mit Rückgängig. Kein × mehr direkt in der Zeile.
   „+ Eigene“ Einheit (z. B. Kiste, Beutel; max. 16 Zeichen), schon benutzte eigene Einheiten werden mit angeboten; auf der Einkaufsliste zählen sie wie Stück.
+- 2.17: **Datenverlust 3.12. ~17:49**: Ein Gerät hat die Beispieldaten in den Abgleich geschrieben (alle eigenen Gerichte,
+  Plan, Verlauf, Liste, Gelerntes überschrieben/gelöscht; Auslöser nicht sicher geklärt – vermutlich ein Gerät mit
+  zurückgesetztem Stand, z. B. alte Version mit „Beispieldaten zurücksetzen“). Schutzsperren: (1) frisch erzeugte Beispieldaten
+  tragen `_seed` und werden nie hochgeladen – sync.js holt dann immer erst den Server-Stand; (2) `push()` fragt nach, wenn
+  ≥3 Gerichte bzw. >30 % der Gerichte auf einmal gelöscht würden, und lädt bei „Abbrechen“ den Server-Stand neu
+  (`reloadFromServer`). Daniel baut die Gerichte neu auf; Beispieldaten auf dem Server danach geleert.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

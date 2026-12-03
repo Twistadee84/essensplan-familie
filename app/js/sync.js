@@ -77,6 +77,14 @@
       const cur = snapshot(APP.S.state), rows = [], keys = [];
       for (const [k, v] of cur) if (last.get(k) !== v) { const [coll, id] = k.split(SEP); rows.push({ household_id: hh.id, coll, id, data: JSON.parse(v), deleted: false }); keys.push([k, v]); }
       for (const k of last.keys()) if (!cur.has(k)) { const [coll, id] = k.split(SEP); rows.push({ household_id: hh.id, coll, id, data: null, deleted: true }); keys.push([k, null]); }
+      // Schutzsperre (nach dem Datenverlust vom 3.12.): Will dieses Gerät auf einen Schlag mehrere Gerichte löschen,
+      // ist das fast immer ein kaputter/zurückgesetzter Stand – dann NICHT hochladen, sondern vom Server neu laden.
+      const delDishes = rows.filter(r => r.deleted && r.coll === 'dish').length;
+      const allDishes = [...last.keys()].filter(k => k.startsWith('dish' + SEP)).length;
+      if (delDishes >= 3 || (allDishes && delDishes / allDishes > .3)) {
+        const ok = confirm(`Achtung: Auf diesem Gerät würden ${delDishes} Gerichte für den ganzen Haushalt gelöscht.\n\nWirklich löschen? (Abbrechen = nichts hochladen und den Stand vom Server neu laden)`);
+        if (!ok) { pushing = false; await reloadFromServer(); return; }
+      }
       if (rows.length) {
         setStatus('sync');
         for (let i = 0; i < rows.length; i += 400) {
@@ -134,9 +142,16 @@
     if (error) throw error;
     return data ? data.households : null;
   }
+  // Alles vom Server neu übernehmen (z. B. wenn die Schutzsperre einen verdächtigen Stand verhindert hat)
+  async function reloadFromServer() {
+    const recs = await fetchSince(null), st = emptyState(APP.S.state);
+    last = new Map(); cursor = null;
+    for (const r of recs) { if (!cursor || r.updated_at > cursor) cursor = r.updated_at; if (r.deleted || !COLLS[r.coll]) continue; COLLS[r.coll].set(st, r.id, r.data); last.set(r.coll + SEP + r.id, JSON.stringify(r.data)); }
+    APP.S.replace(st); saveMeta(); APP.render(); setStatus('ok');
+  }
   async function startSync(fresh) {
     const known = loadMeta();
-    if (fresh || !known || APP.S.fresh) {
+    if (fresh || !known || APP.S.fresh || APP.S.state._seed) {  // Beispieldaten nie hochladen, sondern vom Server holen
       // Erster Start auf diesem Gerät für diesen Haushalt: Daten komplett aus der Datenbank übernehmen
       const recs = await fetchSince(null);
       const live = recs.filter(r => !r.deleted);

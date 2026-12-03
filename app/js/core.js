@@ -243,13 +243,13 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     // Ältere Datenstände werden migriert – NIE durch Beispieldaten ersetzt, sonst würde
     // der Sync die echten Daten des Haushalts online löschen.
     const fresh = !s || typeof s !== 'object';
-    if (fresh) s = seed(); else s = migrate(s);
+    if (fresh) { s = seed(); s._seed = true; } else s = migrate(s);  // _seed: reine Beispieldaten – dürfen nie in den Abgleich
     const api = {
       get state() { return s; },
       fresh,  // true = Gerät hatte keine eigenen Daten (sync.js lädt dann alles aus der Datenbank)
       save(silent) { try { localStorage.setItem(K, JSON.stringify(s)); } catch (e) { /* privat-Modus */ } if (!silent && G.FA.onSave) G.FA.onSave(); },
       replace(n) { s = n; try { localStorage.setItem(K, JSON.stringify(s)); } catch (e) { /* */ } },
-      reset() { s = seed(); api.save(); },
+      reset() { s = seed(); s._seed = true; api.save(); },
     };
     api.save();
     return api;
