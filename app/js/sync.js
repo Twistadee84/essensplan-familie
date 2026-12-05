@@ -63,7 +63,16 @@
     try { const m = JSON.parse(localStorage.getItem(META_KEY)); if (m && hh && m.hid === hh.id) { last = new Map(m.last); cursor = m.cursor; return true; } } catch (e) { /* */ }
     last = new Map(); cursor = null; return false;
   }
-  function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify({ hid: hh && hh.id, last: [...last], cursor })); } catch (e) { /* */ } }
+  function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify({ hid: hh && hh.id, hh: hh && { id: hh.id, name: hh.name, join_code: hh.join_code }, last: [...last], cursor })); } catch (e) { /* */ } }
+  // Zuletzt bekannter Haushalt – damit die App auch ohne Netz (Supermarkt!) sofort mit den Daten dieses Geräts startet
+  function cachedHH() { try { const m = JSON.parse(localStorage.getItem(META_KEY)); return m && m.hh && m.hh.id === m.hid ? m.hh : null; } catch (e) { return null; } }
+  let offlineStart = false, retryTimer = null;
+  function goOffline() {
+    offlineStart = true; ready = false; FA.onSave = null;
+    FA.AI.invoke = async () => { throw new Error('Ohne Internet geht die KI leider nicht.'); };
+    setStatus('offline'); hideGate(); APP.render();
+    clearTimeout(retryTimer); retryTimer = setTimeout(() => { if (!ready) boot(); }, 20000);
+  }
   function setStatus(s) { status = s; const el = document.getElementById('sync-state'); if (el) el.textContent = statusText(); }
   const statusText = () => ({ ok: 'Synchron ✓', sync: 'Synchronisiere …', offline: 'Offline – wird nachgeholt', verbinde: 'Verbinde …' })[status] || status;
 
@@ -215,12 +224,23 @@
       <button class="link" data-s="logout" style="color:var(--muted)">Abmelden (${esc(user.email)})</button>`);
   }
   async function afterLogin() {
-    gate('<h2>Einen Moment …</h2><p class="muted">Daten werden geladen.</p>');
+    if (ready || loggingIn) return;
+    loggingIn = true;
+    try { await afterLogin2(); } finally { loggingIn = false; }
+  }
+  let loggingIn = false;
+  async function afterLogin2() {
+    if (!offlineStart) gate('<h2>Einen Moment …</h2><p class="muted">Daten werden geladen.</p>');
     try {
-      hh = await loadHousehold();
-      if (!hh) { gateMsg = ''; showHousehold(); return; }
+      const h = await loadHousehold();
+      if (!h) { hh = null; offlineStart = false; gateMsg = ''; showHousehold(); return; }
+      hh = h;
       await startSync(false);
-    } catch (e) { gateMsg = 'Verbindung fehlgeschlagen. Bist du online?'; console.warn(e); showLogin(); }
+    } catch (e) {
+      console.warn(e);
+      if (offlineStart) return goOffline();  // kein Netz: mit den Daten dieses Geräts weiterarbeiten, später abgleichen
+      gateMsg = 'Verbindung fehlgeschlagen. Bist du online?'; showLogin();
+    }
   }
 
   document.addEventListener('submit', async ev => {
@@ -291,23 +311,40 @@
     return new Promise((res, rej) => {
       if (window.supabase) return res();
       const sc = document.createElement('script');
-      sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';
+      sc.src = 'vendor/supabase-2.49.4.js';  // liegt in der App (Offline-Start), nicht mehr vom CDN
       sc.onload = res; sc.onerror = () => rej(new Error('Supabase-Bibliothek nicht geladen'));
       document.head.appendChild(sc);
     });
   }
+  let booted = false;
   async function boot() {
-    gate('<h2>Einen Moment …</h2><p class="muted">Verbinde mit eurer Datenbank.</p>');
-    try { await loadLib(); } catch (e) { gate('<h2>Keine Verbindung</h2><p class="muted">Bitte prüfe die Internetverbindung und lade die App neu.</p>'); return; }
-    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
-    const { data } = await sb.auth.getSession();
-    user = data.session && data.session.user;
-    sb.auth.onAuthStateChange((evt, session) => {
-      if (evt === 'PASSWORD_RECOVERY') { const pw = prompt('Neues Passwort (mind. 8 Zeichen):'); if (pw && pw.length >= 8) sb.auth.updateUser({ password: pw }).then(() => FA.toast('Passwort geändert')); }
-      if (evt === 'SIGNED_IN' && session && (!user || user.id !== session.user.id)) { user = session.user; afterLogin(); }
-    });
-    if (user) afterLogin(); else showLogin();
-    window.addEventListener('online', () => { if (ready) { push(); pull(); } });
+    clearTimeout(retryTimer);
+    // Gerät kennt den Haushalt schon → App sofort mit den Daten dieses Geräts zeigen, Abgleich läuft im Hintergrund
+    const known = cachedHH();
+    offlineStart = !!(known && !APP.S.fresh && !APP.S.state._seed);
+    if (offlineStart) {
+      hh = hh || known; setStatus(navigator.onLine === false ? 'offline' : 'verbinde');
+      if (!ready) FA.AI.invoke = async () => { throw new Error('Noch keine Verbindung – die KI geht nur mit Internet.'); };  // nie in die Simulation fallen
+    }
+    else gate('<h2>Einen Moment …</h2><p class="muted">Verbinde mit eurer Datenbank.</p>');
+    try { await loadLib(); } catch (e) { if (offlineStart) return goOffline(); gate('<h2>Keine Verbindung</h2><p class="muted">Bitte prüfe die Internetverbindung und lade die App neu.</p>'); return; }
+    if (!sb) {
+      sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+      sb.auth.onAuthStateChange((evt, session) => {
+        if (evt === 'PASSWORD_RECOVERY') { const pw = prompt('Neues Passwort (mind. 8 Zeichen):'); if (pw && pw.length >= 8) sb.auth.updateUser({ password: pw }).then(() => FA.toast('Passwort geändert')); }
+        if (evt === 'SIGNED_IN' && session && (!user || user.id !== session.user.id)) { user = session.user; afterLogin(); }
+      });
+    }
+    // Ohne Netz versucht Supabase die Sitzung lange zu erneuern – dann nach 6 s schon mal offline weiterarbeiten
+    const sess = sb.auth.getSession().catch(e => ({ error: e }));
+    let res = offlineStart ? await Promise.race([sess, new Promise(r => setTimeout(() => r({ timeout: true }), 6000))]) : await sess;
+    if (res.timeout) { goOffline(); res = await sess; if (ready) return; }
+    user = res.data && res.data.session && res.data.session.user;
+    if (user) afterLogin();
+    else if (offlineStart && (res.error || navigator.onLine === false)) goOffline();  // Sitzung ließ sich ohne Netz nicht erneuern
+    else { offlineStart = false; showLogin(); }
+    if (booted) return; booted = true;
+    window.addEventListener('online', () => { if (ready) { push(); pull(); } else if (offlineStart) boot(); });
     document.addEventListener('visibilitychange', () => { if (ready && document.visibilityState === 'visible') { pull(); push(); } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);

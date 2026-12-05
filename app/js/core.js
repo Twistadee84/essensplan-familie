@@ -489,7 +489,16 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     for (let i = 0; i < 60; i++, d = addDays(d, 1)) if (!entryOn(s, d)) return d;
     return null;
   }
-  function freeDays(s) { const t = today(); return rangeDays(s).filter(d => d >= t && !entryOn(s, d)); }
+  function freeDays(s, days) { const t = today(); return (days || rangeDays(s)).filter(d => d >= t && !entryOn(s, d)); }
+  // Die Tage direkt nach dem Zeitraum („Nächste Woche“) – gleich lang wie der Zeitraum
+  const rangeEnd = s => addDays(s.range.start, s.range.days - 1);
+  const nextDays = s => Array.from({ length: s.range.days }, (_, i) => addDays(s.range.start, s.range.days + i));
+  // Ist der Zeitraum vorbei, rückt er im selben Rhythmus weiter (Sa–Fr bleibt Sa–Fr). true = geändert
+  function rollRange(s) {
+    const t = today(); let n = 0;
+    while (rangeEnd(s) < t && n++ < 200) s.range.start = addDays(s.range.start, s.range.days);
+    return n > 0;
+  }
 
   function entryParts(s, e) {
     if (!e) return null;
@@ -572,6 +581,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       if (e.kind !== 'dish' || e.status !== 'planned') return;
       if (e.date && e.date < t) return;
       if (e.date && until && e.date > until) return;
+      if (e.date && e.date > rangeEnd(s)) return;  // „Nächste Woche“ kommt erst auf die Liste, wenn sie dran ist
       if (!e.date && !P.flex) return;
       const fac = (e.people || hh) / hh;
       const label = (e.date ? wd(e.date) : 'Ohne Tag') + ' · ' + entryParts(s, e).title + (e.people && e.people !== hh ? ` (${e.people} P.)` : '');
@@ -1637,7 +1647,7 @@ ${renaming ? '' : `
     VERSION, CATS, catOf, UNITS, EMOJIS, clone, uid, esc, iso, parse, today, addDays, diffDays, wd, wdLong, dm, dLong, rel, dayName, fmtSince, fmtNum,
     seed, store, migrate, printHtml, categorize, ensureIngredient, searchIngredients, popularIngredients, findIng,
     mains, sides, saveDish, deleteDish,
-    rangeDays, entryOn, flexEntries, pastOpen, setDay, moveEntry, removeEntry, markEaten, unmarkEaten, nextFreeDay, freeDays, entryParts, optLabels, joinAnd,
+    rangeDays, entryOn, flexEntries, pastOpen, setDay, moveEntry, removeEntry, markEaten, unmarkEaten, nextFreeDay, freeDays, rangeEnd, nextDays, rollRange, entryParts, optLabels, joinAnd,
     lastEaten, daysSince, timesEaten, suggestions,
     shopping, adjustItem, setExtra, mergeDuplicates, canon, packOf, groupByCat, addManual, parseItem, guessCat, setCategory, learnedCat, plannedDays, toggleCheck, toggleHave, removeManual, clearChecked, print,
     aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, suggestItems, savedItems, shareText, mountIngEditor, mountDishForm, toast, dishArt, ICON_P, iconSvg, plateOf, plateUrl, makePlate, theme,

@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.22';
+const APP_VERSION = '2.23';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -98,17 +98,19 @@ function weekRow(d, t, i) {
   return `<div class="day ${isT ? 'today' : ''} ${e.status === 'eaten' ? 'eaten' : ''}" ${shade} role="button" tabindex="0" data-a="day" data-id="${e.id}">${dl}<span class="pic">${picOf(e)}</span><span class="copy"><b>${esc(p.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${right}</div>`;
 }
 /* Teller-Kachel für einen Tag (oder „Ohne festen Tag“) */
+const FINE = matchMedia('(pointer:fine)').matches;  // Maus/Trackpad (Mac): Ziehen und Tastenkürzel
 function dayTile(d, e, i, flex) {
   const st = s(), shape = i % 2 ? 'r' : 'l', anim = ui.animTiles ? `style="--shade:var(--tile${i % 4});animation-delay:${80 + i * 55}ms"` : `style="--shade:var(--tile${i % 4})"`;
   const when = flex ? '<span class="cal flex"><i>Ohne</i><em>Tag</em></span>' : `<span class="cal"><i>${FA.wd(d)}</i><em>${FA.parse(d).getDate()}</em></span>`;
   const landed = ui.landed && ((d && ui.landed === d) || (e && ui.landed === e.id)) ? 'landed' : '';
   if (!e) return `<button class="ptile open ${shape} ${ui.animTiles ? 'in' : ''}" ${anim} data-a="pick" data-date="${d}">${when}<span class="plus">${ic('plus')}</span><b>Was gibt's?</b></button>`;
   const p = FA.entryParts(st, e), sub = sidesText(st, e);
-  return `<div class="ptile ${shape} ${landed} ${ui.animTiles ? 'in' : ''}" ${anim} role="button" tabindex="0" data-a="day" data-id="${e.id}">${when}<span class="plate">${picOf(e)}</span><b>${esc(p.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+  return `<div class="ptile ${shape} ${landed} ${ui.animTiles ? 'in' : ''}" ${anim} role="button" tabindex="0" data-a="day" data-id="${e.id}" data-date="${d || ''}"${FINE ? ' draggable="true"' : ''}>${when}<span class="plate">${picOf(e)}</span><b>${esc(p.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
 }
 const rangeShort = days => { if (!days.length) return 'Zeitraum wählen'; const a = FA.parse(days[0]), b = FA.parse(days[days.length - 1]);
   return a.getMonth() === b.getMonth() ? `${a.getDate()}.–${FA.dLong(days[days.length - 1])}` : `${FA.dLong(days[0]).replace(/(\. \S{3})\S*/, '$1')} – ${FA.dLong(days[days.length - 1]).replace(/(\. \S{3})\S*/, '$1')}`; };
 function vHome() {
+  if (ui.wk) return vNextWeek();
   const st = s(), t = FA.today(), days = FA.rangeDays(st);
   const left = days.filter(d => d >= t), planned = left.filter(d => FA.entryOn(st, d)).length;
   const flex = FA.flexEntries(st), te = FA.entryOn(st, t);
@@ -117,15 +119,45 @@ function vHome() {
   const html = `
   <div class="wk-head"><h1 class="power">Woche</h1><div class="wk-right"><span class="edition" aria-label="Kalenderwoche ${isoWeek(days[0] || t)}">KW<b>${isoWeek(days[0] || t)}</b></span><button class="icon-btn" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button></div></div>
   <button class="period-line" data-a="range" aria-label="Zeitraum ändern"><span>${rangeShort(days)} ›</span><small>${left.length ? `${planned} von ${left.length} geplant` : 'vorbei'}</small></button>
+  ${wkSeg(st)}
   ${days.includes(t) ? `<div class="hero ${ui.landed === t ? 'landed' : ''}" role="button" tabindex="0" ${te ? `data-a="day" data-id="${te.id}"` : `data-a="pick" data-date="${t}"`}>
     <span class="label">Heute · ${FA.wdLong(t)}</span><h2>${te ? esc(tp.title) : 'Was gibt’s heute?'}</h2><p>${te ? esc(tsub ? 'mit ' + tsub : tp.sub || '') : 'Tippen und ein Gericht wählen'}</p>
     <span class="hero-art ${te ? '' : 'empty'}">${te ? picOf(te) : `<span class="art">${ic('plus')}</span>`}</span></div>` : ''}
   ${next.length ? `<div class="section"><b>${days.includes(t) ? 'Die nächsten Tage' : 'Deine Woche'}</b></div>
   <div class="ptiles">${next.map((d, i) => dayTile(d, FA.entryOn(st, d), i)).join('')}</div>` : ''}
+  ${wkNextBtn(st)}
   ${flex.length ? `<div class="section"><b>Ohne festen Tag</b><small>wird mit eingekauft</small></div>
   <div class="ptiles">${flex.map((e, i) => dayTile(null, e, i + next.length, true)).join('')}</div>` : ''}`;
   ui.animTiles = false; ui.landed = null;
-  return html;
+  return homeWrap(html);
+}
+// „Nächste Woche“: die Tage direkt nach dem Zeitraum planen, ohne den Zeitraum (und damit die Einkaufsliste) zu verstellen
+function wkNextBtn(st) {
+  const nd = FA.nextDays(st), n = nd.filter(d => FA.entryOn(st, d)).length;
+  return `<button class="wk-next" data-a="wkNext"><span class="wk-next-ic">${ic('plan')}</span><span><b>Nächste Woche planen</b><small>${rangeShort(nd)} · ${n ? `${n} von ${nd.length} geplant` : 'noch nichts geplant'}</small></span><span class="chev">›</span></button>`;
+}
+// Mac/breites Fenster: rechts neben der Woche die Einkaufsliste (abhaken geht direkt hier). Am Handy per CSS ausgeblendet.
+function homeWrap(html) {
+  const st = s(), P = FA.listPrefs(st), need = FA.shopping(st).filter(i => !i.have), open = need.filter(i => !i.checked);
+  const groups = listGroups(st, need, P).map(g => {
+    const its = g.items.filter(i => !i.checked || ui.justChecked.has(i.key));
+    return its.length ? `<div class="hs-g"><h4><span class="e">${catIc(g.emoji)}</span>${esc(g.title)}</h4>${its.map(i => `<button class="hs-row ${i.checked ? 'done' : ''}" data-a="chk" data-k="${esc(i.key)}"><span class="cbox">${ic('check')}</span><span class="nm">${esc(i.name)}</span>${i.qty && i.qty !== '1×' ? `<span class="qty">${esc(i.qty)}</span>` : ''}</button>`).join('')}</div>` : '';
+  }).join('');
+  return `<div class="home-grid"><div class="home-main">${html}</div>
+    <aside class="home-shop"><div class="hs-head"><div><b>Einkauf</b><small>${open.length ? `${open.length} offen` : 'alles erledigt'}</small></div>
+      <button class="btn sm ghost" data-a="zettel">${ic('print')} Zettel</button><button class="btn sm" data-a="go" data-v="list">Liste ›</button></div>
+      <div class="hs-body">${groups || '<p class="muted" style="margin:8px 4px">Nichts zu kaufen.</p>'}</div></aside></div>`;
+}
+const wkSeg = st => `<div class="seg wk-seg"><button class="${ui.wk ? '' : 'on'}" data-a="wkBack">Diese Woche</button><button class="${ui.wk ? 'on' : ''}" data-a="wkNext">Nächste Woche</button></div>`;
+function vNextWeek() {
+  const st = s(), nd = FA.nextDays(st), n = nd.filter(d => FA.entryOn(st, d)).length;
+  const html = `
+  <div class="wk-head"><h1 class="power">Woche</h1><div class="wk-right"><span class="edition" aria-label="Kalenderwoche ${isoWeek(nd[0])}">KW<b>${isoWeek(nd[0])}</b></span><button class="icon-btn" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button></div></div>
+  ${wkSeg(st)}
+  <p class="wk-note">${rangeShort(nd)} · ${n} von ${nd.length} geplant. Kommt auf die Einkaufsliste, sobald die Woche dran ist.</p>
+  <div class="ptiles">${nd.map((d, i) => dayTile(d, FA.entryOn(st, d), i)).join('')}</div>`;
+  ui.animTiles = false; ui.landed = null;
+  return homeWrap(html);
 }
 // Nächster Samstag/Montag für die Zeitraum-Auswahl (beim Design-Umbau 2.1 versehentlich entfernt)
 function nextWeekday(dow) { let d = FA.today(); for (let i = 0; i < 8; i++, d = FA.addDays(d, 1)) if (FA.parse(d).getDay() === dow && i > 0) return d; return d; }
@@ -146,7 +178,7 @@ function pickList() {
   list = [...list.filter(d => !isPl(d)), ...list.filter(isPl)];
   return list.map(d => {
     const planned = isPl(d), side = d.defaultSide && st.dishes[d.defaultSide];
-    return `<button class="prow ${d.id === cur ? 'cur' : ''} ${planned ? 'planned' : ''}" data-a="pChoose" data-id="${d.id}">${art(d)}<span class="pt"><b>${esc(d.name)}</b><small>${planned ? 'schon diese Woche geplant' : side ? 'mit ' + esc(side.name) : 'ohne feste Beilage'}</small></span>${sinceTag(ds(d))}</button>`;
+    return `<button class="prow ${d.id === cur ? 'cur' : ''} ${planned ? 'planned' : ''}" data-a="pChoose" data-id="${d.id}">${art(d)}<span class="pt"><b>${esc(d.name)}</b><small>${planned ? 'schon geplant: ' + esc(FA.plannedDays(st, d.id).join(', ')) : side ? 'mit ' + esc(side.name) : 'ohne feste Beilage'}</small></span>${sinceTag(ds(d))}</button>`;
   }).join('') || `<p class="muted" style="text-align:center;margin:20px 0">${q ? `Nichts gefunden. <button class="link" data-a="newDish" data-type="main">„${esc(c.q)}“ als neues Gericht anlegen</button>` : 'Noch keine Favoriten – in „Gerichte“ mit ♥ markieren.'}</p>`;
 }
 function wizSteps(c) { const st = s(), out = []; if (!c.preset) out.push('type'); out.push('name', 'how', 'ings', 'extras'); if (c.type !== 'side' && FA.sides(st).length) out.push('sides'); out.push('photo', 'done'); return out; }
@@ -166,7 +198,10 @@ function wizFill(c, d) {  // Ergebnis aus KI/Foto übernehmen
 function orderExtras(c) { const st = s(); return [st.dishes[c.main], ...c.sides.map(id => st.dishes[id])].filter(Boolean).filter(d => d.optional.length); }
 // Beilagen-Schritt nur, wenn das Gericht passende Beilagen hat (Pizza & Co. brauchen keinen) – oder man ihn ausdrücklich will
 function orderSteps(c) { const st = s(), m = st.dishes[c.main], st2 = []; if (FA.sides(st).length && (c.forceSides || (m && m.sides.length) || c.sides.length)) st2.push('sides'); if (orderExtras(c).length) st2.push('extras'); return st2; }
-function orderNextDay(c) { const fr = FA.freeDays(s()); return fr.find(d => !c.date || d > c.date) || fr[0] || null; }
+function orderNextDay(c) {
+  const st = s(), fr = c.date && c.date > FA.rangeEnd(st) ? FA.freeDays(st, FA.nextDays(st)) : FA.freeDays(st);
+  return fr.find(d => !c.date || d > c.date) || fr[0] || null;
+}
 function orderSave(c) {
   const st = s(), sn = snap(), e = c.entryId && st.plan.find(y => y.id === c.entryId);
   const data = { kind: 'dish', main: c.main, sides: c.sides, opts: c.opts.filter(k => orderExtras(c).some(d => k.startsWith(d.id + ':'))), note: '', people: c.people || null };
@@ -192,6 +227,7 @@ function openSheet(o) { const was = !!ui.sheet; ui.sheet = o; renderSheet(!was);
 /* Was planmäßig gestern oder früher dran war, gilt automatisch als gegessen.
    Falls nicht: Tag antippen → „Doch nicht gegessen“. */
 function autoEat() {
+  if (FA.rollRange(s())) S.save();  // Zeitraum vorbei → rückt automatisch eine Woche weiter
   if (FA.mergeDuplicates(s())) S.save();  // doppelte Artikel (Varianten) zu einer Zeile zusammenlegen
   const past = FA.pastOpen(s()); if (!past.length) return false;
   past.forEach(e => FA.markEaten(s(), e.id)); S.save(); return true;
@@ -283,13 +319,17 @@ function vList() {
   const settled = i => i.checked && !ui.justChecked.has(i.key);
   const sortDone = its => P.checked === 'end' ? [...its.filter(i => !settled(i)), ...its.filter(settled)] : its;
   return `
-  <div class="headline"><h1 class="power">Einkauf</h1><button class="btn zettel-btn" data-a="zettel">${ic('print')} Zettel</button></div>
+  <div class="headline"><h1 class="power">Einkauf</h1></div>
   <p class="period-text">${days.length ? `Für ${FA.wd(days[0])} ${FA.dm(days[0])} – ${FA.wd(days[days.length - 1])} ${FA.dm(days[days.length - 1])}` : 'Kein Zeitraum'}${P.days ? ` · nächste ${P.days} Tage` : ''}</p>
   <section class="shophero">
-    <div><strong id="l-open">${need.length - done}</strong><small>Artikel offen · <span id="l-done">${done}</span> im Wagen</small><div class="track"><i id="l-bar" style="width:${need.length ? Math.round(done / need.length * 100) : 0}%"></i></div></div>
-    ${need.length ? `<div class="hero-btns">${!ui.editList && FA.shopping(st).some(i => !i.manual && !i.checked) ? `<button class="btn sm hero-btn" data-a="stock">${ic('home')} Vorrat checken</button>` : ''}<button class="btn sm ${ui.editList ? 'primary' : 'hero-btn'}" data-a="editList">${ui.editList ? 'Fertig' : 'Bearbeiten'}</button></div>` : ''}
+    <div class="sh-top"><div><strong id="l-open">${need.length - done}</strong><small>Artikel offen · <span id="l-done">${done}</span> im Wagen</small></div>
+      ${need.length - done > 0 && !ui.editList ? `<button class="btn shop-go" data-a="shopStart">${FA.iconSvg('sonst')} Einkaufen gehen</button>` : ''}</div>
+    <div class="track"><i id="l-bar" style="width:${need.length ? Math.round(done / need.length * 100) : 0}%"></i></div>
   </section>
-  ${need.length - done > 0 && !ui.editList ? `<button class="btn primary shop-go" data-a="shopStart">${FA.iconSvg('sonst')} Einkaufen gehen</button>` : ''}
+  ${ui.editList ? `<div class="list-tools"><button class="lt on" data-a="editList">${ic('check')}<span>Fertig</span></button></div>` : `<div class="list-tools">
+    ${need.length && FA.shopping(st).some(i => !i.manual && !i.checked) ? `<button class="lt" data-a="stock">${ic('home')}<span>Vorrat</span></button>` : ''}
+    <button class="lt" data-a="zettel">${ic('print')}<span>Zettel</span></button>
+    ${need.length ? `<button class="lt" data-a="editList">${ic('edit')}<span>Bearbeiten</span></button>` : ''}</div>`}
   <section class="card list-head">
     ${ui.editList ? `<div class="edit-bar">${done ? `<button class="btn sm ghost" data-a="clearDone">Abgehakte entfernen (${done})</button>` : ''}${st.list.manual.length ? `<button class="btn sm ghost danger" data-a="delAllManual">Alle selbst ergänzten entfernen</button>` : ''}<span class="muted">Mülltonne = Artikel entfernen</span></div>` : ''}
     <div class="addrow"><div class="inp"><input id="l-add" placeholder="z. B. 2 Gurken" autocomplete="off" enterkeyhint="done"><button type="button" class="cat-hint" id="l-cat" data-a="catNew" hidden></button><div class="l-sugg" id="l-sugg" hidden></div></div><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>
@@ -377,6 +417,7 @@ const SHEETS = {
       head: closeOnly(),
       body: `${sheetHero(e.date ? `Abendessen · ${FA.wdLong(e.date)}` : 'Ohne festen Tag', esc(p.title), esc([sub && 'mit ' + sub, e.kind === 'dish' ? `${e.people || FA.household(st)} Personen` : ''].filter(Boolean).join(' · ')) + (e.status === 'eaten' ? ' · gegessen' : e.status === 'skipped' ? ' · nicht gegessen' : ''), entryArt(e), e.date)}
         <div class="acts-list">
+          ${e.kind === 'dish' && e.main ? `<button class="act cook" data-a="cook" data-id="${e.id}"><span class="e">${ic('pot')}</span><span>Zutaten & Rezept<small>Mengen für ${e.people || FA.household(st)} Personen</small></span><span class="chev">›</span></button>` : ''}
           ${act('pick', 'dish', 'Anderes Gericht')}
           ${e.kind === 'dish' ? act('editEntry', 'edit', 'Beilagen, Extras, Personen') : e.kind === 'out' ? act('editEntry', 'edit', 'Notiz ändern', 'z. B. „Pizza bestellen“') : ''}
           ${act('moveSheet', 'move', e.date ? 'Anderer Tag' : 'Auf einen Tag legen', e.date ? 'verschieben oder tauschen' : '')}
@@ -386,10 +427,36 @@ const SHEETS = {
         </div>`,
     };
   },
+  // Zum Kochen: alles für diesen Abend auf einen Blick (Gericht, gewählte Beilagen und Extras), Mengen für die Personenzahl
+  cook() {
+    const st = s(), e = st.plan.find(x => x.id === ui.sheet.id);
+    if (!e) return { head: sheetHead('', ''), body: '' };
+    const hh = FA.household(st), ppl = e.people || hh, fac = ppl / hh, p = FA.entryParts(st, e);
+    const amt = (l, ing) => {
+      if (l.qty == null || l.qty === '') return '';
+      let q = Number(l.qty) * fac, u = l.unit || (ing && ing.unit) || '';
+      if ((u === 'g' || u === 'ml') && q >= 1000) { q = Math.round(q / 100) / 10; u = u === 'g' ? 'kg' : 'l'; }  // 1.125 g → 1,1 kg
+      else q = u === 'g' || u === 'ml' ? (q >= 100 ? Math.round(q / 10) * 10 : Math.round(q)) : Math.round(q * 4) / 4;
+      return FA.fmtNum(q) + (u ? ' ' + u : '');
+    };
+    const li = l => { const ing = st.ings[l.ing]; return `<li>${esc(ing ? ing.name : '?')}<span>${esc(amt(l, ing))}</span></li>`; };
+    const sec = (d, label) => {
+      const opt = d.optional.filter(l => e.opts.includes(d.id + ':' + l.ing));
+      return `<div class="v-sec"><h4>${label} · ${esc(d.name)}</h4>${d.base.length + opt.length ? `<ul class="v-ings">${[...d.base, ...opt].map(li).join('')}</ul>` : '<p class="muted" style="margin:0">Keine Zutaten eingetragen.</p>'}
+        ${d.recipe ? `<p class="v-note" style="margin-top:8px">${esc(d.recipe)}</p>` : ''}</div>`;
+    };
+    const main = st.dishes[e.main], sides = e.sides.map(x => st.dishes[x]).filter(Boolean);
+    return {
+      head: `<button class="ibtn" data-a="day" data-id="${e.id}" aria-label="Zurück">‹</button><div style="flex:1"><p class="eyebrow">${esc(e.date ? FA.wdLong(e.date) : 'Ohne festen Tag')} · ${ppl} Personen</p><h3>Zutaten & Rezept</h3></div><button class="ibtn" data-a="close" aria-label="Schließen">${ic('x')}</button>`,
+      body: `${main ? sec(main, 'Gericht') : ''}${sides.map(d => sec(d, 'Beilage')).join('')}
+        ${ppl !== hh ? `<p class="muted" style="font-size:13px;margin-top:12px">Mengen umgerechnet von ${hh} auf ${ppl} Personen.</p>` : ''}`,
+      foot: main ? `<button class="btn ghost" data-a="editDish" data-id="${main.id}" style="flex:1">${ic('edit')} Gericht ansehen / ändern</button>` : '',
+    };
+  },
   move() {
     const st = s(), e = st.plan.find(x => x.id === ui.sheet.id);
     if (!e) return { head: sheetHead('', ''), body: '' };
-    const t = FA.today(), days = FA.rangeDays(st).filter(d => d >= t && d !== e.date);
+    const t = FA.today(), days = [...FA.rangeDays(st), ...FA.nextDays(st)].filter(d => d >= t && d !== e.date);
     return {
       head: sheetHead(esc(FA.entryParts(st, e).title), 'Auf welchen Tag?'),
       body: `<div class="acts-list">${days.map(d => { const o = FA.entryOn(st, d); return `<button class="act" data-a="moveTo" data-id="${e.id}" data-date="${d}">${o ? entryArt(o) : `<span class="art plus">${ic('plus')}</span>`}<span>${FA.wdLong(d)}, ${FA.dm(d)}<small>${o ? 'tauschen mit ' + esc(FA.entryParts(st, o).title) : 'noch frei'}</small></span></button>`; }).join('')}
@@ -599,7 +666,7 @@ const SHEETS = {
         ${!c.sides.length && !(st.dishes[c.main].sides || []).length && FA.sides(st).length ? `<button class="act" data-a="oAddSide"><span class="e">${ic('plus')}</span><span>Doch eine Beilage dazu?</span><span class="chev">›</span></button>` : ''}
         <button class="act" data-a="oUndo"><span class="e">${ic('undo')}</span><span>Rückgängig</span></button>
       </div>`,
-      foot: `<button class="btn primary" data-a="close" style="flex:1">Fertig</button>` };
+      foot: `<button class="btn primary" data-a="close" style="flex:1">Schließen</button>` };
   },
   /* Vorrats-Check: einmal vor dem Einkauf durchgehen, was schon im Haus ist */
   stock() {
@@ -662,9 +729,11 @@ const SHEETS = {
   planTo() {
     const st = s(), d = st.dishes[ui.sheet.id], t = FA.today();
     const days = FA.rangeDays(st).filter(x => x >= t);
+    const row = x => { const o = FA.entryOn(st, x); return `<button class="act ${o ? 'taken' : ''}" data-a="planTo" data-id="${d.id}" data-date="${x}">${o ? entryArt(o) : `<span class="art plus">${ic('plus')}</span>`}<span>${FA.wdLong(x)}, ${FA.dm(x)}<small>${o ? 'ersetzt ' + esc(FA.entryParts(st, o).title) : 'noch frei'}</small></span></button>`; };
     return {
       head: sheetHead(esc(d.name), 'Auf welchen Tag?'),
-      body: `<div class="acts-list">${days.map(x => { const o = FA.entryOn(st, x); return `<button class="act" data-a="planTo" data-id="${d.id}" data-date="${x}">${o ? entryArt(o) : `<span class="art plus">${ic('plus')}</span>`}<span>${FA.wdLong(x)}, ${FA.dm(x)}<small>${o ? 'ersetzt ' + esc(FA.entryParts(st, o).title) : 'noch frei'}</small></span></button>`; }).join('')}
+      body: `<div class="acts-list">${days.map(row).join('')}
+        <div class="c-h">Nächste Woche</div>${FA.nextDays(st).map(row).join('')}
         <button class="act" data-a="planTo" data-id="${d.id}" data-date=""><span class="e">${ic('inbox')}</span><span>Ohne festen Tag<small>wird trotzdem eingekauft</small></span></button></div>`,
     };
   },
@@ -739,6 +808,7 @@ function renderSheet(open) {
     document.body.classList.add('locked');
   }
   const r = SHEETS[ui.sheet.t]();
+  root.querySelector('.sheet').dataset.t = ui.sheet.t;  // z. B. feste Höhe im Bestell-Ablauf
   const body = root.querySelector('.sheet-body');
   const top = ui.lastT === ui.sheet.t ? body.scrollTop : 0;
   const active = document.activeElement && document.activeElement.id;
@@ -766,7 +836,7 @@ function closeSheet() {
 
 /* ---------- Aktionen ---------- */
 const A = {
-  go: d => { (ui.scrolls = ui.scrolls || {})[ui.view] = scrollY; ui.restoreScroll = d.v !== ui.view; ui.editList = false; ui.justChecked = new Set(); ui.view = d.v; ui.moving = null; history.replaceState(null, '', '#' + d.v); render(true); },
+  go: d => { (ui.scrolls = ui.scrolls || {})[ui.view] = scrollY; ui.restoreScroll = d.v !== ui.view; ui.editList = false; ui.justChecked = new Set(); if (d.v === 'home' && ui.view === 'home') ui.wk = 0; ui.view = d.v; ui.moving = null; history.replaceState(null, '', '#' + d.v); render(true); },
   compose: d => openCompose(d.date || null),
   editEntry: d => openCompose(null, { entryId: d.id }),
   listPrefs: () => openSheet({ t: 'listprefs' }),
@@ -817,6 +887,7 @@ const A = {
     Object.assign(ui.sheet, { kind: 'dish', main: '__none', opts: [] }); renderSheet();
   },
   day: d => openSheet({ t: 'day', id: d.id }),
+  cook: d => openSheet({ t: 'cook', id: d.id }),
   moveSheet: d => openSheet({ t: 'move', id: d.id }),
   moveTo: d => {
     const sn = snap(), st = s(); FA.moveEntry(st, d.id, d.date || null);
@@ -825,6 +896,8 @@ const A = {
   },
   notEaten: d => { const st = s(); FA.unmarkEaten(st, d.id); const e = st.plan.find(x => x.id === d.id); if (e) e.status = 'skipped'; commit(); },
   range: () => openSheet({ t: 'range' }),
+  wkNext: () => { ui.wk = 1; render(true); },
+  wkBack: () => { ui.wk = 0; render(true); },
   zettel: () => openSheet({ t: 'zettel' }),
   mode: d => { lsSet(MODE_KEY, d.m); applyTheme(); renderSheet(); },
   setTheme: d => { lsSet(THEME_KEY, d.i); applyTheme(); renderSheet(); },
@@ -1185,6 +1258,37 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') hideSugg();
   if (ev.key === 'Escape' && ui.sheet) closeSheet();
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('div.wrow[data-a]')) { ev.preventDefault(); ev.target.click(); }
+});
+/* ---------- Mac: Abendessen per Maus auf einen anderen Tag ziehen (belegter Tag = tauschen) ---------- */
+(() => {
+  if (!FINE) return;
+  const main = document.getElementById('main'); let dragId = null;
+  const tileOf = e => e.target.closest && e.target.closest('.ptile');
+  main.addEventListener('dragstart', e => { const t = tileOf(e); if (!t || !t.dataset.id) return; dragId = t.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); t.classList.add('dragging'); });
+  main.addEventListener('dragend', () => { dragId = null; main.querySelectorAll('.dragging,.drop-on').forEach(x => x.classList.remove('dragging', 'drop-on')); });
+  main.addEventListener('dragover', e => { const t = tileOf(e); if (!dragId || !t || t.dataset.id === dragId) return; e.preventDefault(); main.querySelectorAll('.drop-on').forEach(x => x !== t && x.classList.remove('drop-on')); t.classList.add('drop-on'); });
+  main.addEventListener('dragleave', e => { const t = tileOf(e); if (t && !t.contains(e.relatedTarget)) t.classList.remove('drop-on'); });
+  main.addEventListener('drop', e => {
+    const t = tileOf(e); if (!dragId || !t) return; e.preventDefault();
+    const date = t.dataset.date || '', from = s().plan.find(x => x.id === dragId);
+    if (from && (from.date || '') !== date) A.moveTo({ id: dragId, date });
+  });
+})();
+/* ---------- Mac: Tastenkürzel (nicht beim Tippen) ---------- */
+document.addEventListener('keydown', ev => {
+  if (!FINE || ev.metaKey || ev.ctrlKey || ev.altKey || (ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable]'))) return;
+  const k = ev.key, go = v => A.go({ v });
+  if (ui.sheet) return;  // offenes Fenster: nur Esc (oben)
+  if (k === '1') go('home'); else if (k === '2') go('lib'); else if (k === '3') go('list');
+  else if (k === '/') {
+    ev.preventDefault();
+    if (ui.view === 'list') { const el = document.getElementById('l-add'); if (el) el.focus(); }
+    else { if (ui.view !== 'lib') go('lib'); const el = document.getElementById('lib-q'); if (el) el.focus(); }
+  }
+  else if (k === 'n' || k === 'N') { ev.preventDefault(); A.newChoice(); }
+  else if (ui.view === 'home' && k === 'ArrowRight' && !ui.wk) A.wkNext();
+  else if (ui.view === 'home' && k === 'ArrowLeft' && ui.wk) A.wkBack();
+  else if (k === '?') FA.toast('Tasten: 1 2 3 Reiter · / Suchen · N Neues Gericht · ← → Woche · Esc schließt');
 });
 window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS[v] && v !== ui.view) { ui.view = v; render(true); } });
 /* ---------- Native Details: Fenster zum Schließen runterziehen, Bilder sanft einblenden ---------- */

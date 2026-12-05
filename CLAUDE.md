@@ -165,6 +165,18 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
 - 2.22: Einkaufsliste zeigt Packungseinheiten („2 Kisten“, „1 Bund“, „3 Gläser“) statt „2ד, wenn alle Gerichte für die Zutat
   dieselbe Einheit nennen (`it.pu`, `packText`/`unitPl` in core.js); gemischt, ohne Menge oder Stk → weiter „2ד. Gilt für Liste,
   Einkaufsmodus, Zettel, Artikel-Fenster. „Häufig“-Zeile im Formular am Handy nie (der Eingabe-Bildschirm zeigt sie), am Mac weiße Kapseln.
+- 2.23: Bedienkomfort-Runde. **Offline-Start**: supabase-js liegt in `app/vendor/` (nicht mehr CDN) und im SW-Cache; sync.js merkt
+  sich den Haushalt in der Sync-Metadatei (`hh`) und zeigt die App sofort mit den Gerätedaten (`offlineStart`), Abgleich im Hintergrund;
+  ohne Netz `goOffline` (Status „Offline – wird nachgeholt“, KI meldet Fehler statt Simulation, erneuter Versuch nach 20 s / „online“).
+  SW: Netz zuerst, nach 3 s Cache; fremde Adressen (Supabase, Bilder) werden nicht abgefangen.
+  **Nächste Woche**: Umschalter „Diese Woche / Nächste Woche“ (`ui.wk`, `FA.nextDays`), Gerichte → Einplanen und „Anderer Tag“ bieten
+  auch nächste Woche an. Einkaufsliste nur bis Zeitraum-Ende (`FA.rangeEnd`); vorbei → Zeitraum rückt im selben Rhythmus weiter (`rollRange`).
+  **Tagesfenster** oben „Zutaten & Rezept“ (Fenster `cook`, Mengen auf Personenzahl umgerechnet, gewählte Beilagen/Extras).
+  **Einkauf-Kopf**: Karte mit „Einkaufen gehen“, darunter Werkzeugzeile Vorrat / Zettel / Bearbeiten (Stift je Zeile bleibt).
+  Bestell-Ablauf mit fester Fensterhöhe (`.sheet[data-t=order]`), letzter Knopf „Schließen“.
+  **Mac** (≥1180 px): rechts neben der Woche die Einkaufsliste zum Abhaken (`homeWrap`); Maus: Tageskacheln auf andere Tage ziehen
+  (belegt = tauschen, „Ohne Tag“ möglich); Tasten 1/2/3, /, N, ← →, ?, Esc (nur `pointer:fine`, nicht beim Tippen).
+  Hinweis: Im Browserfenster des Code-Tabs lassen sich keine Service Worker registrieren – Offline nur am echten Gerät prüfbar.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.
@@ -173,7 +185,6 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
 
 ## Als Nächstes (Vorschläge, mit Daniel abstimmen)
 1. Startseite am Mac: Einkaufs-Karte rechts ggf. noch ausbauen.
-3. Offline-Start: `supabase-js` lokal ablegen (`app/vendor/`) und im Service Worker cachen; App mit lokalen Daten starten, wenn offline.
 4. Schrift Figtree selbst hosten statt Google Fonts (Datenschutz).
 5. Fotos von Gerichten in Supabase Storage statt als Base64 im Datensatz.
 6. Haushalt: Einladungscode erneuerbar machen, Mitglieder anzeigen.
