@@ -1206,3 +1206,12 @@ button.df-chip{color:var(--ink)}
 .ptile[draggable=true]{cursor:grab}
 .ptile.dragging{opacity:.45}
 .ptile.drop-on{outline:3px solid var(--pop);outline-offset:2px}
+/* 2.26 „Nächste Woche“ nur noch als dezente Zeile unter den Tagen */
+.wk-next{min-height:48px;margin:10px 0 2px;padding:8px 14px;border:0;border-radius:14px;background:transparent;font-size:15px;font-weight:750;color:var(--muted);justify-content:space-between}
+.wk-next > span:first-child{display:inline;flex:none}
+.wk-next small{font-size:13px;font-weight:650}
+.wk-next .chev{font-size:20px}
+.wk-next > span.chev{flex:none;display:inline}
+.wk-nextline{cursor:default}
+.wk-back{display:inline-flex;align-items:center;min-height:40px;margin:0 0 2px;padding:0 14px;border:0;border-radius:99px;background:var(--hero);color:var(--onHero);font:inherit;font-size:14.5px;font-weight:750;cursor:pointer}
+.wk-back + .wk-note{margin-top:8px}

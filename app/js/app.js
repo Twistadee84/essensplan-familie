@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.25';
+const APP_VERSION = '2.26';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -119,7 +119,6 @@ function vHome() {
   const html = `
   <div class="wk-head"><h1 class="power">Woche</h1><div class="wk-right"><span class="edition" aria-label="Kalenderwoche ${isoWeek(days[0] || t)}">KW<b>${isoWeek(days[0] || t)}</b></span><button class="icon-btn" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button></div></div>
   <button class="period-line" data-a="range" aria-label="Zeitraum ändern"><span>${rangeShort(days)} ›</span><small>${left.length ? `${planned} von ${left.length} geplant` : 'vorbei'}</small></button>
-  ${wkSeg(st)}
   ${days.includes(t) ? `<div class="hero ${ui.landed === t ? 'landed' : ''}" role="button" tabindex="0" ${te ? `data-a="day" data-id="${te.id}"` : `data-a="pick" data-date="${t}"`}>
     <span class="label">Heute · ${FA.wdLong(t)}</span><h2>${te ? esc(tp.title) : 'Was gibt’s heute?'}</h2><p>${te ? esc(tsub ? 'mit ' + tsub : tp.sub || '') : 'Tippen und ein Gericht wählen'}</p>
     <span class="hero-art ${te ? '' : 'empty'}">${te ? picOf(te) : `<span class="art">${ic('plus')}</span>`}</span></div>` : ''}
@@ -134,7 +133,7 @@ function vHome() {
 // „Nächste Woche“: die Tage direkt nach dem Zeitraum planen, ohne den Zeitraum (und damit die Einkaufsliste) zu verstellen
 function wkNextBtn(st) {
   const nd = FA.nextDays(st), n = nd.filter(d => FA.entryOn(st, d)).length;
-  return `<button class="wk-next" data-a="wkNext"><span class="wk-next-ic">${ic('plan')}</span><span><b>Nächste Woche planen</b><small>${rangeShort(nd)} · ${n ? `${n} von ${nd.length} geplant` : 'noch nichts geplant'}</small></span><span class="chev">›</span></button>`;
+  return `<button class="wk-next" data-a="wkNext"><span>Nächste Woche${n ? ` <small>· ${n} geplant</small>` : ''}</span><span class="chev">›</span></button>`;
 }
 // Mac/breites Fenster: rechts neben der Woche die Einkaufsliste (abhaken geht direkt hier). Am Handy per CSS ausgeblendet.
 function homeWrap(html) {
@@ -148,13 +147,13 @@ function homeWrap(html) {
       <button class="btn sm ghost" data-a="zettel">${ic('print')} Zettel</button><button class="btn sm" data-a="go" data-v="list">Liste ›</button></div>
       <div class="hs-body">${groups || '<p class="muted" style="margin:8px 4px">Nichts zu kaufen.</p>'}</div></aside></div>`;
 }
-const wkSeg = st => `<div class="seg wk-seg"><button class="${ui.wk ? '' : 'on'}" data-a="wkBack">Diese Woche</button><button class="${ui.wk ? 'on' : ''}" data-a="wkNext">Nächste Woche</button></div>`;
 function vNextWeek() {
   const st = s(), nd = FA.nextDays(st), n = nd.filter(d => FA.entryOn(st, d)).length;
   const html = `
   <div class="wk-head"><h1 class="power">Woche</h1><div class="wk-right"><span class="edition" aria-label="Kalenderwoche ${isoWeek(nd[0])}">KW<b>${isoWeek(nd[0])}</b></span><button class="icon-btn" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button></div></div>
-  ${wkSeg(st)}
-  <p class="wk-note">${rangeShort(nd)} · ${n} von ${nd.length} geplant. Kommt auf die Einkaufsliste, sobald die Woche dran ist.</p>
+  <div class="period-line wk-nextline"><span>${rangeShort(nd)}</span><small>${n} von ${nd.length} geplant</small></div>
+  <button class="wk-back" data-a="wkBack">‹ Zurück zu dieser Woche</button>
+  <p class="wk-note">Nächste Woche kommt auf die Einkaufsliste, sobald sie dran ist.</p>
   <div class="ptiles">${nd.map((d, i) => dayTile(d, FA.entryOn(st, d), i)).join('')}</div>`;
   ui.animTiles = false; ui.landed = null;
   return homeWrap(html);

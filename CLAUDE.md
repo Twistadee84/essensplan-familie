@@ -182,6 +182,8 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
 - 2.25: Android: dunkler Balken unter der Leiste (Systemleiste) – Manifest `theme_color`/`background_color` von Navy #141B2E auf helles
   Neutral #F5F3EE (passt zu den hellen Seiten aller Farbwelten; Startbild jetzt hell). Vermutung, nicht belegt: Android/Chrome färbt die Systemleiste
   installierter Apps mit der Manifest-Farbe; Chrome übernimmt Manifest-Änderungen erst beim nächsten App-Update (kann Tage dauern) oder nach Neu-Installieren.
+- 2.26: Umschalter „Diese/Nächste Woche“ oben wieder entfernt (zu präsent, mehr Scrollen – geplant wird fast immer nur eine Woche).
+  Nur noch eine dezente Zeile „Nächste Woche ›“ unter den Tagen; dort oben „‹ Zurück zu dieser Woche“.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.
