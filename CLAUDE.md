@@ -162,6 +162,9 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   **Ruhige Farbwelten 8–11** (auf Wunsch von Julia, pro Gerät wählbar): Salbei & Leinen, Rosé & Creme, Lavendel & Nebel,
   Meerblau & Sand – helle Pastell-Karten (`--onHero` dunkel), sanfte Kacheln, dunkle Leiste, ohne P3-Verstärkung.
   Einstellungen gruppiert „Kräftig“ / „Ruhig“. Theme-Regex jetzt 0–11 (app.js `getTheme`, index.html Kopf-Skript).
+- 2.22: Einkaufsliste zeigt Packungseinheiten („2 Kisten“, „1 Bund“, „3 Gläser“) statt „2ד, wenn alle Gerichte für die Zutat
+  dieselbe Einheit nennen (`it.pu`, `packText`/`unitPl` in core.js); gemischt, ohne Menge oder Stk → weiter „2ד. Gilt für Liste,
+  Einkaufsmodus, Zettel, Artikel-Fenster. „Häufig“-Zeile im Formular am Handy nie (der Eingabe-Bildschirm zeigt sie), am Mac weiße Kapseln.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

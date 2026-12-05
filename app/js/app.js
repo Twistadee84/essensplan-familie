@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.21';
+const APP_VERSION = '2.22';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -242,7 +242,7 @@ function itemRow(i, P) {
   const src = i.manual ? 'selbst hinzugefügt' : i.sources.join(' · ');
   const changed = !i.manual && i.extra;
   // Menge direkt am Namen wie auf einem Zettel; „1ד lassen wir weg (eine Packung ist selbstverständlich)
-  const showQty = P.qty && i.qty && (i.count == null || i.count !== 1 || changed);
+  const showQty = P.qty && i.qty && (i.count == null || i.count !== 1 || changed || i.pu);
   return `<div class="item ${i.checked ? 'done' : ''}" data-key="${esc(i.key)}">
     <button class="cbox" data-a="chk" data-k="${esc(i.key)}" aria-label="Abhaken">${ic('check')}</button>
     <div class="txt" data-a="chk" data-k="${esc(i.key)}"><span class="nm">${esc(i.name)}</span>${showQty ? `<span class="qt ${changed ? 'changed' : ''}">${esc(i.qty)}</span>` : ''}
@@ -429,13 +429,13 @@ const SHEETS = {
     return {
       head: sheetHead(esc(k.name), esc(it.name)),
       body: `<div class="stepper-big"><button data-a="itemStep" data-d="-1" aria-label="weniger">−</button>
-          <div class="val"><b>${esc(weight ? val : FA.fmtNum(val) + '×')}</b><small>${it.have ? 'haben wir schon' : 'kaufen'}</small></div>
+          <div class="val"><b>${esc(weight ? val : it.pu && !it.have ? it.qty : FA.fmtNum(val) + '×')}</b><small>${it.have ? 'haben wir schon' : 'kaufen'}</small></div>
           <button data-a="itemStep" data-d="1" aria-label="mehr">+</button></div>
         ${!it.manual ? `<div class="breakdown">${it.detail.map(([l, n]) => `<div>${esc(l)}<span>${esc(n)}</span></div>`).join('')}
           ${it.cook && it.detail.length > 1 ? `<div>Zusammen fürs Kochen<span>${esc(it.cook)}</span></div>` : ''}
           ${it.extra > 0 ? `<div>Extra dazu<span class="plus">+${FA.fmtNum(it.extra)}×</span></div>` : ''}
           ${it.extra < 0 && !it.have ? `<div>Haben wir schon<span class="minus">−${FA.fmtNum(-it.extra)}×</span></div>` : ''}
-          <div class="tot">Zu kaufen<span>${it.have ? 'nichts' : FA.fmtNum(it.count) + '×'}</span></div></div>
+          <div class="tot">Zu kaufen<span>${it.have ? 'nichts' : it.qty}</span></div></div>
           ${it.extra || it.have ? `<button class="reset" data-a="itemReset">Zurück auf ${FA.fmtNum(it.base)}× für die Gerichte</button>` : ''}` : ''}
         <div class="acts-list">
           <button class="act" data-a="itemCat"><span class="e">${catIc(k.id)}</span><span>Kategorie<small>${esc(k.name)}</small></span><span class="chev">›</span></button>

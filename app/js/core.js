@@ -541,6 +541,10 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   const COUNT_UNITS = ['x', 'Stk', 'Pck', 'Dose', 'Glas', 'Bund', 'Becher', 'Flasche', 'Netz', 'Beutel', 'Tafel'];
   const isCountUnit = u => !u || COUNT_UNITS.includes(u);
   const cntText = n => fmtNum(n) + '×';
+  // Einkaufsmenge mit Packungseinheit: „2 Kisten“, „1 Bund“, „3 Gläser“ (Stk/ohne Einheit bleibt „2×“)
+  const PLURAL = { Dose: 'Dosen', Glas: 'Gläser', Flasche: 'Flaschen', Netz: 'Netze', Tafel: 'Tafeln' };
+  const unitPl = u => PLURAL[u] || (/e$/.test(u) ? u + 'n' : /ung$/.test(u) ? u + 'en' : u);
+  const packText = (n, u) => u ? fmtNum(n) + ' ' + (n === 1 ? u : unitPl(u)) : cntText(n);
   function shopping(s) {
     const t = today(), P = listPrefs(s), until = P.days ? addDays(t, P.days - 1) : null;
     const items = {};
@@ -548,15 +552,17 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     const add = (l, label, fac = 1) => {
       const ing = s.ings[l.ing];
       if (!ing) return;
-      const it = items[l.ing] || (items[l.ing] = { key: l.ing, ing: l.ing, name: ing.name, cat: ing.cat, perDish: 0, direct: 0, stk: 0, w: {}, small: false, cook: {}, sources: [], detail: [] });
+      const it = items[l.ing] || (items[l.ing] = { key: l.ing, ing: l.ing, name: ing.name, cat: ing.cat, perDish: 0, direct: 0, stk: 0, w: {}, small: false, cook: {}, sources: [], detail: [], units: new Set(), mixed: false });
       const pack = packOf(ing.name) || {};
       let note = '';
-      if (l.qty == null || l.qty === '') { it.perDish += fac; note = '1×'; }
+      if (l.qty == null || l.qty === '') { it.perDish += fac; it.mixed = true; note = '1×'; }
       else {
         const q = Number(l.qty) * fac, u = l.unit || ing.unit || 'Stk';
+        const named = (isCountUnit(u) || !UNIT_BASE[u]) && u !== 'Stk' && u !== 'x' && !(u === 'EL' || u === 'TL');
+        if (named) it.units.add(u); else it.mixed = true;
         if (u === 'EL' || u === 'TL') { it.small = true; note = fmtNum(Number(l.qty)) + ' ' + u; }
         else if (u === 'Stk' && pack.Stk) { it.stk += q; note = fmtNum(q) + ' Stk'; }
-        else if (isCountUnit(u) || !UNIT_BASE[u]) { it.direct += q; note = UNIT_BASE[u] || isCountUnit(u) ? fmtNum(Math.ceil(q - 1e-9)) + '×' : fmtNum(q) + ' ' + u; }  // eigene Einheiten (Kiste, Beutel …) zählen wie Stück
+        else if (isCountUnit(u) || !UNIT_BASE[u]) { it.direct += q; note = u === 'Stk' || u === 'x' ? fmtNum(Math.ceil(q - 1e-9)) + '×' : packText(Math.ceil(q - 1e-9), u); }  // eigene Einheiten (Kiste, Beutel …) zählen wie Stück
         else { const [k, f] = UNIT_BASE[u] || [u, 1]; it.w[k] = (it.w[k] || 0) + q * f; note = fmtAmounts({ [k]: q * f }); }
       }
       if (!it.sources.includes(label)) it.sources.push(label);
@@ -591,9 +597,10 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       if (!n && it.small) n = 1;
       it.base = Math.max(n, 1);
       it.cookText = cook.join(' + ');
+      it.pu = !it.mixed && it.units.size === 1 ? [...it.units][0] : null;  // alle Gerichte nennen dieselbe Packungseinheit
     });
     const out = Object.values(items).map(it => ({
-      key: it.key, ing: it.ing, name: it.name, cat: it.cat, base: it.base, extra: 0, count: it.base, qty: cntText(it.base), cook: it.cookText,
+      key: it.key, ing: it.ing, name: it.name, cat: it.cat, base: it.base, extra: 0, count: it.base, pu: it.pu, qty: packText(it.base, it.pu), cook: it.cookText,
       detail: it.detail, sources: it.sources, manual: false, checked: !!s.list.checked[it.key], have: !!s.list.have[it.ing],
     }));
     s.list.manual.forEach(m => {
@@ -614,7 +621,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     });
     out.forEach(o => {
       if (o.manual) return;
-      o.count = Math.max(0, o.base + o.extra); o.qty = cntText(o.count);
+      o.count = Math.max(0, o.base + o.extra); o.qty = packText(o.count, o.pu);
       if (o.count === 0) o.have = true;
       if (o.extra > 0) o.sources.push(`+${fmtNum(o.extra)} extra`);
       if (o.extra < 0 && o.count > 0) o.sources.push(`−${fmtNum(-o.extra)} haben wir`);
@@ -1352,7 +1359,7 @@ ${renaming ? '' : `
       else if (e.key === 'Escape') { sugg.hidden = true; e.stopPropagation(); }
     });
     input.addEventListener('blur', () => setTimeout(() => { sugg.hidden = true; }, 150));
-    if (cfg.quickOnFocus) { quick.hidden = true; input.addEventListener('focus', () => { quick.hidden = false; }); }
+    if (cfg.quickOnFocus) { quick.hidden = true; input.addEventListener('focus', () => { if (!onPhone()) quick.hidden = false; }); }
     // Handy: Antippen öffnet den Eingabe-Bildschirm (mehrere Zutaten nacheinander, Vorschläge oben, nichts verdeckt)
     if (onPhone()) {
       if (cfg.quickOnFocus) quick.hidden = true;

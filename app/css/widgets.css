@@ -202,3 +202,8 @@ details.df-sec:not([open]) small{display:none}
 .ie-pop-quick button{min-width:56px;min-height:44px;padding:0 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:15px;font-weight:800;cursor:pointer}
 .ie-pop-quick button.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 @media (pointer:coarse){.ie-add .ie-input[readonly]{cursor:pointer;caret-color:transparent}}
+/* 2.22 „Häufig“: eigene Zeile für die Überschrift, Knöpfe als weiße Kapseln (vorher wie lose Wörter) */
+.ie-quick{gap:8px;margin-top:10px}
+.ie-quick .ie-qlabel{flex-basis:100%;font-size:13px;font-weight:700;margin:0 0 -2px 2px}
+.ie-quick .ie-chip{background:var(--paper);border:1px solid var(--line);font-weight:600;font-size:14px;min-height:38px;padding:7px 13px}
+.ie-quick .ie-chip:hover{background:var(--paper)}
