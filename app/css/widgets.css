@@ -172,3 +172,33 @@ details.df-sec:not([open]) small{display:none}
 .ie-pop-own{display:flex;gap:8px;margin-top:10px}
 .ie-pop-own input{flex:1;min-width:0;height:48px;border-radius:14px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;outline:none}
 .ie-pop-own button{height:48px;padding:0 16px;border-radius:14px;border:0;background:var(--ink);color:var(--paper);font:inherit;font-weight:800;cursor:pointer}
+/* Zutat umbenennen im Zutaten-Fenster */
+.ie-pop-name{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;padding:4px 0}
+.ie-pop-name b{font-size:22px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ie-pop-name span{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);font-size:15px;color:var(--muted)}
+.ie-pop-rename{display:flex;gap:8px;margin-bottom:6px}
+.ie-pop-rename input{flex:1;min-width:0;height:52px;border-radius:14px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;font-size:18px;font-weight:700;padding:0 12px;outline:none}
+.ie-pop-rename button{height:52px;padding:0 16px;border-radius:14px;border:0;background:var(--ink);color:var(--paper);font:inherit;font-weight:800;cursor:pointer}
+.ie-line.ie-row{background:var(--surface-2)}
+.df-sec .ie-line.ie-row{background:var(--paper)}
+.ie-pop-cancel{display:block;width:100%;margin-top:6px;min-height:46px;border:0;border-radius:14px;background:transparent;color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
+.ie-pop-card{max-height:calc(var(--vvh,100vh) - 10px);overflow-y:auto;overscroll-behavior:contain}
+/* 2.21: Eingabe-Bildschirm (Handy) – Feld oben, Vorschläge darunter, Tastatur unten */
+.typer{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);z-index:320;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);animation:typerIn .18s ease-out}
+@keyframes typerIn{from{opacity:0;transform:translateY(12px)}}
+.typer-head{display:flex;gap:10px;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid var(--line);flex:none}
+.typer-in{flex:1;min-width:0;height:52px;border-radius:16px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;font-size:18px!important;font-weight:700;padding:0 14px;outline:none}
+.typer-done{flex:none;height:52px;padding:0 16px;border-radius:16px;border:0;background:var(--ink);color:var(--paper);font:inherit;font-weight:800;cursor:pointer}
+.typer-hint{margin:10px 16px 0;font-size:13px;color:var(--muted)}
+.typer-added{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 0}
+.typer-added:empty{display:none}
+.typer-added span{font-size:13px;font-weight:800;padding:4px 10px;border-radius:99px;background:color-mix(in oklab,var(--pop,var(--lime)) 30%,var(--paper))}
+.typer-list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 8px calc(12px + env(safe-area-inset-bottom))}
+.typer-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:54px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer}
+.typer-item small{font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.typer-item:active{background:var(--surface-2)}
+/* Schnellwerte für Mengen */
+.ie-pop-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ie-pop-quick button{min-width:56px;min-height:44px;padding:0 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.ie-pop-quick button.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+@media (pointer:coarse){.ie-add .ie-input[readonly]{cursor:pointer;caret-color:transparent}}

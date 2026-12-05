@@ -1087,7 +1087,7 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none}
 .tabbar .tab:active,.ptile:active,.hero:active{filter:none}
 @media (prefers-reduced-motion: reduce){:where(button,.btn,[role=button],.act,.prow,.nc,.o-tile,.chip,.tile):active{transform:none}}
 /* 2.18: Farbwelten „hell + dunkel, knallig“ – dunkle Karten/Leiste, Akzent (--pop) für Aktives und Namens-Schilder */
-html[data-theme][data-mode]{--lime-soft:color-mix(in oklab,var(--pop) 26%,var(--paper));--accent-soft:var(--lime-soft)}
+html[data-theme][data-mode]{--lime:var(--pop);--lime-ink:#111;--lime-soft:color-mix(in oklab,var(--pop) 26%,var(--paper));--accent-soft:var(--lime-soft)}  /* Akzent statt dunkler Karte: Text auf dunklen Knöpfen sonst unsichtbar */
 .ptile{color:#111}
 .ptile.open{color:var(--ink)}
 .hero .label,.hero p{color:color-mix(in oklab,var(--onHero) 82%,transparent)}
@@ -1125,3 +1125,29 @@ h1.power,.hero h2,.sheet-head h3,.cal em,.cal i,.sm-count b,.shophero strong,.ta
 @media (prefers-reduced-motion: reduce){main.enter{animation:none}.art img{transition:none}}
 /* Beim Tippen im Fenster (Handy): Fußleiste weg, damit Vorschläge über der Tastatur sichtbar bleiben */
 @media (max-width:899px){#sheet.kb .sheet-foot{display:none}#sheet.kb .df-actions{display:none}#sheet .ie-input{scroll-margin-top:10px}}
+/* 2.21: Tastatur – Fenster und Zutaten-Fenster bleiben im sichtbaren Bereich (Werte aus visualViewport) */
+@media (max-width:899px){
+  #sheet{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%)}
+  .sheet{max-height:min(92vh,calc(var(--vvh,100vh) - 14px))}
+  body.kb-open .sheet{max-height:calc(var(--vvh,100vh) - 8px)}
+  body.kb-open .sheet-foot{padding-bottom:10px}
+  .ie-pop{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%)}
+  body.kb-open .ie-pop-card{padding-bottom:14px}
+  body.kb-open .tabbar{display:none}
+}
+@media (max-width:899px){
+  body.kb-open .sheet-hero,body.kb-open .wiz-dots,body.kb-open .wiz-hint,body.kb-open .df-plate{display:none}
+  body.kb-open .sheet-head{padding-top:6px;padding-bottom:4px}
+  body.kb-open .grab{display:none}
+}
+@media (max-width:899px){body.kb-open .sheet{height:calc(var(--vvh,100vh) - 8px)}}
+/* --lime-text zeigt auf --dock; im Dunkelmodus ist das so dunkel wie das Fenster → Text dort hell */
+html[data-theme][data-mode=dark]{--lime-text:var(--pop)}
+.prow.add{color:var(--ink)}
+/* Dunkelmodus im Gericht-Formular: Speichern, Beilagen-Schilder und Löschen lesbar */
+html[data-mode=dark] .df-save{background:var(--pop)!important;color:#111!important}
+.df-chip{color:var(--ink)}
+html[data-mode=dark] .df-del,html[data-mode=dark] .df-del-link{color:#FF9C92}
+button.df-chip{color:var(--ink)}
+.pal-group{grid-column:1/-1;margin:10px 2px 2px;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pal-group:first-child{margin-top:4px}

@@ -1,14 +1,14 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.20';
+const APP_VERSION = '2.21';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
-const THEMES = [["Navy & Pop", "#141B2E", "#FFD23F", "#FF5A4E", "#FFF6EA"], ["Schwarz & Neon", "#0E0E0E", "#C6FF1A", "#FF4FA3", "#F3F3EE"], ["Aubergine & Mango", "#2D1B3D", "#FFB020", "#FF6FA8", "#FFF4EC"], ["Wald & Koralle", "#16302B", "#FF6F59", "#FFC93C", "#F4F1E8"], ["Espresso & Kürbis", "#2B1D16", "#FF8C2B", "#FF8FAB", "#FFF5EB"], ["Petrol & Pink", "#0D3B45", "#FF5DA2", "#5EEAD4", "#EEF6F5"], ["Bordeaux & Zitrone", "#4A0E23", "#FFE047", "#FF8A7A", "#FFF6F3"], ["Indigo & Mint", "#1E1B4B", "#34F5C5", "#FF7A6B", "#F2F1FA"]];  // [Name, Dunkel, Akzent, Kachel, Hintergrund] – Farbwelten 2.18
+const THEMES = [["Navy & Pop", "#141B2E", "#FFD23F", "#FF5A4E", "#FFF6EA"], ["Schwarz & Neon", "#0E0E0E", "#C6FF1A", "#FF4FA3", "#F3F3EE"], ["Aubergine & Mango", "#2D1B3D", "#FFB020", "#FF6FA8", "#FFF4EC"], ["Wald & Koralle", "#16302B", "#FF6F59", "#FFC93C", "#F4F1E8"], ["Espresso & Kürbis", "#2B1D16", "#FF8C2B", "#FF8FAB", "#FFF5EB"], ["Petrol & Pink", "#0D3B45", "#FF5DA2", "#5EEAD4", "#EEF6F5"], ["Bordeaux & Zitrone", "#4A0E23", "#FFE047", "#FF8A7A", "#FFF6F3"], ["Indigo & Mint", "#1E1B4B", "#34F5C5", "#FF7A6B", "#F2F1FA"], ["Salbei & Leinen", "#DCE6D4", "#CFE0C3", "#EAD9C4", "#F5F3EE"], ["Rosé & Creme", "#F2DCD8", "#F4C7C0", "#F3D9CF", "#FBF5F2"], ["Lavendel & Nebel", "#E1DDF1", "#D3CCF2", "#E3DEF4", "#F5F4FA"], ["Meerblau & Sand", "#D7E6EE", "#BFD8E6", "#D9E8EF", "#F3F6F7"]];  // [Name, Dunkel, Akzent, Kachel, Hintergrund] – Farbwelten 2.18
 const THEME_KEY = 'wew.theme.v1', MODE_KEY = 'wew.mode.v1', VIVID_KEY = 'wew.vivid.v1';
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privat-Modus */ } };
-const getTheme = () => { const v = lsGet(THEME_KEY); return /^[0-7]$/.test(v || '') ? +v : 0; };
+const getTheme = () => { const v = lsGet(THEME_KEY); return /^([0-9]|1[01])$/.test(v || '') ? +v : 0; };
 const getMode = () => { let v = lsGet(MODE_KEY); if (v == null) { const old = lsGet('was-essen-wir:mode'); v = old === 'auto' ? 'system' : old; } return ['light', 'dark', 'system'].includes(v) ? v : 'light'; };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
@@ -721,7 +721,7 @@ const SHEETS = {
       head: `<div style="flex:1"><p class="eyebrow">Einstellungen</p><h3>Darstellung &amp; Daten</h3></div><button class="ibtn" data-a="close">${ic('x')}</button>`,
       body: `<div class="settings-row"><div><b>Haushalt</b><div class="muted">Für so viele Personen sind eure Gerichte gedacht</div></div><span class="stepper"><button data-a="household" data-n="-1" aria-label="weniger">−</button><span>${FA.household(s())} Pers.</span><button data-a="household" data-n="1" aria-label="mehr">+</button></span></div>
         <div class="settings-block"><b>Farbwelt</b><div class="muted">Gilt nur für dieses Gerät</div>
-          <div class="palettes">${THEMES.map(([n, h, a, d, bg], i) => `<button class="palette ${getTheme() === i ? 'on' : ''}" data-a="setTheme" data-i="${i}" aria-pressed="${getTheme() === i}"><span class="colors"><i style="background:${h}"></i><i style="background:${a}"></i><i style="background:${d}"></i><i style="background:${bg}"></i></span><b>${esc(n)}</b></button>`).join('')}</div></div>
+          <div class="palettes">${THEMES.map(([n, h, a, d, bg], i) => `${i === 0 ? '<p class="pal-group">Kräftig</p>' : i === 8 ? '<p class="pal-group">Ruhig</p>' : ''}<button class="palette ${getTheme() === i ? 'on' : ''}" data-a="setTheme" data-i="${i}" aria-pressed="${getTheme() === i}"><span class="colors"><i style="background:${h}"></i><i style="background:${a}"></i><i style="background:${d}"></i><i style="background:${bg}"></i></span><b>${esc(n)}</b></button>`).join('')}</div></div>
         <div class="settings-row"><div><b>Darstellung</b><div class="muted">Gilt nur für dieses Gerät</div></div><div class="seg">${[['light', 'Hell'], ['dark', 'Dunkel'], ['system', 'System']].map(([k, l]) => `<button class="${getMode() === k ? 'on' : ''}" data-a="mode" data-m="${k}" aria-pressed="${getMode() === k}">${l}</button>`).join('')}</div></div>
         <div class="settings-row"><div><b>Gespeicherte Artikel</b><div class="muted">Vorschläge und „Häufig“ beim Einkauf</div></div><button class="btn sm" data-a="savedItems">Bearbeiten</button></div>
         <div class="settings-row"><div><b>Daten &amp; Sicherung</b><div class="muted">Sichern, Sicherung laden, neu starten</div></div><button class="btn sm" data-a="dataSheet">Öffnen</button></div>
@@ -1147,12 +1147,31 @@ document.addEventListener('change', ev => {
     r.readAsText(ev.target.files[0]);
   }
 });
+/* Tastatur auf dem Handy: Fenster immer im sichtbaren Bereich ÜBER der Tastatur halten.
+   iOS legt die Tastatur sonst einfach über feste Elemente – Eingabe, Vorschläge und Knöpfe wären verdeckt. */
+(() => {
+  const vv = window.visualViewport; if (!vv) return;
+  const de = document.documentElement;
+  const upd = () => {
+    const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+    de.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    de.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px');
+    de.style.setProperty('--kb', kb + 'px');
+    document.body.classList.toggle('kb-open', kb > 80);
+  };
+  vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); upd();
+})();
+// Feld im Fenster nach dem Öffnen der Tastatur in die Mitte holen (jedes Eingabefeld)
+document.addEventListener('focusin', ev => {
+  const t = ev.target; if (innerWidth >= 900 || !t.matches || !t.matches('input:not([type=checkbox]):not([type=file]), textarea')) return;
+  if (!t.closest('#sheet, .ie-pop')) return;
+  setTimeout(() => { if (document.activeElement === t) t.scrollIntoView({ block: t.matches('.ie-input, .df-ai-in, #c-q, #p-q') ? 'start' : 'center', behavior: 'smooth' }); }, 320);
+});
 // Tippen in einem Fenster (Handy): Fußleiste ausblenden und das Feld nach oben holen, damit Vorschläge nicht verdeckt werden
 document.addEventListener('focusin', ev => {
   const t = ev.target, root = document.getElementById('sheet');
   if (innerWidth >= 900 || !root.contains(t) || !t.matches('.ie-input, .df-ai-in, #c-q, #p-q, #c-note, .ie-pop-own input')) return;
   root.classList.add('kb');
-  setTimeout(() => { if (document.activeElement === t) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 280);
 });
 document.addEventListener('focusout', ev => { const root = document.getElementById('sheet'); setTimeout(() => { const a = document.activeElement; if (!a || !root.contains(a) || !a.matches('input, textarea')) root.classList.remove('kb'); }, 120); });
 document.addEventListener('focusin', ev => { if (ev.target.id === 'l-add') { const h = ev.target.closest('.list-head'); if (h) h.classList.add('typing'); } });

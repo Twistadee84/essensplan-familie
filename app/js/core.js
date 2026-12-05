@@ -1193,10 +1193,46 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   }
 
   /* ---------- Zutaten-Editor (wiederverwendbares Widget) ---------- */
+  /* ---------- Eingabe-Bildschirm (Handy): Feld oben, Vorschläge darunter, Tastatur unten – nichts wird verdeckt ---------- */
+  const onPhone = () => matchMedia('(max-width: 899px) and (pointer: coarse)').matches;
+  // o: { value, placeholder, hint, suggest(q) → [{label, meta, key}], pick(item, text) → true = offen lassen, submit(text) → true = offen lassen, done }
+  function openTyper(o) {
+    const ov = document.createElement('div'); ov.className = 'typer';
+    ov.innerHTML = `<div class="typer-head"><input class="typer-in" type="text" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" enterkeyhint="done" name="t${Date.now()}" placeholder="${esc(o.placeholder || '')}"><button type="button" class="typer-done">Fertig</button></div>
+      ${o.hint ? `<p class="typer-hint">${esc(o.hint)}</p>` : ''}<div class="typer-added"></div><div class="typer-list"></div>`;
+    document.body.appendChild(ov);
+    const inp = ov.querySelector('.typer-in'), list = ov.querySelector('.typer-list'), added = ov.querySelector('.typer-added');
+    inp.value = o.value || '';
+    let items = [];
+    const draw = () => {
+      items = o.suggest ? o.suggest(inp.value) : [];
+      list.innerHTML = items.map((it, i) => `<button type="button" class="typer-item" data-i="${i}"><span>${esc(it.label)}</span>${it.meta ? `<small>${esc(it.meta)}</small>` : ''}</button>`).join('');
+    };
+    const close = () => { ov.remove(); o.done && o.done(); };
+    const after = (keep, label) => {
+      if (!keep) return close();
+      if (label) { const c = document.createElement('span'); c.textContent = '✓ ' + label; added.appendChild(c); }
+      inp.value = ''; draw(); inp.focus();
+    };
+    list.addEventListener('mousedown', e => e.preventDefault());  // Tastatur bleibt offen
+    list.addEventListener('click', e => { const b = e.target.closest('.typer-item'); if (!b) return; const it = items[+b.dataset.i]; after(o.pick(it, inp.value), it.label); });
+    inp.addEventListener('input', draw);
+    inp.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return; e.preventDefault();
+      if (!inp.value.trim()) return close();
+      if (items[0] && o.pick) return after(o.pick(items[0], inp.value), items[0].label);
+      if (o.submit) after(o.submit(inp.value), inp.value.trim());
+    });
+    ov.querySelector('.typer-done').addEventListener('click', () => { if (o.submit && inp.value.trim() && o.submitOnDone) o.submit(inp.value); close(); });
+    draw(); inp.focus();  // synchron im Tipp – nur so öffnet das iPhone die Tastatur
+    if (o.select) inp.select();
+    return ov;
+  }
+
   function mountIngEditor(el, s, lines, cfg = {}) {
     el.classList.add('ie');
     el.innerHTML = `<div class="ie-lines"></div>
-      <div class="ie-add"><input class="ie-input" type="text" placeholder="${cfg.placeholder || 'Zutat tippen … z. B. „Tom“'}" autocomplete="off" enterkeyhint="done"><div class="ie-sugg" hidden></div></div>
+      <div class="ie-add"><input class="ie-input" type="text" placeholder="${cfg.placeholder || 'Zutat tippen … z. B. „Tom“'}" autocomplete="off" enterkeyhint="done" ${onPhone() ? 'readonly' : ''}><div class="ie-sugg" hidden></div></div>
       <div class="ie-quick"></div>`;
     const linesEl = el.querySelector('.ie-lines'), input = el.querySelector('.ie-input'), sugg = el.querySelector('.ie-sugg'), quick = el.querySelector('.ie-quick');
     let hi = 0, opts = [];
@@ -1212,24 +1248,39 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       // eigene Einheiten, die ihr schon irgendwo benutzt habt, werden mit angeboten
       const own = [...new Set(Object.values(s.dishes).flatMap(d => [...d.base, ...d.optional]).map(x => x.unit).filter(u => u && !UNITS.includes(u)))];
       const units = [...new Set([l.unit, ing.unit, ...Object.keys(pack), ...UNITS, ...own])].filter(u => u && (UNITS.includes(u) || own.includes(u) || u === l.unit));
-      let typing = false;
+      let typing = false, renaming = false;
+      // Schnellwerte je Einheit: Menge mit einem Tipp statt Tastatur
+      const quickVals = () => { const u = l.unit || ing.unit; return u === 'g' || u === 'ml' ? [100, 200, 250, 500, 750, 1000] : u === 'kg' || u === 'l' ? [0.5, 1, 1.5, 2] : u === 'EL' || u === 'TL' ? [1, 2, 3, 4] : [1, 2, 3, 4, 5, 6]; };
+      // Umbenennen: Tippfehler korrigieren, ohne andere Gerichte zu verfälschen
+      const rename = v => {
+        v = v.trim().replace(/[<>"]/g, '').slice(0, 40); if (!v || v === ing.name) return;
+        const other = findIng(s, v);
+        if (other && other.id !== ing.id) { l.ing = other.id; return; }            // gibt es schon → darauf umstellen
+        const usedElsewhere = Object.values(s.dishes).some(d => d.id !== cfg.dishId && [...d.base, ...d.optional].some(x => x.ing === ing.id))
+          || s.list.manual.some(m => m.ing === ing.id);
+        if (usedElsewhere || !String(ing.id).startsWith('x')) { l.ing = ensureIngredient(s, v, ing.unit); return; }   // woanders benutzt oder Grund-Katalog → eigene neue Zutat
+        ing.name = v.replace(/^./, c => c.toUpperCase());                          // nur hier benutzt → einfach umbenennen
+      };
       const stepOf = () => { const u = l.unit || ing.unit; return u === 'g' || u === 'ml' ? ((Number(l.qty) || 0) >= 500 ? 100 : 50) : u === 'kg' || u === 'l' ? 0.5 : 1; };
       const ov = document.createElement('div'); ov.className = 'ie-pop';
       const close = () => { ov.remove(); draw(); };
       const paint = () => {
         const none = l.qty == null || l.qty === '';
         ov.innerHTML = `<div class="ie-pop-bg" data-x="close"></div><div class="ie-pop-card" role="dialog" aria-modal="true">
-          <div class="ie-pop-head"><b>${esc(ing.name)}</b><button type="button" class="ie-pop-done" data-x="close">Fertig</button></div>
+          ${renaming ? `<div class="ie-pop-h">Zutat umbenennen</div><div class="ie-pop-rename"><input value="${esc(ing.name)}" maxlength="40" aria-label="Name der Zutat" enterkeyhint="done" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" name="zutat-${Date.now()}"><button type="button" data-x="renOk">Übernehmen</button></div><button type="button" class="ie-pop-cancel" data-x="renNo">Abbrechen</button>`
+            : `<div class="ie-pop-head"><button type="button" class="ie-pop-name" data-x="ren" aria-label="Namen ändern"><b>${esc(ing.name)}</b><span>✎</span></button><button type="button" class="ie-pop-done" data-x="close">Fertig</button></div>`}
+${renaming ? '' : `
           <div class="ie-pop-h">Menge</div>
-          <div class="ie-pop-qty"><button type="button" data-x="minus" aria-label="weniger">−</button><input inputmode="decimal" value="${none ? '' : String(l.qty).replace('.', ',')}" placeholder="–" aria-label="Menge"><button type="button" data-x="plus" aria-label="mehr">+</button></div>
+          <div class="ie-pop-qty"><button type="button" data-x="minus" aria-label="weniger">−</button><input inputmode="decimal" value="${none ? '' : String(l.qty).replace('.', ',')}" placeholder="–" aria-label="Menge" ${onPhone() ? 'readonly' : ''}><button type="button" data-x="plus" aria-label="mehr">+</button></div>
+          <div class="ie-pop-quick">${quickVals().map(v => `<button type="button" class="${!none && Number(l.qty) === v ? 'on' : ''}" data-x="qv" data-v="${v}">${fmtNum(v)}</button>`).join('')}</div>
           <div class="ie-pop-h">Einheit</div>
           <div class="ie-pop-units"><button type="button" class="${none ? 'on' : ''}" data-x="none">ohne Menge</button>${units.map(u => `<button type="button" class="${!none && (l.unit || ing.unit) === u ? 'on' : ''}" data-x="unit" data-u="${esc(u)}">${esc(u)}</button>`).join('')}
             ${typing ? '' : `<button type="button" class="own" data-x="own">+ Eigene</button>`}</div>
           ${typing ? `<div class="ie-pop-own"><input maxlength="16" placeholder="z. B. Beutel, Kiste, Netz" aria-label="Eigene Einheit" enterkeyhint="done"><button type="button" data-x="ownOk">Übernehmen</button></div>` : ''}
           ${cfg.optional === false ? '' : `<div class="ie-pop-h">Wann?</div><div class="ie-pop-units"><button type="button" class="${!l.opt ? 'on' : ''}" data-x="opt" data-v="0">immer</button><button type="button" class="${l.opt ? 'on' : ''}" data-x="opt" data-v="1">nach Wahl</button></div>`}
-          <button type="button" class="ie-pop-del" data-x="del">Zutat entfernen</button></div>`;
-        const inp = ov.querySelector('input');
-        inp.addEventListener('input', () => { const v = parseFloat(inp.value.replace(',', '.')); l.qty = isNaN(v) ? null : v; ov.querySelectorAll('[data-x=none]').forEach(b => b.classList.toggle('on', l.qty == null)); });
+          <button type="button" class="ie-pop-del" data-x="del">Zutat entfernen</button>`}</div>`;
+        const inp = ov.querySelector('.ie-pop-qty input');
+        if (inp) inp.addEventListener('input', () => { const v = parseFloat(inp.value.replace(',', '.')); l.qty = isNaN(v) ? null : v; ov.querySelectorAll('[data-x=none]').forEach(b => b.classList.toggle('on', l.qty == null)); });
       };
       ov.addEventListener('click', e => {
         const b = e.target.closest('[data-x]'); if (!b) return;
@@ -1239,6 +1290,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
         if (x === 'minus') { const st = stepOf(); l.qty = Math.max(0, Math.round(((Number(l.qty) || 0) - st) * 100) / 100) || null; }
         if (x === 'plus') { const st = stepOf(); l.qty = Math.round(((Number(l.qty) || 0) + st) * 100) / 100; if (!l.unit) l.unit = ing.unit; }
         if (x === 'none') l.qty = null;
+        if (x === 'qv') l.qty = Number(b.dataset.v);
         if (x === 'unit') {
           const from = l.unit || ing.unit, to = b.dataset.u, q = Number(l.qty);
           const conv = { 'kg>g': 1000, 'g>kg': .001, 'l>ml': 1000, 'ml>l': .001 }[from + '>' + to];  // kg↔g, l↔ml umrechnen
@@ -1246,11 +1298,19 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
           l.unit = to; if (l.qty == null || l.qty === '') l.qty = to === 'g' || to === 'ml' ? 100 : 1;
         }
         if (x === 'opt') l.opt = b.dataset.v === '1';
+        if (x === 'ren' && onPhone()) {
+          openTyper({ value: ing.name, select: true, placeholder: 'Name der Zutat', hint: 'Tippfehler korrigieren und „Fertig“ tippen.', submitOnDone: true,
+            submit: v => { rename(v); return false; }, done: () => { ov.remove(); draw(); editLine(i); } });
+          return;
+        }
+        if (x === 'ren') { renaming = true; paint(); const f = ov.querySelector('.ie-pop-rename input'); if (f) { f.focus(); f.select(); } return; }
+        if (x === 'renNo') { renaming = false; paint(); return; }
+        if (x === 'renOk') { rename((ov.querySelector('.ie-pop-rename input') || {}).value || ''); renaming = false; ov.remove(); draw(); editLine(i); return; }
         if (x === 'own') { typing = true; paint(); const f = ov.querySelector('.ie-pop-own input'); f && f.focus(); return; }
         if (x === 'ownOk') { const v = ((ov.querySelector('.ie-pop-own input') || {}).value || '').trim().replace(/[<>"]/g, '').slice(0, 16); if (v) { l.unit = v; if (l.qty == null || l.qty === '') l.qty = 1; if (!units.includes(v)) units.push(v); } typing = false; }
         paint();
       });
-      ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.ie-pop-own')) { e.preventDefault(); ov.querySelector('[data-x=ownOk]').click(); } });
+      ov.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.closest('.ie-pop-own')) { e.preventDefault(); ov.querySelector('[data-x=ownOk]').click(); } if (e.target.closest('.ie-pop-rename')) { e.preventDefault(); ov.querySelector('[data-x=renOk]').click(); } });
       document.body.appendChild(ov); paint();
     }
     function draw() {
@@ -1293,6 +1353,27 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     });
     input.addEventListener('blur', () => setTimeout(() => { sugg.hidden = true; }, 150));
     if (cfg.quickOnFocus) { quick.hidden = true; input.addEventListener('focus', () => { quick.hidden = false; }); }
+    // Handy: Antippen öffnet den Eingabe-Bildschirm (mehrere Zutaten nacheinander, Vorschläge oben, nichts verdeckt)
+    if (onPhone()) {
+      if (cfg.quickOnFocus) quick.hidden = true;
+      input.addEventListener('click', e => {
+        e.preventDefault(); input.blur();
+        openTyper({
+          placeholder: cfg.placeholder ? cfg.placeholder.replace(/^\+ /, '') : 'Zutat, z. B. „2 Zwiebeln“',
+          hint: 'Mehrere nacheinander möglich. Menge gleich mit eintippen, z. B. „500 g Hack“.',
+          suggest: v => {
+            const t = parseItem(v), q = (t.n != null ? t.name : v).trim();
+            const amt = t.n != null ? ` · ${fmtNum(t.n)}${t.unit && UNITS.includes(t.unit) ? ' ' + t.unit : '×'}` : '';
+            if (!q) return popularIngredients(s, lines.map(l => l.ing), 8).map(i => ({ label: i.name, meta: 'häufig', key: i.id }));
+            const res = searchIngredients(s, q, lines.map(l => l.ing)).map(r => ({ label: r.name + amt, meta: catOf(r.cat).name, key: r.id }));
+            if (!findIng(s, q)) res.push({ label: `„${q}“ neu anlegen${amt}`, meta: catOf(categorize(q, s)).name, create: q });
+            return res;
+          },
+          pick: (it, v) => { typed = parseItem(v); if (typed.n == null) typed = { name: '', n: null, unit: null }; add(it.create ? ensureIngredient(s, it.create) : it.key); input.blur(); return true; },
+          done: () => draw(),
+        });
+      });
+    }
     sugg.addEventListener('mousedown', e => e.preventDefault());
     sugg.addEventListener('click', e => { const b = e.target.closest('.ie-s'); if (b) pick(+b.dataset.k); });
     quick.addEventListener('click', e => { const b = e.target.closest('.ie-chip'); if (b) add(b.dataset.id); });
@@ -1368,8 +1449,8 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       </div>`;
     const $ = q => el.querySelector(q);
     const onCh = () => { warned = false; $('.df-warn').hidden = true; };
-    const ie = mountIngEditor($('.df-ings'), s, lines, { optional: false, quickOnFocus: true, placeholder: '+ Zutat hinzufügen …', empty: 'Noch keine Zutaten.', onChange: onCh });
-    const ieX = mountIngEditor($('.df-extras'), s, extras, { optional: false, quick: false, placeholder: '+ Extra hinzufügen, z. B. Petersilie …', onChange: onCh });
+    const ie = mountIngEditor($('.df-ings'), s, lines, { dishId: d.id, optional: false, quickOnFocus: true, placeholder: '+ Zutat hinzufügen …', empty: 'Noch keine Zutaten.', onChange: onCh });
+    const ieX = mountIngEditor($('.df-extras'), s, extras, { dishId: d.id, optional: false, quick: false, placeholder: '+ Extra hinzufügen, z. B. Petersilie …', onChange: onCh });
     const redrawIngs = () => { ie.redraw(); ieX.redraw(); };
     let plateBusy = false, plateMsg = '';
     const drawPlate = () => {

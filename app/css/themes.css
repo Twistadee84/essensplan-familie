@@ -33,3 +33,17 @@
 [data-theme="7"]{--bg:#F2F1FA;--ink:#1E1B4B;--hero:#1E1B4B;--onHero:#FFFFFF;--pop:#34F5C5;--dock:#1E1B4B;--on:#FFFFFF;--paper:#FFFFFF;--muted:#1E1B4B;--line:#1E1B4B33;--tile0:#34F5C5;--tile1:#FF7A6B;--tile2:#FFD166;--tile3:#7CC8FF}
 [data-theme="7"][data-mode="dark"]{--bg:#100F29;--ink:#F6F6F4;--paper:#302D59;--hero:#423F68;--dock:#302D59;--muted:#D4D4DA;--line:#FFFFFF2E}
 @media (color-gamut:p3){[data-theme="7"]{--pop:oklch(0.868 0.190 170.8);--tile0:oklch(0.868 0.190 170.8);--tile1:oklch(0.732 0.195 28.3);--tile2:oklch(0.880 0.159 86.1);--tile3:oklch(0.804 0.128 241.3)}}
+
+/* Ruhige Farbwelten 8–11 (für alle, denen die kräftigen zu laut sind): helle Karten, sanfte Kacheln, dunkle Leiste */
+/* 8 Salbei & Leinen */
+[data-theme="8"]{--bg:#F5F3EE;--ink:#2F3B33;--hero:#DCE6D4;--onHero:#2F3B33;--pop:#CFE0C3;--dock:#3E4D43;--on:#FFFFFF;--paper:#FFFFFF;--muted:#2F3B33;--line:#2F3B3333;--tile0:#EAD9C4;--tile1:#D3E2D0;--tile2:#EBD3CF;--tile3:#D6DCEA}
+[data-theme="8"][data-mode="dark"]{--bg:#1F2621;--ink:#F3F1EE;--paper:#3B473F;--hero:#4C5650;--onHero:#F3F1EE;--dock:#3B473F;--muted:#D6D3CF;--line:#FFFFFF2E}
+/* 9 Rosé & Creme */
+[data-theme="9"]{--bg:#FBF5F2;--ink:#4A3438;--hero:#F2DCD8;--onHero:#4A3438;--pop:#F4C7C0;--dock:#5A4044;--on:#FFFFFF;--paper:#FFFFFF;--muted:#4A3438;--line:#4A343833;--tile0:#F3D9CF;--tile1:#E7DFF0;--tile2:#F6E7C9;--tile3:#D8E7E1}
+[data-theme="9"][data-mode="dark"]{--bg:#302224;--ink:#F3F1EE;--paper:#554044;--hero:#635054;--onHero:#F3F1EE;--dock:#554044;--muted:#D6D3CF;--line:#FFFFFF2E}
+/* 10 Lavendel & Nebel */
+[data-theme="10"]{--bg:#F5F4FA;--ink:#36334D;--hero:#E1DDF1;--onHero:#36334D;--pop:#D3CCF2;--dock:#45415F;--on:#FFFFFF;--paper:#FFFFFF;--muted:#36334D;--line:#36334D33;--tile0:#E3DEF4;--tile1:#F2DDE4;--tile2:#DCEAE6;--tile3:#F3E9D2}
+[data-theme="10"][data-mode="dark"]{--bg:#232132;--ink:#F3F1EE;--paper:#423F58;--hero:#525066;--onHero:#F3F1EE;--dock:#423F58;--muted:#D6D3CF;--line:#FFFFFF2E}
+/* 11 Meerblau & Sand */
+[data-theme="11"]{--bg:#F3F6F7;--ink:#24394A;--hero:#D7E6EE;--onHero:#24394A;--pop:#BFD8E6;--dock:#2F4A5E;--on:#FFFFFF;--paper:#FFFFFF;--muted:#24394A;--line:#24394A33;--tile0:#D9E8EF;--tile1:#F1E4CF;--tile2:#DDEBDD;--tile3:#EFD8D3}
+[data-theme="11"][data-mode="dark"]{--bg:#172530;--ink:#F3F1EE;--paper:#314555;--hero:#435563;--onHero:#F3F1EE;--dock:#314555;--muted:#D6D3CF;--line:#FFFFFF2E}

@@ -144,11 +144,29 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   sanft ein (`.art img.ok`, `markLoaded`).
 - KI-Teller-Stil ab 2.19 (Edge Function): cremeweißer Teller/Schale, Studio- + Gegenlicht (helle Kante, hebt sich von dunklen Karten ab), Werbefoto-Farben, kein Schatten (setzt die App per CSS).
 - 2.20: Zutaten-Eingabe versteht Mengen („1 kg Pizzamehl“, „2 Zwiebeln“ → Menge/Einheit übernommen, gesucht/angelegt wird nur der Name; `parseItem` im Zutaten-Editor). Tippen in Fenstern am Handy blendet die Fußleiste aus (`#sheet.kb`) und holt das Feld nach oben, damit Vorschläge nicht verdeckt werden.
+- 2.21: Tastatur am Handy: Fenster (`#sheet`) und Zutaten-Fenster (`.ie-pop`) werden per `visualViewport` (CSS-Variablen
+  `--vvh`/`--vvt`/`--kb`, Klasse `body.kb-open`) immer auf den sichtbaren Bereich über der Tastatur gesetzt; bei offener Tastatur
+  füllt das Fenster diesen Bereich, Farbkarte/Punkte/Hinweise/Teller-Bild und untere Leiste werden ausgeblendet, das Feld wird
+  in den Blick gescrollt. Viewport-Meta `interactive-widget=resizes-content` für Android.
+  Test ohne Konto: Kopie mit leerer config.js im Scratchpad auf Port 4180 (`python3 -m http.server 4180`).
+  Zutat umbenennen: im Zutaten-Fenster Namen antippen (✎). Gibt es den Namen schon → Zeile zeigt darauf; wird die Zutat in anderen
+  Gerichten/der Liste benutzt oder gehört sie zum Grund-Katalog → neue Zutat für diese Zeile; sonst (eigene, nur hier) → umbenannt.
+- 2.21 (Forts.): **Eingabe-Bildschirm** am Handy (`openTyper` in core.js, nur `(max-width:899px) and (pointer:coarse)`):
+  Feld ganz oben + „Fertig“, Vorschläge darunter, Tastatur unten – nichts verdeckt, nichts verschiebt sich. Genutzt für
+  „+ Zutat hinzufügen“ (mehrere nacheinander, Mengen mit eintippen, ✓-Liste des Hinzugefügten) und „Zutat umbenennen“.
+  Fokus muss synchron im Tipp gesetzt werden (sonst keine iPhone-Tastatur). Mengen am Handy ohne Tastatur: Zahlenfeld
+  readonly, dafür Schnellwerte je Einheit (g/ml 100…1000, kg/l 0,5…2, Stück 1…6) plus − / +.
+  Farb-Fix: `--lime` zeigt jetzt auf `--pop` (vorher auf die dunkle Karte → Text auf dunklen Knöpfen wie „Speichern“ unsichtbar),
+  `--lime-ink` #111; Dunkelmodus: `--lime-text` = `--pop`, „Speichern“/Beilagen-Schilder/Löschen im Formular angepasst.
+  Prüfweg: Kontrast-Scan per Skript über alle 8 Farbwelten hell/dunkel (Startseite, Gerichte, Einkauf, Fenster) – Grenze 2,5:1.
+  **Ruhige Farbwelten 8–11** (auf Wunsch von Julia, pro Gerät wählbar): Salbei & Leinen, Rosé & Creme, Lavendel & Nebel,
+  Meerblau & Sand – helle Pastell-Karten (`--onHero` dunkel), sanfte Kacheln, dunkle Leiste, ohne P3-Verstärkung.
+  Einstellungen gruppiert „Kräftig“ / „Ruhig“. Theme-Regex jetzt 0–11 (app.js `getTheme`, index.html Kopf-Skript).
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.
 - Ruhig: keine Wischgesten, kein Konfetti, keine verspielten Animationen (wurde ausprobiert und abgelehnt).
-- Keine weiteren Farbthemen. Vor größeren Umbauten erst eine Vorschau im echten App-Stil zeigen (`prototypes/`).
+- Farbwelten: 8 kräftige + 4 ruhige (Stand 2.21) – nicht weiter ausbauen ohne Wunsch. Vor größeren Umbauten erst eine Vorschau im echten App-Stil zeigen (`prototypes/`).
 
 ## Als Nächstes (Vorschläge, mit Daniel abstimmen)
 1. Startseite am Mac: Einkaufs-Karte rechts ggf. noch ausbauen.
