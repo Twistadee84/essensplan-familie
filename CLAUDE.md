@@ -179,6 +179,9 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   Hinweis: Im Browserfenster des Code-Tabs lassen sich keine Service Worker registrieren – Offline nur am echten Gerät prüfbar.
 - 2.24: „+ Zutat hinzufügen“ öffnet am Handy mit dem ersten Tipp den Eingabe-Bildschirm (vorher sprang das Fenster beim Fokus des
   readonly-Feldes – Fußleiste weg – und der Tipp ging ins Leere). readonly-Felder lösen kein `#sheet.kb`/Scrollen mehr aus, `mousedown` verhindert den Fokus.
+- 2.25: Android: dunkler Balken unter der Leiste (Systemleiste) – Manifest `theme_color`/`background_color` von Navy #141B2E auf helles
+  Neutral #F5F3EE (passt zu den hellen Seiten aller Farbwelten; Startbild jetzt hell). Vermutung, nicht belegt: Android/Chrome färbt die Systemleiste
+  installierter Apps mit der Manifest-Farbe; Chrome übernimmt Manifest-Änderungen erst beim nächsten App-Update (kann Tage dauern) oder nach Neu-Installieren.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.
