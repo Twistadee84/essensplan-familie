@@ -1373,6 +1373,7 @@ ${renaming ? '' : `
     // Handy: Antippen öffnet den Eingabe-Bildschirm (mehrere Zutaten nacheinander, Vorschläge oben, nichts verdeckt)
     if (onPhone()) {
       if (cfg.quickOnFocus) quick.hidden = true;
+      input.addEventListener('mousedown', e => e.preventDefault());  // kein Fokus aufs Platzhalter-Feld → Fenster springt nicht, erster Tipp zählt
       input.addEventListener('click', e => {
         e.preventDefault(); input.blur();
         openTyper({

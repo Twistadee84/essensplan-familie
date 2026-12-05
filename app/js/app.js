@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.23';
+const APP_VERSION = '2.24';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -1237,13 +1237,13 @@ document.addEventListener('change', ev => {
 // Feld im Fenster nach dem Öffnen der Tastatur in die Mitte holen (jedes Eingabefeld)
 document.addEventListener('focusin', ev => {
   const t = ev.target; if (innerWidth >= 900 || !t.matches || !t.matches('input:not([type=checkbox]):not([type=file]), textarea')) return;
-  if (!t.closest('#sheet, .ie-pop')) return;
+  if (!t.closest('#sheet, .ie-pop') || t.readOnly) return;  // readonly = öffnet am Handy den Eingabe-Bildschirm, nichts verschieben
   setTimeout(() => { if (document.activeElement === t) t.scrollIntoView({ block: t.matches('.ie-input, .df-ai-in, #c-q, #p-q') ? 'start' : 'center', behavior: 'smooth' }); }, 320);
 });
 // Tippen in einem Fenster (Handy): Fußleiste ausblenden und das Feld nach oben holen, damit Vorschläge nicht verdeckt werden
 document.addEventListener('focusin', ev => {
   const t = ev.target, root = document.getElementById('sheet');
-  if (innerWidth >= 900 || !root.contains(t) || !t.matches('.ie-input, .df-ai-in, #c-q, #p-q, #c-note, .ie-pop-own input')) return;
+  if (innerWidth >= 900 || !root.contains(t) || !t.matches('.ie-input, .df-ai-in, #c-q, #p-q, #c-note, .ie-pop-own input') || t.readOnly) return;
   root.classList.add('kb');
 });
 document.addEventListener('focusout', ev => { const root = document.getElementById('sheet'); setTimeout(() => { const a = document.activeElement; if (!a || !root.contains(a) || !a.matches('input, textarea')) root.classList.remove('kb'); }, 120); });

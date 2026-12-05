@@ -177,6 +177,8 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   **Mac** (≥1180 px): rechts neben der Woche die Einkaufsliste zum Abhaken (`homeWrap`); Maus: Tageskacheln auf andere Tage ziehen
   (belegt = tauschen, „Ohne Tag“ möglich); Tasten 1/2/3, /, N, ← →, ?, Esc (nur `pointer:fine`, nicht beim Tippen).
   Hinweis: Im Browserfenster des Code-Tabs lassen sich keine Service Worker registrieren – Offline nur am echten Gerät prüfbar.
+- 2.24: „+ Zutat hinzufügen“ öffnet am Handy mit dem ersten Tipp den Eingabe-Bildschirm (vorher sprang das Fenster beim Fokus des
+  readonly-Feldes – Fußleiste weg – und der Tipp ging ins Leere). readonly-Felder lösen kein `#sheet.kb`/Scrollen mehr aus, `mousedown` verhindert den Fokus.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.
