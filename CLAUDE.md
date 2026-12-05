@@ -184,6 +184,9 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   installierter Apps mit der Manifest-Farbe; Chrome übernimmt Manifest-Änderungen erst beim nächsten App-Update (kann Tage dauern) oder nach Neu-Installieren.
 - 2.26: Umschalter „Diese/Nächste Woche“ oben wieder entfernt (zu präsent, mehr Scrollen – geplant wird fast immer nur eine Woche).
   Nur noch eine dezente Zeile „Nächste Woche ›“ unter den Tagen; dort oben „‹ Zurück zu dieser Woche“.
+- 2.27: Teller-Bild: optionales Feld „Was soll drauf?“ (Formular `.df-plate-hint`, Assistent `#wiz-hint`), gespeichert als `d.plateHint`
+  (optional, keine Migration) und bei „Nochmal“ wiederverwendet. `makePlate` schickt zusätzlich Extras + `hint`. Edge Function: `platePrompt`
+  behandelt den Namen nur als Titel; Sammelbegriffe (Fingerfood, Abendbrot, Tapas …) → nur die genannten Speisen. Edge Function muss neu eingespielt werden.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

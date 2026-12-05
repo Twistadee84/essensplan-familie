@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.26';
+const APP_VERSION = '2.27';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -186,7 +186,7 @@ function wizDish(c) {
   const g = FA.guessEmoji(c.name) || {};
   return { id: null, type: c.type || 'main', name: c.name.trim(), emoji: g.emoji || (c.type === 'side' ? '🥗' : '🍽️'), tint: g.tint || '#E9D9B8', fav: false,
     base: c.lines.map(({ ing, qty, unit }) => ({ ing, qty, unit })), optional: c.extras.map(({ ing, qty, unit }) => ({ ing, qty, unit })),
-    sides: c.type === 'side' ? [] : c.sides, defaultSide: c.type === 'side' ? null : c.def, recipe: '', plate: c.plate || undefined };
+    sides: c.type === 'side' ? [] : c.sides, defaultSide: c.type === 'side' ? null : c.def, recipe: '', plate: c.plate || undefined, plateHint: (c.plateHint || '').trim() || undefined };
 }
 function wizFill(c, d) {  // Ergebnis aus KI/Foto übernehmen
   if (d.name && !c.name.trim()) c.name = d.name;
@@ -563,7 +563,8 @@ const SHEETS = {
       foot = next();
     }
     if (c.step === 'photo') {
-      body = `<div class="nc-list"><button class="nc" data-a="wizPlate" ${c.busyPlate ? 'disabled' : ''}>${ic('spark')}<span class="nc-t"><b>${c.plate ? 'Nochmal erzeugen' : 'Teller erzeugen'}</b><small>${c.busyPlate ? 'Wird gekocht … bis zu einer Minute' : 'KI macht ein Foto passend zu Name und Zutaten'}</small></span></button></div>${c.msg ? `<p class="wiz-msg">${esc(c.msg)}</p>` : ''}`;
+      body = `<div class="nc-list"><button class="nc" data-a="wizPlate" ${c.busyPlate ? 'disabled' : ''}>${ic('spark')}<span class="nc-t"><b>${c.plate ? 'Nochmal erzeugen' : 'Teller erzeugen'}</b><small>${c.busyPlate ? 'Wird gekocht … bis zu einer Minute' : 'KI macht ein Foto passend zu Name und Zutaten'}</small></span></button></div>
+        <label class="wiz-hint"><span>Was soll drauf? <small>optional – hilft bei Namen wie „Fingerfood“</small></span><input id="wiz-hint" type="text" maxlength="200" autocomplete="off" placeholder="z. B. Chicken Wings, Mini-Schnitzel, Gemüsesticks" value="${esc(c.plateHint || '')}"></label>${c.msg ? `<p class="wiz-msg">${esc(c.msg)}</p>` : ''}`;
       foot = `<button class="btn primary" data-a="wizSave" style="flex:1" ${c.busyPlate ? 'disabled' : ''}>${ic('check')} ${c.plate ? 'Speichern' : 'Ohne Foto speichern'}</button>`;
     }
     if (c.step === 'done') {
@@ -969,7 +970,7 @@ const A = {
   },
   wizPlate: async () => {
     const c = ui.sheet; c.busyPlate = true; c.msg = ''; renderSheet();
-    try { const r = await FA.makePlate(s(), wizDish(c), c.lines); if (ui.sheet !== c) return; c.plate = r.url; if (r.simulated) c.msg = 'Simulation – ohne Anmeldung gibt es nur ein Beispielbild.'; }
+    try { const r = await FA.makePlate(s(), wizDish(c), c.lines, c.extras); if (ui.sheet !== c) return; c.plate = r.url; if (r.simulated) c.msg = 'Simulation – ohne Anmeldung gibt es nur ein Beispielbild.'; }
     catch (e) { c.msg = e.message; }
     c.busyPlate = false; if (ui.sheet === c) renderSheet();
   },
@@ -1187,6 +1188,7 @@ document.addEventListener('click', ev => {
   if (f) { ev.preventDefault(); ev.stopPropagation(); f(el.dataset, el); }
 });
 document.addEventListener('input', ev => {
+  if (ev.target.id === 'wiz-hint' && ui.sheet) { ui.sheet.plateHint = ev.target.value; return; }
   const t = ev.target;
   if (t.id === 'wiz-name' && ui.sheet && ui.sheet.t === 'wiz') { ui.sheet.name = t.value; const h = document.getElementById('wiz-title'); if (h) h.textContent = t.value.trim() || '…'; const g = document.getElementById('wiz-go'); if (g) g.disabled = !t.value.trim(); }
   if (t.id === 'lib-q') { ui.libQ = t.value; document.getElementById('lib-grid').innerHTML = libGrid(); }

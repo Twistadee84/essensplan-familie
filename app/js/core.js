@@ -1166,10 +1166,13 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
   // KI-Teller: Bild wird im Server-Baustein erzeugt und im Supabase-Speicher abgelegt; zurück kommt nur die Adresse
-  async function makePlate(s, d, lines) {
-    const ings = lines.map(l => s.ings[l.ing] && s.ings[l.ing].name).filter(Boolean).slice(0, 12);
+  // Teller-Bild: Name + Zutaten (+ Extras); „Was soll drauf?“ (d.plateHint) hat Vorrang – hilft bei Sammelnamen wie „Fingerfood“
+  async function makePlate(s, d, lines, extras) {
+    const names = ls => (ls || []).map(l => s.ings[l.ing] && s.ings[l.ing].name).filter(Boolean);
+    const ings = names(lines).slice(0, 12), ex = names(extras).slice(0, 8);
     const side = d.defaultSide && s.dishes[d.defaultSide] ? s.dishes[d.defaultSide].name : '';
-    if (AI.endpoint || AI.invoke) return Object.assign(await callAi('plate', { name: d.name, ings, side: d.type === 'side' ? '' : side, type: d.type }), { simulated: false });
+    const hint = String(d.plateHint || '').trim().slice(0, 200);
+    if (AI.endpoint || AI.invoke) return Object.assign(await callAi('plate', { name: d.name, ings, extras: ex, hint, side: d.type === 'side' ? '' : side, type: d.type }), { simulated: false });
     await wait(1200);
     return { url: 'img/plates/burger.svg', simulated: true };
   }
@@ -1450,6 +1453,7 @@ ${renaming ? '' : `
         <span class="df-plate-img"></span>
         <span class="df-plate-txt"><b>Teller-Bild</b><small></small></span>
         <button type="button" class="df-plate-go"></button>
+        <input class="df-plate-hint" type="text" maxlength="200" autocomplete="off" placeholder="Was soll drauf? (optional, z. B. Chicken Wings, Gemüsesticks)" value="${esc(d.plateHint || '')}">
       </div>
       <div class="df-emojis" hidden>${EMOJIS.map(x => `<button type="button" data-e="${x}">${x}</button>`).join('')}<label class="df-photo">📷 Foto<input type="file" accept="image/*" hidden></label></div>
       <div class="df-type" role="tablist" ${isNew && !cfg.lockType ? '' : 'hidden'}>
@@ -1479,12 +1483,13 @@ ${renaming ? '' : `
       const go = $('.df-plate-go'); go.disabled = plateBusy; go.textContent = u ? 'Nochmal' : '✨ Erzeugen';
     };
     drawPlate();
+    $('.df-plate-hint').addEventListener('input', e => { const v = e.target.value.trim(); if (v) d.plateHint = v; else delete d.plateHint; });
     async function runPlate() {
       d.name = $('.df-name').value.trim();
       if (!d.name) { plateMsg = 'Bitte erst den Namen eingeben.'; drawPlate(); $('.df-name').focus(); return; }
       plateBusy = true; plateMsg = ''; drawPlate();
       try {
-        const r = await makePlate(s, d, lines);
+        const r = await makePlate(s, d, lines, extras);
         d.plate = r.url; plateMsg = r.simulated ? 'Simulation – ohne Anmeldung gibt es nur ein Beispielbild.' : 'Fertig! Gespeichert wird mit „Speichern“.';
       } catch (err) { plateMsg = err.message; }
       plateBusy = false; drawPlate();

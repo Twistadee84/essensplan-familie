@@ -1215,3 +1215,7 @@ button.df-chip{color:var(--ink)}
 .wk-nextline{cursor:default}
 .wk-back{display:inline-flex;align-items:center;min-height:40px;margin:0 0 2px;padding:0 14px;border:0;border-radius:99px;background:var(--hero);color:var(--onHero);font:inherit;font-size:14.5px;font-weight:750;cursor:pointer}
 .wk-back + .wk-note{margin-top:8px}
+.wiz-hint{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.wiz-hint span{font-size:14px;font-weight:750}
+.wiz-hint small{display:block;font-size:12.5px;font-weight:600;color:var(--muted)}
+.wiz-hint input{height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}

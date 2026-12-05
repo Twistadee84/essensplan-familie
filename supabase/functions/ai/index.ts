@@ -47,12 +47,18 @@ Grundzutaten vs. optionale Zutaten (Beläge, Toppings) trennen; Salz, Pfeffer, �
 // KI-Teller: einheitlicher Stil (schräg von vorne, cremeweißer Teller, Studio- + Gegenlicht, freigestellt) – passend zu den dunklen Karten ab 2.18
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\r\n"]+/g, " ").trim().slice(0, n);
 function platePrompt(p: any) {
-  const ings = (Array.isArray(p.ings) ? p.ings : []).slice(0, 12).map((x: unknown) => clean(x, 40)).filter(Boolean);
+  const list = (v: unknown, n: number) => (Array.isArray(v) ? v : []).slice(0, n).map((x: unknown) => clean(x, 40)).filter(Boolean);
+  const ings = list(p.ings, 12), extras = list(p.extras, 8);
+  const hint = clean(p.hint, 200);  // „Was soll drauf?“ aus der App – hat Vorrang
   const side = clean(p.side, 60);
   const isSide = p.type === "side";
   const dish = isSide ? "Schale" : "Teller";
-  return `Fotorealistisches Food-Foto von: ${clean(p.name, 80)}${side ? ` mit ${side}` : ""}${isSide ? " (als Beilage)" : ""}.
-${ings.length ? `Erkennbare Hauptzutaten: ${ings.join(", ")}.` : ""}
+  const what = hint
+    ? `Auf dem ${dish} genau das: ${hint}.`
+    : ings.length ? `Auf dem ${dish} sind diese Speisen bzw. Zutaten deutlich erkennbar: ${ings.join(", ")}${extras.length ? ` (gern auch etwas davon: ${extras.join(", ")})` : ""}.` : "";
+  return `Fotorealistisches Food-Foto. Name des Gerichts: „${clean(p.name, 80)}“${side ? `, serviert mit ${side}` : ""}${isSide ? " (als Beilage)" : ""}.
+${what}
+- Der Name ist nur ein Titel. Ist er ein Sammelbegriff (z. B. Fingerfood, Abendbrot, Tapas, Grillteller, Resteessen, Snackteller), zeige NUR die genannten Speisen, hübsch gemischt angerichtet – nichts anderes dazu erfinden
 - Perspektive: schräg von vorne, ca. 30–35°, leicht von oben, ${dish} mittig
 - ${isSide ? "Gefäß: kleine, runde, cremeweiße Keramikschale (Bowl), von der Seite leicht als Ellipse sichtbar" : "Teller: runder, cremeweißer Keramikteller mit schmalem Rand, von der Seite leicht als Ellipse sichtbar"}
 - ${isSide ? "Eine Beilagen-Portion, appetitlich und hausgemacht, schön gehäuft in der Schale" : "Eine Portion für eine Person, appetitlich und hausgemacht. Flache Gerichte (Nudeln, Reis, Curry, Eintopf, Salat) hoch aufgetürmt anrichten, damit das Gericht Höhe hat"}
