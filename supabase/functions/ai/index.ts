@@ -24,6 +24,8 @@ const json = (body: unknown, status = 200) =>
 const UNITS = "g, kg, ml, l, Stk, Pck, Dose, Glas, Bund, Becher, Flasche, EL, TL";
 const DISH_FORMAT = `{"type":"main"|"side","name":string,"emoji":string,"servings":number,
 "ingredients":[{"name":string,"qty":number|null,"unit":string|null,"optional":boolean}],"sides":[string]}`;
+const LINK_FORMAT = `{"type":"main"|"side","name":string,"emoji":string,"servings":number,
+"ingredients":[{"name":string,"qty":number|null,"unit":string|null,"optional":boolean}],"sides":[string],"note":string}`;
 const PROMPTS: Record<string, (p: any) => string> = {
   scanList: (p) => `Du siehst ein Foto eines ausgedruckten deutschen Einkaufszettels, auf dem handschriftlich ergänzt oder abgehakt wurde.
 Gedruckt standen darauf diese Artikel: ${JSON.stringify((p.printed || []).slice(0, 200))}.
@@ -38,6 +40,18 @@ Trenne Grundzutaten von optionalen/variablen Zutaten (Toppings, Beläge, Garnitu
 Typische Vorratsartikel wie Salz, Pfeffer, Öl, Wasser weglassen. Einheiten nur aus: ${UNITS}.
 "sides": passende Beilagen auf Deutsch (z. B. "Reis", "Pommes", "Gemischter Salat"), leer wenn das Gericht vollständig ist.
 "emoji": ein passendes Essens-Emoji. Antworte NUR mit JSON: ${DISH_FORMAT}`,
+  recipeUrl: (p) => `Hier ist ein Rezept von einer Webseite (Text, ggf. gekürzt):
+"""
+${String(p.text || "").slice(0, 14000)}
+"""
+Erfasse es als Familiengericht für 4 Personen (Mengen von der angegebenen Portionszahl umrechnen, sinnvoll runden).
+Zutatennamen kurz und einkaufstauglich auf Deutsch (z. B. „Zwiebel“ statt „1 Zwiebel(n), fein gewürfelt“).
+Trenne Grundzutaten von optionalen/variablen Zutaten (Toppings, Beläge, Garnitur → optional: true).
+Typische Vorratsartikel wie Salz, Pfeffer, Öl, Wasser weglassen. Einheiten nur aus: ${UNITS}.
+"sides": passende Beilagen auf Deutsch, leer wenn das Gericht vollständig ist. "emoji": ein passendes Essens-Emoji.
+"note": die Zubereitung kurz in 3–6 Sätzen (Temperaturen, Zeiten behalten), ohne Zutatenliste.
+Steht im Text kein Rezept, antworte mit {"name":"","ingredients":[]}.
+Antworte NUR mit JSON: ${LINK_FORMAT}`,
   dishText: (p) => `Erstelle aus dieser Beschreibung ein Familiengericht: "${String(p.text || "").slice(0, 300)}".
 ${p.type === "side" ? "Es ist eine BEILAGE (type: side)." : "Standard: Hauptgericht."} Mengen für die genannte Personenzahl, sonst für 4 Personen.
 Grundzutaten vs. optionale Zutaten (Beläge, Toppings) trennen; Salz, Pfeffer, Öl, Wasser weglassen. Einheiten nur aus: ${UNITS}.
@@ -91,6 +105,57 @@ async function makePlate(p: any, householdId: string, admin: any) {
   return { url: admin.storage.from("plates").getPublicUrl(path).data.publicUrl };
 }
 
+// ---------- Rezept-Link: Seite abholen und das Rezept herauslösen ----------
+// Nur normale Webadressen; keine IP-Adressen/localhost (kein Zugriff auf interne Dienste), max. 3 MB, 10 s.
+function safeUrl(raw: string): URL {
+  let u: URL;
+  try { u = new URL(raw.trim()); } catch { throw new Error("Das sieht nicht nach einem Link aus."); }
+  if (!/^https?:$/.test(u.protocol)) throw new Error("Nur normale Web-Links (https://…) gehen.");
+  const h = u.hostname.toLowerCase();
+  if (!h.includes(".") || h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || /^[\d.]+$/.test(h) || h.includes(":") || h.startsWith("["))
+    throw new Error("Diese Adresse kann ich nicht abrufen.");
+  return u;
+}
+async function fetchPage(raw: string) {
+  let u = safeUrl(raw);
+  for (let hop = 0; hop < 5; hop++) {
+    const r = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(10000), headers: {
+      "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+      "Accept": "text/html,application/xhtml+xml", "Accept-Language": "de-DE,de;q=0.9" } });
+    if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { u = safeUrl(new URL(r.headers.get("location")!, u).href); continue; }
+    if (!r.ok) throw new Error(r.status === 403 || r.status === 401 ? "Die Seite lässt mich nicht rein." : `Seite nicht erreichbar (${r.status}).`);
+    const reader = r.body!.getReader(); const parts: Uint8Array[] = []; let n = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; n += value.length; if (n > 3_000_000) { reader.cancel(); break; } parts.push(value); }
+    const buf = new Uint8Array(n > 3_000_000 ? 3_000_000 : n); let o = 0; for (const p of parts) { if (o + p.length > buf.length) break; buf.set(p, o); o += p.length; }
+    return { html: new TextDecoder().decode(buf.subarray(0, o)), url: u.href };
+  }
+  throw new Error("Zu viele Weiterleitungen.");
+}
+const decodeEnt = (t: string) => t.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, d) => String.fromCharCode(+d));
+function findRecipe(node: any): any {
+  if (!node || typeof node !== "object") return null;
+  if (Array.isArray(node)) { for (const x of node) { const r = findRecipe(x); if (r) return r; } return null; }
+  const t = node["@type"]; if (t === "Recipe" || (Array.isArray(t) && t.includes("Recipe"))) return node;
+  return findRecipe(node["@graph"]) || findRecipe(node.mainEntity) || null;
+}
+const stepsText = (x: any): string[] => !x ? [] : typeof x === "string" ? [x] : Array.isArray(x) ? x.flatMap(stepsText) : x.text ? [String(x.text)] : x.itemListElement ? stepsText(x.itemListElement) : [];
+// Liefert den Rezepttext für die KI: bevorzugt die strukturierten Rezeptdaten (schema.org), sonst den Seitentext
+function recipeText(html: string) {
+  for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const r = findRecipe(JSON.parse(m[1].trim()));
+      if (r && Array.isArray(r.recipeIngredient) && r.recipeIngredient.length) {
+        const yieldTxt = Array.isArray(r.recipeYield) ? r.recipeYield.join(" ") : r.recipeYield || "";
+        return decodeEnt(`Name: ${r.name || ""}\nPortionen: ${yieldTxt}\nZutaten:\n- ${r.recipeIngredient.join("\n- ")}\nZubereitung:\n${stepsText(r.recipeInstructions).join("\n")}`).slice(0, 14000);
+      }
+    } catch { /* kaputtes JSON-LD überspringen */ }
+  }
+  const meta = (p: string) => (html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${p}["'][^>]+content=["']([^"']*)`, "i")) || [])[1] || "";
+  const title = meta("og:title") || (html.match(/<title[^>]*>([^<]*)/i) || [])[1] || "";
+  const body = html.replace(/<(script|style|noscript|svg|header|footer|nav)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  return decodeEnt(`Titel: ${title}\n${meta("og:description") || meta("description")}\n${body}`).slice(0, 14000);
+}
+
 async function askOpenAI(prompt: string, image?: string) {
   const content: any[] = [{ type: "text", text: prompt }];
   if (image) content.push({ type: "image_url", image_url: { url: image, detail: "high" } });
@@ -138,6 +203,12 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const task = String(body.task || "");
     if (!PROMPTS[task] && task !== "plate") return json({ error: "Unbekannte Aufgabe." }, 400);
+    if (task === "recipeUrl") {
+      // Seite holen, bevor das Tageslimit zählt – ein toter Link kostet nichts
+      try { const page = await fetchPage(String(body.url || "")); body.text = recipeText(page.html); body.image = undefined; }
+      catch (e) { const msg = String((e as Error)?.message || e); return json({ error: /timed out|abort/i.test(msg) ? "Die Seite antwortet zu langsam." : msg.length < 80 ? msg : "Die Seite konnte nicht geladen werden." }, 422); }
+      if (String(body.text).replace(/\s/g, "").length < 120) return json({ error: "Hier komme ich nicht ran – mach lieber ein Foto oder einen Screenshot vom Rezept." }, 422);
+    }
     if (body.image && String(body.image).length > 6_000_000) return json({ error: "Bild zu groß." }, 413);
 
     const today0 = new Date().toISOString().slice(0, 10);

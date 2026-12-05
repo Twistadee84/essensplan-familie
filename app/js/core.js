@@ -1192,14 +1192,25 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
       checked: tick ? [tick.name] : [] };
   }
   async function recipeFromImage(s, file) {
-    const image = await shrinkImage(file);
-    if (AI.endpoint || AI.invoke) return Object.assign(await callAi('recipeImage', { image }), { simulated: false });
+    const image = file ? await shrinkImage(file) : null;
+    if (image && (AI.endpoint || AI.invoke)) return Object.assign(await callAi('recipeImage', { image }), { simulated: false });
     await wait(1100 + Math.random() * 500);
     const mains = AI_LIB.filter(x => x.type === 'main' && !Object.values(s.dishes).some(d => d.name === x.name));
     const hit = (mains.length ? mains : AI_LIB.filter(x => x.type === 'main'))[Math.floor(Math.random() * (mains.length || 1))];
     return { simulated: true, type: 'main', name: hit.name, emoji: hit.emoji,
       ingredients: [...hit.base.map(([name, qty, unit]) => ({ name, qty, unit, optional: false })), ...hit.optional.map(([name, qty, unit]) => ({ name, qty, unit, optional: true }))],
       sides: hit.sides };
+  }
+  // Rezept-Link (Chefkoch, Blogs …): der Server-Baustein holt die Seite, die KI macht daraus ein Gericht für 4 Personen
+  async function recipeFromUrl(s, url) {
+    url = String(url || '').trim();
+    if (!/^https?:\/\/\S+\.\S+/i.test(url)) throw new Error('Das sieht nicht nach einem Link aus.');
+    if (AI.endpoint || AI.invoke) {
+      const r = await callAi('recipeUrl', { url });
+      if (!r || !Array.isArray(r.ingredients) || !r.ingredients.length) throw new Error('Auf der Seite habe ich kein Rezept gefunden – vielleicht klappt ein Foto oder Screenshot.');
+      return Object.assign(r, { simulated: false });
+    }
+    return recipeFromImage(s, null);  // ohne Anmeldung: Beispielrezept (simulated: true)
   }
   // Ergebnis eines Foto-Rezepts in einen Gericht-Entwurf übersetzen (vorhandene Zutaten/Beilagen wiederverwenden)
   // Salz, Pfeffer, Wasser, Öl stehen in fast jedem Rezept – die hat man im Haus, sie kommen nicht ins Gericht
@@ -1209,7 +1220,7 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     const sides = (r.sides || []).map(n => Object.values(s.dishes).find(d => d.type === 'side' && d.name.toLowerCase() === String(n).toLowerCase())).filter(Boolean).map(d => d.id);
     return { id: null, type: r.type === 'side' ? 'side' : 'main', name: r.name || '', emoji: r.emoji || (guessEmoji(r.name) || {}).emoji || '🍽️', tint: (guessEmoji(r.name) || {}).tint || '#E9D9B8', fav: false,
       base: lines.filter(l => !l.opt).map(({ ing, qty, unit }) => ({ ing, qty, unit })), optional: lines.filter(l => l.opt).map(({ ing, qty, unit }) => ({ ing, qty, unit })),
-      sides, defaultSide: null, recipe: '' };
+      sides, defaultSide: null, recipe: String(r.note || '').trim().slice(0, 2000) };
   }
 
   /* ---------- Zutaten-Editor (wiederverwendbares Widget) ---------- */
@@ -1656,6 +1667,6 @@ ${renaming ? '' : `
     rangeDays, entryOn, flexEntries, pastOpen, setDay, moveEntry, removeEntry, markEaten, unmarkEaten, nextFreeDay, freeDays, rangeEnd, nextDays, rollRange, entryParts, optLabels, joinAnd,
     lastEaten, daysSince, timesEaten, suggestions,
     shopping, adjustItem, setExtra, mergeDuplicates, canon, packOf, groupByCat, addManual, parseItem, guessCat, setCategory, learnedCat, plannedDays, toggleCheck, toggleHave, removeManual, clearChecked, print,
-    aiDraft, guessEmoji, AI, scanList, recipeFromImage, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, suggestItems, savedItems, shareText, mountIngEditor, mountDishForm, toast, dishArt, ICON_P, iconSvg, plateOf, plateUrl, makePlate, theme,
+    aiDraft, guessEmoji, AI, scanList, recipeFromImage, recipeFromUrl, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, suggestItems, savedItems, shareText, mountIngEditor, mountDishForm, toast, dishArt, ICON_P, iconSvg, plateOf, plateUrl, makePlate, theme,
   };
 })(window);

@@ -187,6 +187,12 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
 - 2.27: Teller-Bild: optionales Feld „Was soll drauf?“ (Formular `.df-plate-hint`, Assistent `#wiz-hint`), gespeichert als `d.plateHint`
   (optional, keine Migration) und bei „Nochmal“ wiederverwendet. `makePlate` schickt zusätzlich Extras + `hint`. Edge Function: `platePrompt`
   behandelt den Namen nur als Titel; Sammelbegriffe (Fingerfood, Abendbrot, Tapas …) → nur die genannten Speisen. Edge Function muss neu eingespielt werden.
+- 2.28: **Rezept aus Link**: im Assistenten unter dem Namen „Oder: Rezept-Link einfügen“ (Schritt `link`, Knopf liest die Zwischenablage,
+  sonst Feld). `FA.recipeFromUrl` → Edge-Function-Aufgabe `recipeUrl`: Server holt die Seite (`fetchPage`: nur http(s), keine IPs/localhost,
+  max. 3 MB, 10 s, Weiterleitungen geprüft), nimmt bevorzugt schema.org-Rezeptdaten (JSON-LD), sonst Seitentext; die KI (Text, sehr günstig)
+  macht daraus Gericht für 4 Personen + `note` → Rezeptnotiz. Zu wenig Text (Instagram, Bezahlschranke) → Hinweis auf Foto/Screenshot,
+  zählt dann nicht gegen das Tageslimit. Android: `share_target` im Manifest (GET ?url/&text/&title) öffnet den Assistenten mit dem Link.
+  Edge Function muss neu eingespielt werden; Android übernimmt das Teilen-Ziel erst nach Neu-Installieren/WebAPK-Update.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

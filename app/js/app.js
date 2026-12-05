@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.27';
+const APP_VERSION = '2.28';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -186,7 +186,7 @@ function wizDish(c) {
   const g = FA.guessEmoji(c.name) || {};
   return { id: null, type: c.type || 'main', name: c.name.trim(), emoji: g.emoji || (c.type === 'side' ? '🥗' : '🍽️'), tint: g.tint || '#E9D9B8', fav: false,
     base: c.lines.map(({ ing, qty, unit }) => ({ ing, qty, unit })), optional: c.extras.map(({ ing, qty, unit }) => ({ ing, qty, unit })),
-    sides: c.type === 'side' ? [] : c.sides, defaultSide: c.type === 'side' ? null : c.def, recipe: '', plate: c.plate || undefined, plateHint: (c.plateHint || '').trim() || undefined };
+    sides: c.type === 'side' ? [] : c.sides, defaultSide: c.type === 'side' ? null : c.def, recipe: c.recipe || '', plate: c.plate || undefined, plateHint: (c.plateHint || '').trim() || undefined };
 }
 function wizFill(c, d) {  // Ergebnis aus KI/Foto übernehmen
   if (d.name && !c.name.trim()) c.name = d.name;
@@ -539,12 +539,20 @@ const SHEETS = {
     const sub = [nIng ? `${nIng} ${nIng === 1 ? 'Zutat' : 'Zutaten'}` : '', c.extras.length ? `${c.extras.length} Extras` : '', sideN.length ? 'mit ' + sideN.slice(0, 2).join(' oder ') : ''].filter(Boolean).join(' · ');
     const hero = `<div class="hero sheet-hero wiz-hero"><span class="label">${c.step === 'done' ? 'Gespeichert' : c.type === 'side' ? 'Neue Beilage' : c.type ? 'Neues Hauptgericht' : 'Neu'}</span><h2 id="wiz-title">${c.name ? esc(c.name) : '…'}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}<span class="hero-art">${c.busyPlate ? '<span class="art"><span class="df-plate-spin"></span></span>' : FA.dishArt(tmp)}</span></div>`;
     const dots = c.step === 'done' ? '' : `<div class="wiz-dots">${steps.filter(x => x !== 'done').map((x, n) => `<i class="${n <= i ? 'on' : ''}"></i>`).join('')}</div>`;
-    const q = { type: 'Was legst du an?', name: main ? 'Wie heißt das Gericht?' : 'Wie heißt die Beilage?', how: 'Wie kommen die Zutaten rein?', ings: 'Was kommt rein?', extras: 'Gibt’s Extras zum Dazuwählen?', sides: 'Was passt dazu?', photo: 'Noch ein Foto?', done: 'Fertig!' }[c.step];
-    const head = `${i > 0 && c.step !== 'done' ? `<button class="ibtn" data-a="wizBack" aria-label="Zurück">‹</button>` : ''}<div style="flex:1"><h3>${q}</h3></div><button class="ibtn" data-a="close" aria-label="Schließen">${ic('x')}</button>`;
+    const q = { link: 'Rezept aus Link', type: 'Was legst du an?', name: main ? 'Wie heißt das Gericht?' : 'Wie heißt die Beilage?', how: 'Wie kommen die Zutaten rein?', ings: 'Was kommt rein?', extras: 'Gibt’s Extras zum Dazuwählen?', sides: 'Was passt dazu?', photo: 'Noch ein Foto?', done: 'Fertig!' }[c.step];
+    const head = `${(i > 0 || c.step === 'link') && c.step !== 'done' ? `<button class="ibtn" data-a="wizBack" aria-label="Zurück">‹</button>` : ''}<div style="flex:1"><h3>${q}</h3></div><button class="ibtn" data-a="close" aria-label="Schließen">${ic('x')}</button>`;
     const next = (label = 'Weiter ›') => `${c.name ? `<button class="btn ghost" data-a="wizSave">Speichern</button>` : ''}<button class="btn primary" data-a="wizNext" style="flex:1">${label}</button>`;
     let body = '', foot = '', mount;
     if (c.step === 'type') body = `<div class="o-grid"><button class="o-tile" data-a="wizType" data-t="main"><span class="o-art o-none">${ic('dish')}</span><b>Hauptgericht</b><small>z. B. Lasagne</small></button><button class="o-tile" data-a="wizType" data-t="side"><span class="o-art o-none">${ic('lib')}</span><b>Beilage</b><small>z. B. Reis</small></button></div>`;
-    if (c.step === 'name') { body = `<input id="wiz-name" class="wiz-name" placeholder="${main ? 'z. B. Lasagne' : 'z. B. Kartoffelpüree'}" value="${esc(c.name)}" autocomplete="off" enterkeyhint="next">`; foot = `<button class="btn primary" data-a="wizNext" style="flex:1" ${c.name.trim() ? '' : 'disabled'} id="wiz-go">Weiter ›</button>`; mount = b => setTimeout(() => { const el = b.querySelector('#wiz-name'); el && el.focus(); }, 60); }
+    if (c.step === 'name') { body = `<input id="wiz-name" class="wiz-name" placeholder="${main ? 'z. B. Lasagne' : 'z. B. Kartoffelpüree'}" value="${esc(c.name)}" autocomplete="off" enterkeyhint="next">
+      <button class="wiz-linkbtn" data-a="wizLinkStep">${FA.iconSvg('note')}<span><b>Oder: Rezept-Link einfügen</b><small>Chefkoch, Blog … – Name und Zutaten kommen von selbst</small></span><span class="chev">›</span></button>`; foot = `<button class="btn primary" data-a="wizNext" style="flex:1" ${c.name.trim() ? '' : 'disabled'} id="wiz-go">Weiter ›</button>`; mount = b => setTimeout(() => { const el = b.querySelector('#wiz-name'); el && el.focus(); }, 60); }
+    if (c.step === 'link') {
+      body = c.busy ? `<div class="wiz-busy"><span class="df-plate-spin"></span><b>${esc(c.busy)}</b></div>` : `<p class="muted wiz-hint">Link zum Rezept einfügen, z. B. von Chefkoch oder einem Foodblog. Instagram & Co. klappen meist nicht – dann lieber ein Screenshot.</p>
+        <button class="btn primary wiz-paste" data-a="wizPaste">${FA.iconSvg('note')} Link aus der Zwischenablage einfügen</button>
+        <input id="wiz-link" class="wiz-link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="oder hier einfügen: https://…" value="${esc(c.link || '')}">
+        ${c.msg ? `<p class="wiz-msg">${esc(c.msg)}</p>` : ''}`;
+      foot = c.busy ? '' : `<button class="btn primary" data-a="wizLinkGo" style="flex:1" ${c.link && c.link.trim() ? '' : 'disabled'} id="wiz-link-go">Rezept holen</button>`;
+    }
     if (c.step === 'how') {
       body = c.busy ? `<div class="wiz-busy"><span class="df-plate-spin"></span><b>${esc(c.busy)}</b></div>` : `<div class="nc-list">
         <button class="nc" data-a="wizAi">${ic('spark')}<span class="nc-t"><b>KI macht’s</b><small>Schlägt Zutaten für „${esc(c.name)}“ vor – alles änderbar</small></span></button>
@@ -957,7 +965,28 @@ const A = {
   newChoice: () => { ui.sheet = { t: 'wiz', step: 'name', type: ui.libType || 'main', preset: true, name: '', lines: [], extras: [], sides: [], def: null, plate: null, msg: '' }; renderSheet(true); },
   wizType: d => { const c = ui.sheet; c.type = d.t; wizGo(c, 'name'); },
   wizNext: () => { const c = ui.sheet, st2 = wizSteps(c); if (c.step === 'name' && !c.name.trim()) return; wizGo(c, st2[st2.indexOf(c.step) + 1]); },
-  wizBack: () => { const c = ui.sheet, st2 = wizSteps(c); wizGo(c, st2[Math.max(0, st2.indexOf(c.step) - 1)]); },
+  wizBack: () => { const c = ui.sheet, st2 = wizSteps(c); if (c.step === 'link') { c.busy = ''; wizGo(c, 'name'); return; } wizGo(c, st2[Math.max(0, st2.indexOf(c.step) - 1)]); },
+  wizLinkStep: () => { const c = ui.sheet; c.msg = ''; wizGo(c, 'link'); },
+  wizPaste: async () => {
+    const c = ui.sheet; let t = '';
+    try { t = await navigator.clipboard.readText(); } catch (e) { /* Browser erlaubt kein Lesen */ }
+    const m = String(t || '').match(/https?:\/\/\S+/i);
+    if (!m) { c.msg = t ? 'In der Zwischenablage ist kein Link.' : 'Einfügen ging nicht – bitte den Link unten ins Feld einfügen (lange drücken → Einsetzen).'; renderSheet(); return; }
+    c.link = m[0]; A.wizLinkGo();
+  },
+  wizLinkGo: async () => {
+    const c = ui.sheet; if (!c.link || !c.link.trim()) return;
+    c.busy = 'Rezept wird geholt …'; c.msg = ''; renderSheet();
+    try {
+      const r = await FA.recipeFromUrl(s(), c.link);
+      if (ui.sheet !== c) return;
+      const d = FA.draftFromRecipe(s(), r);
+      wizFill(c, d);  // eigener Name bleibt, sonst der von der Seite
+      c.recipe = d.recipe || ''; c.busy = '';
+      c.msg = (r.simulated ? 'Simulation (ohne Anmeldung): Beispielrezept statt Link. ' : '') + 'Rezept übernommen – bitte kurz prüfen.';
+      wizGo(c, 'ings');
+    } catch (e) { c.busy = ''; c.msg = e.message; if (ui.sheet === c) renderSheet(); }
+  },
   wizSide: d => { const c = ui.sheet; c.sides = c.sides.includes(d.id) ? c.sides.filter(x => x !== d.id) : [...c.sides, d.id]; if (!c.sides.includes(c.def)) c.def = null; renderSheet(); },
   wizStd: d => { ui.sheet.def = d.id || null; renderSheet(); },
   wizAi: async () => {
@@ -1189,6 +1218,7 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('input', ev => {
   if (ev.target.id === 'wiz-hint' && ui.sheet) { ui.sheet.plateHint = ev.target.value; return; }
+  if (ev.target.id === 'wiz-link' && ui.sheet) { ui.sheet.link = ev.target.value; const b = document.getElementById('wiz-link-go'); if (b) b.disabled = !ev.target.value.trim(); return; }
   const t = ev.target;
   if (t.id === 'wiz-name' && ui.sheet && ui.sheet.t === 'wiz') { ui.sheet.name = t.value; const h = document.getElementById('wiz-title'); if (h) h.textContent = t.value.trim() || '…'; const g = document.getElementById('wiz-go'); if (g) g.disabled = !t.value.trim(); }
   if (t.id === 'lib-q') { ui.libQ = t.value; document.getElementById('lib-grid').innerHTML = libGrid(); }
@@ -1309,5 +1339,16 @@ document.addEventListener('load', e => { if (e.target.tagName === 'IMG') e.targe
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('ok'); }, true);
 window.APP = { S, render: () => { render(); if (ui.sheet && ui.sheet.t === 'settings') renderSheet(); }, closeSheet: () => ui.sheet && closeSheet() };
 render(true);
+// Android: Rezept aus einer anderen App hierher geteilt (Manifest „share_target“) → Assistent mit dem Link öffnen
+(() => {
+  const q = new URLSearchParams(location.search), all = [q.get('url'), q.get('text'), q.get('title')].filter(Boolean).join(' ');
+  const m = all.match(/https?:\/\/\S+/i);
+  if (!q.has('url') && !q.has('text') && !q.has('title')) return;  // Chrome hängt die geteilten Werte als ?url=…&text=… an
+  history.replaceState(null, '', location.pathname + '#lib');
+  ui.view = 'lib'; render(true);
+  ui.sheet = { t: 'wiz', step: 'link', type: 'main', preset: true, name: '', lines: [], extras: [], sides: [], def: null, plate: null,
+    link: m ? m[0] : '', msg: m ? 'Link übernommen – tippe auf „Rezept holen“.' : 'Im Geteilten war kein Link.' };
+  renderSheet(true);
+})();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
