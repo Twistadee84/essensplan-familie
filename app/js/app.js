@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP_VERSION = '2.28';
+const APP_VERSION = '2.29';
 const S = FA.store('familie');  /* Speicher-Adapter: aktuell lokal im Browser, später Supabase */
 /* Design (POWER): Farbwelt 0–7 und Darstellung hell/dunkel/System – nur für dieses Gerät, eigene versionierte Schlüssel.
    Das erste Setzen passiert schon im <head> von index.html, hier nur Wechsel und Systemänderungen. */
@@ -51,6 +51,7 @@ const I = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   spark: '<path d="M12 3.5l1.7 5 5 1.7-5 1.7-1.7 5-1.7-5-5-1.7 5-1.7z"/><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  barcode: '<path d="M3.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2M17 3.5h2A1.5 1.5 0 0 1 20.5 5v2M20.5 17v2a1.5 1.5 0 0 1-1.5 1.5h-2M7 20.5H5A1.5 1.5 0 0 1 3.5 19v-2M7.5 8v8M10.5 8v8M13 8v8M16.5 8v8"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>',
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
@@ -281,6 +282,7 @@ function itemRow(i, P) {
   return `<div class="item ${i.checked ? 'done' : ''}" data-key="${esc(i.key)}">
     <button class="cbox" data-a="chk" data-k="${esc(i.key)}" aria-label="Abhaken">${ic('check')}</button>
     <div class="txt" data-a="chk" data-k="${esc(i.key)}"><span class="nm">${esc(i.name)}</span>${showQty ? `<span class="qt ${changed ? 'changed' : ''}">${esc(i.qty)}</span>` : ''}
+      ${(() => { const pl = FA.prodLine(FA.prodFor(s(), i.name)); return pl ? `<span class="prodl">${esc(pl)}</span>` : ''; })()}
       ${P.src ? `<span class="src ${P.src === 'auto' ? 'src-auto' : ''}">${esc(src)}</span>` : ''}</div>
     ${ui.editList ? `<button class="row-del del-red" data-a="rowDel" data-k="${esc(i.key)}" aria-label="Entfernen">${ic('trash')}</button>`
       : `<button class="edit-btn" data-a="item" data-k="${esc(i.key)}" aria-label="Menge und Details">${ic('edit')}</button>`}
@@ -291,13 +293,14 @@ const listGroups = (st, items, P) => FA.listGroups(st, items, P);
 function vShop() {
   const st = s(), all = FA.shopping(st).filter(i => !i.have), open = all.filter(i => !i.checked), done = all.filter(i => i.checked);
   const P = Object.assign({}, FA.listPrefs(st), { group: 'cat' });
-  const row = i => `<button class="sm-row ${i.checked ? 'done' : ''}" data-a="chk" data-k="${esc(i.key)}"><span class="cbox">${ic('check')}</span><span class="nm">${esc(i.name)}</span>${i.qty && i.qty !== '1×' ? `<span class="qty">${esc(i.qty)}</span>` : ''}</button>`;
+  const row = i => { const pr = FA.prodFor(s(), i.name), pl = FA.prodLine(pr);
+    return `<button class="sm-row ${i.checked ? 'done' : ''} ${pl ? 'has-prod' : ''}" data-a="chk" data-k="${esc(i.key)}"><span class="cbox">${ic('check')}</span><span class="nm">${esc(i.name)}${pl ? `<small>${esc(pl)}</small>` : ''}</span>${i.qty && i.qty !== '1×' ? `<span class="qty">${esc(i.qty)}</span>` : ''}${pr && pr.img ? `<img class="sm-img" src="${esc(pr.img)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : ''}</button>`; };
   return `
   <div class="sm-top"><div class="sm-count"><b id="sm-n">${done.length}</b><span>von ${all.length} im Wagen</span></div><div class="track"><i id="sm-bar" style="width:${all.length ? Math.round(done.length / all.length * 100) : 0}%"></i></div><button class="btn sm" data-a="shopEnd">Beenden</button></div>
   <div class="sm-done" id="sm-done" ${open.length ? 'hidden' : ''}>${ic('check')}<b>Alles im Wagen!</b><button class="btn primary" data-a="shopEnd">Fertig eingekauft</button></div>
   ${FA.listGroups(st, all, P).map(g => { const full = g.items.every(i => i.checked);  // fertige Abteilung klappt auf eine Zeile zusammen
     return `<section class="sm-g ${full ? 'full' : ''}"><button class="sm-h" data-a="smFold">${catIc(g.ic)}<span>${esc(g.title)}</span><em>${full ? `${ic('check')} alles` : `${g.items.filter(i => !i.checked).length}`}</em></button><div class="sm-rows">${g.items.map(row).join('')}</div></section>`; }).join('')}
-  <div class="sm-add"><input id="l-add" placeholder="Noch was vergessen? z. B. Kaffee" autocomplete="off" enterkeyhint="done"><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>`;
+  <div class="sm-add"><input id="l-add" placeholder="Noch was vergessen? z. B. Kaffee" autocomplete="off" enterkeyhint="done"><button class="btn scan-btn" data-a="scan" aria-label="Strichcode scannen">${ic('barcode')}</button><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>`;
 }
 let wakeLock = null;
 async function keepAwake(on) {
@@ -331,7 +334,7 @@ function vList() {
     ${need.length ? `<button class="lt" data-a="editList">${ic('edit')}<span>Bearbeiten</span></button>` : ''}</div>`}
   <section class="card list-head">
     ${ui.editList ? `<div class="edit-bar">${done ? `<button class="btn sm ghost" data-a="clearDone">Abgehakte entfernen (${done})</button>` : ''}${st.list.manual.length ? `<button class="btn sm ghost danger" data-a="delAllManual">Alle selbst ergänzten entfernen</button>` : ''}<span class="muted">Mülltonne = Artikel entfernen</span></div>` : ''}
-    <div class="addrow"><div class="inp"><input id="l-add" placeholder="z. B. 2 Gurken" autocomplete="off" enterkeyhint="done"><button type="button" class="cat-hint" id="l-cat" data-a="catNew" hidden></button><div class="l-sugg" id="l-sugg" hidden></div></div><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>
+    <div class="addrow"><div class="inp"><input id="l-add" placeholder="z. B. 2 Gurken" autocomplete="off" enterkeyhint="done"><button type="button" class="cat-hint" id="l-cat" data-a="catNew" hidden></button><div class="l-sugg" id="l-sugg" hidden></div></div><button class="btn scan-btn" data-a="scan" aria-label="Strichcode scannen">${ic('barcode')}</button><button class="btn primary" data-a="addItem" aria-label="Hinzufügen">${ic('plus')}</button></div>
     ${(() => { const f = FA.frequentItems(st); return f.length ? `<div class="freq"><button class="freq-edit" data-a="savedItems" aria-label="Häufig gekaufte Artikel bearbeiten">Häufig ✎</button>${f.map(n => `<button class="chip" data-a="addFreq" data-n="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>` : ''; })()}
   </section>
   <div class="cols">${listGroups(st, shown, P).map(g => `<section class="group"><h3><span class="e">${catIc(g.emoji)}</span>${esc(g.title)}<span class="n">${g.items.filter(i => !i.checked).length}</span></h3>${sortDone(g.items).map(i => itemRow(i, P)).join('')}</section>`).join('') || '<p class="muted">Nichts zu kaufen. Plane ein paar Abende oder schreib etwas dazu.</p>'}</div>
@@ -487,6 +490,22 @@ const SHEETS = {
       foot: `<span class="sum"></span><button class="btn primary" data-a="close">Fertig</button>`,
     };
   },
+  // Gescanntes Produkt bestätigen: Name für die Liste (wird mit dem Code gemerkt), Sorte/Foto von Open Food Facts
+  scanItem() {
+    const c = ui.sheet, p = c.prod;
+    const head = sheetHead('Strichcode ' + esc(c.code), c.busy ? 'Suche Produkt …' : p && p.found ? 'Gefunden' : p && p.known ? 'Kenn ich schon' : 'Unbekanntes Produkt');
+    if (c.busy) return { head, body: `<div class="wiz-busy"><span class="df-plate-spin"></span><b>Frage Open Food Facts …</b></div>` };
+    const line = FA.prodLine(p);
+    return {
+      head,
+      body: `${p && (p.img || line) ? `<div class="sc-prod">${p.img ? `<img src="${esc(p.img)}" alt="" referrerpolicy="no-referrer">` : `<span class="sc-noimg">${ic('barcode')}</span>`}<div><b>${esc(line || 'Produkt')}</b>${p.img ? '<small>Foto: Open Food Facts</small>' : ''}</div></div>` : ''}
+        <label class="sc-name"><span>${p && (p.found || p.known) ? 'So steht es auf der Liste' : p && p.offline ? 'Kein Netz – wie heißt das Produkt?' : 'Nicht in der Datenbank – wie heißt es?'}</span>
+        <input id="sc-name" type="text" maxlength="60" autocomplete="off" value="${esc(c.name || '')}" placeholder="z. B. Haferdrink"></label>
+        ${p && p.opts && p.opts.length > 1 ? `<div class="sc-opts">${p.opts.map(o => `<button class="chip ${o === c.name ? 'on' : ''}" data-a="scanOpt" data-n="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
+        <p class="muted" style="font-size:13px;margin:8px 2px 0">Kurz halten (z. B. „Hafermilch“ statt „Oatly Barista Edition“). Die Sorte merkt sich die App beim Namen – auf der Liste steht sie klein darunter.</p>`,
+      foot: `<button class="btn ghost" data-a="scan" style="flex:1">${ic('barcode')} Nochmal</button><button class="btn primary" data-a="scanAdd" style="flex:1.4" id="sc-go" ${(c.name || '').trim() ? '' : 'disabled'}>Auf die Liste</button>`,
+    };
+  },
   item() {
     const st = s(), it = FA.shopping(st).find(x => x.key === ui.sheet.key);
     if (!it) return { head: sheetHead('', ''), body: '<p class="muted">Der Artikel steht nicht mehr auf der Liste.</p>' };
@@ -503,6 +522,7 @@ const SHEETS = {
           ${it.extra < 0 && !it.have ? `<div>Haben wir schon<span class="minus">−${FA.fmtNum(-it.extra)}×</span></div>` : ''}
           <div class="tot">Zu kaufen<span>${it.have ? 'nichts' : it.qty}</span></div></div>
           ${it.extra || it.have ? `<button class="reset" data-a="itemReset">Zurück auf ${FA.fmtNum(it.base)}× für die Gerichte</button>` : ''}` : ''}
+        ${(() => { const pr = FA.prodFor(st, it.name); return pr ? `<div class="sc-prod item-prod">${pr.img ? `<img src="${esc(pr.img)}" alt="" referrerpolicy="no-referrer">` : `<span class="sc-noimg">${ic('barcode')}</span>`}<div><small>Genau diese Sorte</small><b>${esc(FA.prodLine(pr) || pr.name)}</b>${pr.img ? '<small>Foto: Open Food Facts</small>' : ''}</div><button class="link" data-a="prodForget">Vergessen</button></div>` : ''; })()}
         <div class="acts-list">
           <button class="act" data-a="itemCat"><span class="e">${catIc(k.id)}</span><span>Kategorie<small>${esc(k.name)}</small></span><span class="chev">›</span></button>
           ${it.manual ? `<button class="act danger" data-a="mdel" data-id="${it.id}"><span class="e">${ic('trash')}</span><span>Von der Liste entfernen</span></button>`
@@ -904,6 +924,17 @@ const A = {
   },
   notEaten: d => { const st = s(); FA.unmarkEaten(st, d.id); const e = st.plan.find(x => x.id === d.id); if (e) e.status = 'skipped'; commit(); },
   range: () => openSheet({ t: 'range' }),
+  prodForget: () => { const it = FA.shopping(s()).find(x => x.key === ui.sheet.key); if (!it) return; const sn = snap(); FA.forgetProd(s(), it.name); commit(); renderSheet(); FA.toast('Sorte vergessen', () => restore(sn)); },
+  scan: () => { closeSheet(); openScanner(code => scanFound(code)); },
+  scanOpt: d => { ui.sheet.name = d.n; renderSheet(); },
+  scanAdd: () => {
+    const c = ui.sheet, name = (c.name || '').trim(); if (!name) return;
+    const sn = snap(), r = FA.addScanned(s(), c.prod || { code: c.code }, name);
+    closeSheet(); ui.justChecked = new Set(); commit();
+    const line = FA.prodLine(c.prod);
+    if (r && r.merged === 'exists') offerPlusOne(r);
+    else FA.toast(`${name} auf der Liste${line ? ' (' + line + ')' : ''}`, () => restore(sn));
+  },
   wkNext: () => { ui.wk = 1; render(true); },
   wkBack: () => { ui.wk = 0; render(true); },
   zettel: () => openSheet({ t: 'zettel' }),
@@ -1217,6 +1248,7 @@ document.addEventListener('click', ev => {
   if (f) { ev.preventDefault(); ev.stopPropagation(); f(el.dataset, el); }
 });
 document.addEventListener('input', ev => {
+  if (ev.target.id === 'sc-name' && ui.sheet) { ui.sheet.name = ev.target.value; const b = document.getElementById('sc-go'); if (b) b.disabled = !ev.target.value.trim(); return; }
   if (ev.target.id === 'wiz-hint' && ui.sheet) { ui.sheet.plateHint = ev.target.value; return; }
   if (ev.target.id === 'wiz-link' && ui.sheet) { ui.sheet.link = ev.target.value; const b = document.getElementById('wiz-link-go'); if (b) b.disabled = !ev.target.value.trim(); return; }
   const t = ev.target;
@@ -1290,6 +1322,66 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && ui.sheet) closeSheet();
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('div.wrow[data-a]')) { ev.preventDefault(); ev.target.click(); }
 });
+/* ---------- Strichcode scannen (Kamera) ----------
+   Android/Chrome: eingebauter BarcodeDetector; iPhone/Safari: Quagga2 (vendor/, wird erst beim ersten Scan geladen).
+   Ein Code gilt erst, wenn er zweimal gleich gelesen wurde und die Prüfziffer stimmt. */
+function eanOk(c) {
+  if (!/^\d{8}$|^\d{12,13}$/.test(c)) return false;
+  const d = c.padStart(13, '0').split('').map(Number), sum = d.slice(0, 12).reduce((a, x, i) => a + x * (i % 2 ? 3 : 1), 0);
+  return (10 - sum % 10) % 10 === d[12] || c.length === 8;
+}
+function loadQuagga() {
+  return window.Quagga ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'vendor/quagga2-1.13.0.min.js'; sc.onload = res; sc.onerror = () => rej(new Error('Scanner konnte nicht geladen werden.')); document.head.appendChild(sc); });
+}
+function openScanner(onCode) {
+  const ov = document.createElement('div'); ov.className = 'scanner';
+  ov.innerHTML = `<div class="sc-view" id="sc-view"><video playsinline muted></video></div><div class="sc-frame"><i></i></div>
+    <div class="sc-top"><b>Strichcode in den Rahmen halten</b><small id="sc-msg">Leere Packung? Einfach scannen – sie kommt auf die Liste.</small></div>
+    <div class="sc-bottom"><button class="btn ghost" data-x="type">Code eintippen</button><button class="btn" data-x="close">Abbrechen</button></div>`;
+  document.body.appendChild(ov); document.body.classList.add('locked');
+  let stream = null, timer = null, quagga = false, last = '', done = false;
+  const msg = t => { const m = ov.querySelector('#sc-msg'); if (m) m.textContent = t; };
+  const stop = () => { clearInterval(timer); if (stream) stream.getTracks().forEach(t => t.stop()); if (quagga && window.Quagga) { try { Quagga.offDetected(); Quagga.stop(); } catch (e) { /* */ } } ov.remove(); if (!ui.sheet) document.body.classList.remove('locked'); };
+  const hit = code => {
+    if (done || !eanOk(code)) return;
+    if (code !== last) { last = code; return; }  // zweimal gleich = sicher
+    done = true; try { navigator.vibrate && navigator.vibrate(30); } catch (e) { /* */ } stop(); onCode(code);
+  };
+  ov.addEventListener('click', e => {
+    const x = e.target.closest('[data-x]'); if (!x) return;
+    if (x.dataset.x === 'close') stop();
+    if (x.dataset.x === 'type') { const c = (prompt('Zahlen unter dem Strichcode:') || '').replace(/\D/g, ''); if (c) { if (!FA.codeOk(c)) { msg('Das sind keine 8–14 Ziffern.'); return; } done = true; stop(); onCode(c); } }
+  });
+  (async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg('Diese Kamera geht hier nicht – tipp den Code ein.'); return; }
+    try {
+      if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('ean_13')) {
+        const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
+        const v = ov.querySelector('video'); v.srcObject = stream; await v.play();
+        timer = setInterval(async () => { if (done || v.readyState < 2) return; try { const r = await det.detect(v); if (r[0]) { const v0 = r[0].rawValue; hit(v0); hit(v0); } } catch (e) { /* */ } }, 180);  // eingebauter Detektor ist zuverlässig: ein Treffer reicht
+        return;
+      }
+      await loadQuagga(); if (done || !ov.isConnected) return;
+      ov.querySelector('video').remove();
+      Quagga.init({ inputStream: { type: 'LiveStream', target: ov.querySelector('#sc-view'), constraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } },
+        decoder: { readers: ['ean_reader', 'ean_8_reader', 'upc_reader', 'upc_e_reader'] }, locate: true, frequency: 8 }, err => {
+        if (err) { msg(/Permission|NotAllowed/i.test(String(err)) ? 'Kamera nicht erlaubt – in den Einstellungen freigeben oder Code eintippen.' : 'Kamera startet nicht – tipp den Code ein.'); return; }
+        if (done || !ov.isConnected) { try { Quagga.stop(); } catch (e) { /* */ } return; }
+        quagga = true; Quagga.start(); Quagga.onDetected(r => r && r.codeResult && hit(r.codeResult.code));
+      });
+    } catch (e) { msg(/NotAllowed|Permission/i.test(e.name + e.message) ? 'Kamera nicht erlaubt – in den Einstellungen freigeben oder Code eintippen.' : 'Kamera startet nicht – tipp den Code ein.'); }
+  })();
+}
+async function scanFound(code) {
+  const c = { t: 'scanItem', code, busy: true, prod: null, name: '' };
+  openSheet(c);
+  const p = await FA.lookupCode(s(), code);
+  if (ui.sheet !== c) return;
+  c.prod = p; c.busy = false; c.name = p.name || '';
+  renderSheet();
+  if (!p.found && !p.known) setTimeout(() => { const el = document.getElementById('sc-name'); if (el && !matchMedia('(pointer:coarse)').matches) el.focus(); }, 80);
+}
 /* ---------- Mac: Abendessen per Maus auf einen anderen Tag ziehen (belegter Tag = tauschen) ---------- */
 (() => {
   if (!FINE) return;

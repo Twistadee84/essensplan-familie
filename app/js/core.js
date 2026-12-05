@@ -772,6 +772,65 @@ schnittlauch|Schnittlauch|obst|Bund`.trim().split('\n').map(r => r.split('|'));
     s.list.manual.push(m);
     return { m, merged: null };
   }
+  /* ---------- Strichcodes (Open Food Facts) ----------
+     s.list.codes[code] = { name, brand, size, img, cat, t } – pro Haushalt gemerkt (Sync „codes“), danach auch offline.
+     Die Sorte hängt am Namen: jeder Listenartikel mit diesem Namen zeigt „Marke · Größe“ (auch Zutaten aus Gerichten). */
+  const OFF_CAT = [  // Open-Food-Facts-Kategorien → unsere Abteilungen (erste passende gewinnt)
+    [/frozen/, 'tk'], [/plant-based-milk|milk-substitute|dairies|milks|cheeses|yogurts|creams|butters|eggs/, 'molkerei'],
+    [/sausages|hams|cold-cuts|prepared-meats|tofu/, 'kuehl'], [/meats|poultr|fishes|seafood/, 'fleisch'],
+    [/breakfast-cereals|mueslis|spreads|jams|honeys|coffees|teas\b/, 'fruehstueck'], [/breads|pastries|viennoiseries/, 'back'],
+    [/pastas|rices|flours|baking|sugars/, 'trocken'], [/canned|soups|ready-meals|meals/, 'konserven'],
+    [/sauces|condiments|spices|oils|vinegars|ketchup|mustards|salts/, 'gewuerze'], [/snacks|sweets|chocolates|biscuits|confectioner|chips|crisps/, 'suess'],
+    [/beverages|waters|juices|sodas|beers|wines/, 'getraenke'], [/fruits|vegetables/, 'obst'], [/baby/, 'drogerie'], [/pet-food|dog|cat-food/, 'tier'],
+  ];
+  const codeOk = c => /^\d{8,14}$/.test(String(c || ''));
+  async function lookupCode(s, code) {
+    s.list.codes = s.list.codes || {};
+    const known = s.list.codes[code];
+    if (known) return { ...known, code, known: true };
+    let p = null;
+    try {
+      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_de,generic_name_de,brands,quantity,categories_tags,image_front_small_url`, { signal: AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined });
+      if (r.ok) { const d = await r.json(); p = d && d.status === 1 ? d.product : null; }
+    } catch (e) { return { code, found: false, offline: true }; }
+    if (!p) return { code, found: false };
+    const tags = (p.categories_tags || []).join(' ');
+    // Deutsche Namen der genauesten Kategorien (z. B. en:oat-based-drinks → „Hafermilch“) als kurze Vorschläge
+    let catNames = [];
+    const last = (p.categories_tags || []).slice(-2).reverse();
+    if (last.length) try {
+      const t = await (await fetch(`https://world.openfoodfacts.org/api/v2/taxonomy?tagtype=categories&tags=${last.map(encodeURIComponent).join(',')}&lc=de&fields=name`, { signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined })).json();
+      catNames = last.map(k => t && t[k] && t[k].name && t[k].name.de).filter(Boolean);
+    } catch (e) { /* ohne Vorschläge weiter */ }
+    const clip = x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const prodName = clip(p.product_name_de || p.product_name), generic = clip(p.generic_name_de);
+    const short = x => x && x.length <= 22 && x.split(' ').length <= 3;
+    const opts = [...new Set([short(prodName) ? prodName : '', ...catNames, generic, prodName].filter(Boolean))].slice(0, 4);
+    // bekannter Name (Liste, Zutaten, Häufig) zuerst – dann landet es in derselben Zeile
+    const knownNames = [...shopping(s).map(i => i.name), ...Object.values(s.ings || {}).map(i => i.name), ...Object.values(s.list.freq || {}).map(f => f.name)];
+    const hitKnown = opts.map(o => knownNames.find(n => canon(n) === canon(o))).find(Boolean);
+    const name = hitKnown || opts[0] || '';
+    const cat = (OFF_CAT.find(([re]) => re.test(tags)) || [])[1] || (name ? kwCat(name) : 'sonst');
+    return { code, found: true, name, opts, brand: String(p.brands || '').split(',')[0].trim().slice(0, 40), size: String(p.quantity || '').trim().slice(0, 20),
+      img: /^https:\/\/images\.openfoodfacts\.org\//.test(p.image_front_small_url || '') ? p.image_front_small_url : '', cat };
+  }
+  // Gescanntes Produkt merken und auf die Liste setzen (Name = wie er auf der Liste stehen soll, z. B. „Haferdrink“)
+  function addScanned(s, prod, name) {
+    name = String(name || '').trim().slice(0, 60); if (!name || !codeOk(prod.code)) return null;
+    s.list.codes = s.list.codes || {};
+    s.list.codes[prod.code] = { name, brand: prod.brand || '', size: prod.size || '', img: prod.img || '', cat: prod.cat || '', t: Date.now() };
+    if (prod.cat && !learnedCat(s, name) && !findCatalog(s, name)) setCategory(s, name, prod.cat);
+    return addManual(s, name);
+  }
+  // Sorte zum Namen: zuletzt gescanntes Produkt mit diesem (kanonischen) Namen
+  function prodFor(s, name) {
+    const codes = s.list && s.list.codes; if (!codes || !name) return null;
+    const k = canon(name); let best = null;
+    for (const c in codes) { const x = codes[c]; if (x && x.name && canon(x.name) === k && (!best || (x.t || 0) > (best.t || 0))) best = { ...x, code: c }; }
+    return best;
+  }
+  const prodLine = p => p ? [p.brand, p.size].filter(Boolean).join(' · ') : '';
+  function forgetProd(s, name) { const k = canon(name), c = s.list.codes || {}; Object.keys(c).forEach(x => { if (c[x] && canon(c[x].name) === k) delete c[x]; }); }
   const guessCat = (s, text) => { const p = parseItem(text), c = findCatalog(s, p.name); return learnedCat(s, p.name) || (c ? c.cat : kwCat(p.name)); };
   const STAPLES = ['Milch', 'Brot', 'Eier', 'Butter', 'Kaffee', 'Bananen', 'Joghurt', 'Käse', 'Äpfel', 'Toilettenpapier'];
   function frequentItems(s, n = 8) {
@@ -1667,6 +1726,6 @@ ${renaming ? '' : `
     rangeDays, entryOn, flexEntries, pastOpen, setDay, moveEntry, removeEntry, markEaten, unmarkEaten, nextFreeDay, freeDays, rangeEnd, nextDays, rollRange, entryParts, optLabels, joinAnd,
     lastEaten, daysSince, timesEaten, suggestions,
     shopping, adjustItem, setExtra, mergeDuplicates, canon, packOf, groupByCat, addManual, parseItem, guessCat, setCategory, learnedCat, plannedDays, toggleCheck, toggleHave, removeManual, clearChecked, print,
-    aiDraft, guessEmoji, AI, scanList, recipeFromImage, recipeFromUrl, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, suggestItems, savedItems, shareText, mountIngEditor, mountDishForm, toast, dishArt, ICON_P, iconSvg, plateOf, plateUrl, makePlate, theme,
+    aiDraft, guessEmoji, AI, scanList, recipeFromImage, recipeFromUrl, lookupCode, addScanned, prodFor, prodLine, forgetProd, codeOk, draftFromRecipe, listPrefs, listGroups, listPdf, drawList, LIST_DEFAULTS, household, frequentItems, forgetFrequent, suggestItems, savedItems, shareText, mountIngEditor, mountDishForm, toast, dishArt, ICON_P, iconSvg, plateOf, plateUrl, makePlate, theme,
   };
 })(window);

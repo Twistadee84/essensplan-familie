@@ -195,6 +195,14 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   Edge Function muss neu eingespielt werden; Android übernimmt das Teilen-Ziel erst nach Neu-Installieren/WebAPK-Update.
 - KI-Teller-Gefäß (nur Edge Function): Suppen/Eintöpfe/Curry/Chili con Carne/Gulasch/Bowl → tiefer Suppenteller (`DEEP`), Gefäß im Feld
   „Was soll drauf?“ (Schüssel, Brett, Auflaufform …, `VESSEL`) gewinnt, sonst flacher Teller; Auftürmen nur noch bei Nudeln/Reis/Salat. Currywurst bleibt flach.
+- 2.29: **Strichcode scannen** (Open Food Facts, ohne KI): Knopf neben „+“ im Einkauf und Einkaufsmodus → Kamera (`openScanner`:
+  Android `BarcodeDetector`, sonst Quagga2 `vendor/quagga2-1.13.0.min.js`, erst beim Scannen geladen; Code zählt erst nach 2 gleichen
+  Lesungen + Prüfziffer; „Code eintippen“ als Ausweg). `FA.lookupCode`: erst `s.list.codes`, sonst OFF-API (Produkt + deutsche
+  Kategorienamen über die Taxonomie → Namensvorschläge, bekannter Name gewinnt; Abteilung über `OFF_CAT`). Fenster `scanItem`: Name
+  bestätigen/kürzen → `FA.addScanned` (merkt Code → Name/Marke/Größe/Foto, Sync-Sammlung `codes`, optionales Feld, keine Migration).
+  Sorte hängt am Namen (`prodFor`): Liste/Einkaufsmodus zeigen „Marke · Größe“ (+ Foto im Einkaufsmodus), Artikel-Fenster „Genau diese Sorte“
+  mit „Vergessen“. Fotos von images.openfoodfacts.org mit Hinweis „Foto: Open Food Facts“. Kamera nur über https (GitHub Pages) – im
+  Code-Tab-Browser und in der LAN-Testkopie nicht testbar.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

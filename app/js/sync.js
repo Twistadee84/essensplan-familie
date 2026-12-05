@@ -42,6 +42,7 @@
     checked: byKey(s => s.list.checked, true), have: byKey(s => s.list.have, true),
     freq: byKey(s => (s.list.freq = s.list.freq || {})),
     catlearn: byKey(s => (s.list.catLearn = s.list.catLearn || {})),  // gelernte Kategorien (ab 1.9)
+    codes: byKey(s => (s.list.codes = s.list.codes || {})),  // gescannte Strichcodes → Name/Sorte (ab 2.29)
     setting: {
       get: s => Object.entries(SETTINGS).map(([k, [g]]) => [k, g(s)]).filter(([, v]) => v != null),
       set: (s, id, v) => SETTINGS[id] && SETTINGS[id][1](s, v),
@@ -55,7 +56,7 @@
   }
   function emptyState(old) {
     return { v: FA.VERSION, ings: {}, dishes: {}, plan: [], history: [], range: { start: FA.today(), days: 7 },
-      list: { checked: {}, have: {}, manual: [], freq: {}, catLearn: {} }, prefs: { app: (old && old.prefs && old.prefs.app) || {} } };
+      list: { checked: {}, have: {}, manual: [], freq: {}, catLearn: {}, codes: {} }, prefs: { app: (old && old.prefs && old.prefs.app) || {} } };
   }
 
   /* ---------- Metadaten (welcher Stand ist schon synchron?) ---------- */
