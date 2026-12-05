@@ -193,6 +193,8 @@ Kommunikation mit Daniel auf Deutsch, Schritte für Git/Terminal kurz erklären.
   macht daraus Gericht für 4 Personen + `note` → Rezeptnotiz. Zu wenig Text (Instagram, Bezahlschranke) → Hinweis auf Foto/Screenshot,
   zählt dann nicht gegen das Tageslimit. Android: `share_target` im Manifest (GET ?url/&text/&title) öffnet den Assistenten mit dem Link.
   Edge Function muss neu eingespielt werden; Android übernimmt das Teilen-Ziel erst nach Neu-Installieren/WebAPK-Update.
+- KI-Teller-Gefäß (nur Edge Function): Suppen/Eintöpfe/Curry/Chili con Carne/Gulasch/Bowl → tiefer Suppenteller (`DEEP`), Gefäß im Feld
+  „Was soll drauf?“ (Schüssel, Brett, Auflaufform …, `VESSEL`) gewinnt, sonst flacher Teller; Auftürmen nur noch bei Nudeln/Reis/Salat. Currywurst bleibt flach.
 
 ## Design-Vorgaben von Daniel
 - Überwiegend Handy-Nutzung: große Tippflächen, Aktionen in Fenstern statt kleiner Symbol-Knöpfe.

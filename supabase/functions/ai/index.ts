@@ -60,22 +60,35 @@ Grundzutaten vs. optionale Zutaten (Beläge, Toppings) trennen; Salz, Pfeffer, �
 
 // KI-Teller: einheitlicher Stil (schräg von vorne, cremeweißer Teller, Studio- + Gegenlicht, freigestellt) – passend zu den dunklen Karten ab 2.18
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\r\n"]+/g, " ").trim().slice(0, n);
+// Gefäß passend zum Gericht: Suppen & Eintöpfe tief, sonst flacher Teller; ein Gefäß im Feld „Was soll drauf?“ gewinnt
+const DEEP = /(suppe|eintopf|chili con|chili sin|^chili$|gulasch|curry(?!wurst|ketchup|soße|sauce)|dal\b|ramen|pho\b|brühe|bouillon|ragout|frikassee|soljanka|minestrone|borschtsch|porridge|milchreis|griesbrei|grießbrei|bowl|stew)/i;
+const VESSEL = /(schüssel|schale|bowl|brett|glas\b|gläser|pfanne|topf|teller|auflaufform|form\b|korb|tasse|becher|blech|platte|etagere)/i;
 function platePrompt(p: any) {
   const list = (v: unknown, n: number) => (Array.isArray(v) ? v : []).slice(0, n).map((x: unknown) => clean(x, 40)).filter(Boolean);
   const ings = list(p.ings, 12), extras = list(p.extras, 8);
   const hint = clean(p.hint, 200);  // „Was soll drauf?“ aus der App – hat Vorrang
   const side = clean(p.side, 60);
+  const name = clean(p.name, 80);
   const isSide = p.type === "side";
-  const dish = isSide ? "Schale" : "Teller";
+  const own = !!hint && VESSEL.test(hint);                 // Gefäß selbst angegeben
+  const deep = !own && DEEP.test(`${name} ${hint}`);       // Suppe, Eintopf, Curry …
+  const dish = own ? "Gefäß" : deep ? "Suppenteller" : isSide ? "Schale" : "Teller";
+  const vessel = own ? `Gefäß: genau wie angegeben („${hint}“); wenn keine Farbe genannt ist, cremeweiß, von der Seite leicht als Ellipse sichtbar`
+    : deep ? "Gefäß: tiefer, runder, cremeweißer Keramik-Suppenteller (bzw. Schale) mit Rand, randvoll mit dem Gericht gefüllt, von der Seite leicht als Ellipse sichtbar – KEIN flacher Teller"
+    : isSide ? "Gefäß: kleine, runde, cremeweiße Keramikschale (Bowl), von der Seite leicht als Ellipse sichtbar"
+    : "Teller: runder, flacher, cremeweißer Keramikteller mit schmalem Rand, von der Seite leicht als Ellipse sichtbar";
+  const plating = deep ? "Eine Portion für eine Person, appetitlich und hausgemacht, flüssige Gerichte normal eingefüllt (nicht aufgetürmt), ggf. mit etwas Topping obendrauf"
+    : isSide ? "Eine Beilagen-Portion, appetitlich und hausgemacht, schön gehäuft"
+    : "Eine Portion für eine Person, appetitlich und hausgemacht. Nudeln, Reis und Salat hoch aufgetürmt anrichten, damit das Gericht Höhe hat";
   const what = hint
-    ? `Auf dem ${dish} genau das: ${hint}.`
-    : ings.length ? `Auf dem ${dish} sind diese Speisen bzw. Zutaten deutlich erkennbar: ${ings.join(", ")}${extras.length ? ` (gern auch etwas davon: ${extras.join(", ")})` : ""}.` : "";
-  return `Fotorealistisches Food-Foto. Name des Gerichts: „${clean(p.name, 80)}“${side ? `, serviert mit ${side}` : ""}${isSide ? " (als Beilage)" : ""}.
+    ? `Zu sehen ist genau das: ${hint}.`
+    : ings.length ? `Zu sehen sind diese Speisen bzw. Zutaten, deutlich erkennbar: ${ings.join(", ")}${extras.length ? ` (gern auch etwas davon: ${extras.join(", ")})` : ""}.` : "";
+  return `Fotorealistisches Food-Foto. Name des Gerichts: „${name}“${side ? `, serviert mit ${side}` : ""}${isSide ? " (als Beilage)" : ""}.
 ${what}
 - Der Name ist nur ein Titel. Ist er ein Sammelbegriff (z. B. Fingerfood, Abendbrot, Tapas, Grillteller, Resteessen, Snackteller), zeige NUR die genannten Speisen, hübsch gemischt angerichtet – nichts anderes dazu erfinden
 - Perspektive: schräg von vorne, ca. 30–35°, leicht von oben, ${dish} mittig
-- ${isSide ? "Gefäß: kleine, runde, cremeweiße Keramikschale (Bowl), von der Seite leicht als Ellipse sichtbar" : "Teller: runder, cremeweißer Keramikteller mit schmalem Rand, von der Seite leicht als Ellipse sichtbar"}
-- ${isSide ? "Eine Beilagen-Portion, appetitlich und hausgemacht, schön gehäuft in der Schale" : "Eine Portion für eine Person, appetitlich und hausgemacht. Flache Gerichte (Nudeln, Reis, Curry, Eintopf, Salat) hoch aufgetürmt anrichten, damit das Gericht Höhe hat"}
+- ${vessel}
+- ${plating}
 - Licht: weiches Studiolicht von vorne plus deutliches Gegenlicht von hinten, das eine helle Kante um ${dish} und Essen zeichnet
 - Werbefoto-Look: sehr kräftige, satte Farben, glänzend, knackig scharf, hoher Kontrast
 - Hintergrund komplett transparent, nur ${dish} und Essen, freigestellt, KEIN Schatten darunter
